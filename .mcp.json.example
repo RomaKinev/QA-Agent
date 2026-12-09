@@ -14,6 +14,11 @@
       "command": "<qase-mcp-command>",
       "args": [],
       "env": { "QASE_API_TOKEN": "${QASE_API_TOKEN}" }
+    },
+    "testrail": {
+      "command": "<testrail-mcp-command>",
+      "args": [],
+      "env": { "TESTRAIL_URL": "${TESTRAIL_URL}", "TESTRAIL_USER": "${TESTRAIL_USER}", "TESTRAIL_API_KEY": "${TESTRAIL_API_KEY}" }
     }
   }
 }

@@ -1,0 +1,57 @@
+# Профиль команды для QA-флоу.
+# Скопируйте в qa-profile.yaml (или запустите /qa-setup — он заполнит профиль сам)
+# и закоммитьте в репозиторий команды. Секреты (токены, пароли) сюда НЕ кладутся —
+# только в переменные окружения MCP-серверов (.mcp.json, см. docs/mcp-setup.md).
+#
+# Аргументы /qa-flow перекрывают значения профиля: /qa-flow <source> epic=SHOP-1 coverage=high
+# Нет qa-profile.yaml → используются значения по умолчанию из этого файла (всё offline / markdown).
+
+team: "My Team"            # для заголовков отчётов
+language: auto             # auto = язык источника требований | ru | en | de | …
+                           # ID (REQ-n, ISS-n, T-n, TC-n), HANDOFF и ключи JSON — всегда латиницей
+
+# ── Источник требований ──────────────────────────────────────────────────────
+source:
+  adapter: confluence      # confluence | file   (adapters/source/*.md)
+  # Путь к файлу в /qa-flow всегда обрабатывается адаптером file, независимо от этого поля.
+  include_children: false  # читать дочерние страницы, на которые явно ссылается страница
+  tools: {}                # имена MCP-инструментов; пусто → берутся из адаптера, /qa-setup заполняет
+
+# ── Трекер задач ─────────────────────────────────────────────────────────────
+tracker:
+  adapter: jira            # jira | markdown   (markdown = задачи только в файлах, без трекера)
+  project: SHOP            # ключ проекта
+  issue_type: Story        # тип задачи по умолчанию (Story | Task | …)
+  epic: null               # ключ эпика по умолчанию, null = без эпика
+  labels: [qa-agent]       # + к ним всегда добавляется <source-id>
+  components: []           # компоненты, если в проекте они обязательны
+  summary_format: "[{component}] {verb} {object}"   # формат заголовка задачи
+  split_by_layer: auto     # auto | always | never — делить задачи на BE / FE
+  max_ac_per_task: 5
+  custom_fields: {}        # обязательные поля проекта: { "customfield_10010": "value" } — /qa-setup найдёт их
+  template: default        # default | путь к своему шаблону задачи (markdown, разделы на ваш вкус)
+  tools: {}
+
+# ── Тест-менеджмент ──────────────────────────────────────────────────────────
+tms:
+  adapter: qase            # qase | testrail | markdown   (markdown = кейсы только в файлах)
+  project: SHOP            # Qase: код проекта · TestRail: project_id
+  suite: auto              # Qase: auto = создать сьют "<Feature> — <source-id>"
+                           # TestRail: suite_id (проект в режиме multi-suite) или null
+  section: null            # TestRail: section_id, куда класть кейсы (обязательно для testrail)
+  priority_map: { high: High, medium: Medium, low: Low }   # наш приоритет → значение в TMS
+  custom_fields: {}
+  template: default        # default | путь к своему шаблону кейса
+  tools: {}
+
+# ── Тест-дизайн и гейты ──────────────────────────────────────────────────────
+coverage: normal           # low | normal | high
+link_policy: hold          # hold | create-without-link — кейсы, чья задача не создана
+review:
+  extra_checklist: null    # путь к доменному чек-листу команды (дополняет базовый)
+  ready_threshold: 0.5     # Gate 1: PASS WITH NOTES, если доля Ready ≥ порога
+gates:
+  max_fix_iterations: 2    # повторов агента с FIX_NOTES до эскалации
+retries: [2, 5, 10]        # паузы (сек) между повторами внешних вызовов
+
+artifacts_dir: artifacts   # куда писать результаты: <artifacts_dir>/<source-id>/
