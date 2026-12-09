@@ -1,81 +1,96 @@
 # Архитектура мультиагентной QA-системы
 
-Декомпозиция исходных Agent Instructions ([lessons/lesson-07/AGENT.source.md](lessons/lesson-07/AGENT.source.md)) на четыре агента Claude Code.
+Декомпозиция исходных Agent Instructions ([lessons/lesson-07/AGENT.source.md](lessons/lesson-07/AGENT.source.md)) на четыре агента Claude Code, обобщённая так, чтобы систему могла взять любая команда: всё, что зависит от команды, — в **профиле**, всё, что зависит от внешней системы, — в **адаптере**.
+
+## Слои
+```
+            ┌──────────── qa-profile.yaml ────────────┐   чем отличаются КОМАНДЫ
+            │ адаптеры, проекты, поля, шаблоны, язык, │   (/qa-setup заполняет)
+            │ coverage, link_policy, пороги гейтов     │
+            └───────────────────┬─────────────────────┘
+                                ▼
+ qa-orchestrator ── порядок, гейты, подтверждение, отчёт
+        │ бриф: ADAPTER + TOOLS + PROFILE_PARAMS
+        ▼
+ агент-исполнитель ── режим, дубликаты, создание, проверка
+   │ методика                         │ операции с системой
+   ▼                                  ▼
+ skill (нейтральная модель)      adapters/<вид>/<имя>.md      чем отличаются СИСТЕМЫ
+ REQ-n, tasks.json, cases.json   Tools · Mapping · Duplicates · Create · Verify · Limits
+```
 
 ## Агенты и ответственность
-| Агент | Файл | Скилл | Отвечает за | Пишет во внешние системы |
-|---|---|---|---|---|
-| QA Orchestrator | `.claude/agents/qa-orchestrator.md` | `qa-flow` (вход) | входы, порядок этапов, контроль Quality Gates, диалог с пользователем, `run-log.md`, `summary.md` | нет |
-| Requirement Reviewer | `.claude/agents/requirement-reviewer.md` | `requirement-review` | реестр `REQ-n`, проблемы `ISS-n`, Gate 1 | нет (только чтение Confluence) |
-| Task Designer | `.claude/agents/task-designer.md` | `task-design` | задачи Jira, AC, трассировка, Gate 2a | Jira — только STAGE=create после «да» |
-| Test Designer | `.claude/agents/test-designer.md` | `test-design` | тестовая модель, покрытие, Gate 2b | Qase — только STAGE=create после «да» |
+| Агент | Файл | Скилл | Адаптер | Отвечает за | Пишет во внешние системы |
+|---|---|---|---|---|---|
+| QA Orchestrator | `.claude/agents/qa-orchestrator.md` | `qa-flow` (вход) | — | профиль, порядок этапов, контроль Quality Gates, диалог с пользователем, `run-log.md`, `summary.md` | нет |
+| Requirement Reviewer | `.claude/agents/requirement-reviewer.md` | `requirement-review` | `source/*` | реестр `REQ-n`, проблемы `ISS-n`, Gate 1 | нет (только чтение источника) |
+| Task Designer | `.claude/agents/task-designer.md` | `task-design` | `tracker/*` | задачи, AC, трассировка, Gate 2a | трекер — только STAGE=create после «да» |
+| Test Designer | `.claude/agents/test-designer.md` | `test-design` | `tms/*` | тестовая модель, покрытие, Gate 2b | TMS — только STAGE=create после «да» |
 
-Что ушло из исходной инструкции куда:
-| Раздел AGENT.md | Куда |
-|---|---|
-| Role, Responsibility | роль каждого агента в его файле |
-| Scope, Constraints, Tools | `CLAUDE.md` (общие правила) + `tools` / `disallowedTools` в frontmatter агентов |
-| Inputs, Workflow, Escalation, summary | `qa-orchestrator.md` |
-| Artifacts, Context Management | `CLAUDE.md` |
-| Quality Gates | критерии — в скиллах (Completion Criteria), контроль — оркестратор |
-| Failure Behaviour | ретраи — в агентах-исполнителях, остановка и эскалация — оркестратор |
+Мастер `/qa-setup` (скилл `qa-setup`) — отдельный вход: выбирает адаптеры, находит инструменты, только чтением собирает типы задач, обязательные поля, секции и приоритеты и пишет профиль.
 
 ## Флоу
 ```
-/qa-flow <source> <JIRA> <QASE> [epic] [coverage]
+/qa-flow <source> [key=value …]
         │
         ▼
- qa-orchestrator ── run-log.md
-        │ STAGE=review
+ qa-orchestrator ── профиль → конфигурация прогона → run-log.md
+        │ STAGE=review, ADAPTER=source/*
         ▼
- requirement-reviewer ──► 01_requirements_review.md ──► HANDOFF
+ requirement-reviewer ──► 01_requirements_review.md ──► HANDOFF (gate, language)
         │
-  Gate 1 (оркестратор перепроверяет)
+  Gate 1 (оркестратор перепроверяет, порог из профиля)
         │ FAIL → эскалация, summary FAILED
         │ PASS / PASS WITH NOTES
         ├──────────── STAGE=design (параллельно, оба только от 01) ───────────┐
         ▼                                                                      ▼
- task-designer: задачи T-n → REQ                               test-designer: кейсы TC-n → REQ
- 02_jira_tasks.md + jira-issues.json                           03_test_model.md + qase-cases.json
+ task-designer (tracker/*): T-n → REQ                          test-designer (tms/*): TC-n → REQ
+ 02_tasks.md + tasks.json, mode online|offline                 03_test_model.md + cases.json, mode
         └───────────────────────────────┬──────────────────────────────────────┘
-               Gate 2a / 2b + связность REQ (до 2 итераций с FIX_NOTES)
+               Gate 2a / 2b + связность REQ (до max_fix_iterations с FIX_NOTES)
                                         │
-               превью → «да» пользователя (Jira, Qase, LINK_POLICY)
+               превью (системы и режимы) → «да» пользователя (трекер, TMS, LINK_POLICY)
                                         │
-            STAGE=create Jira ── task-designer ──► ключи в 02 / Publication
+            STAGE=create tracker ── task-designer ──► ключи в 02 / Publication
                                         │  (только после завершения)
-            STAGE=create Qase ── test-designer: REQ → T-n → ключ, ссылка кладётся в кейс при создании
+            STAGE=create TMS ── test-designer: REQ → T-n → ключ, ссылка кладётся в кейс при создании
                                         │
                                    Final Gate → summary.md
 ```
 
 ## Где описана каждая операция
-| Операция | Скилл | Агент-исполнитель | Оркестратор |
-|---|---|---|---|
-| Анализ требований, реестр REQ / ISS | requirement-review | — | — |
-| Получение страницы Confluence / файла | — | requirement-reviewer | — |
-| Проектирование задач / кейсов, шаблоны | task-design / test-design | — | — |
-| Критерии качества содержания (Gate — design) | ✓ | самопроверка через скилл | независимая перепроверка |
-| Поиск дубликатов в Jira / Qase | — | task-designer / test-designer | показывает в превью |
-| Подтверждение пользователя | — | — | ✓ (единственное место) |
-| Порядок create: Jira → Qase | — | — | ✓ |
-| Создание объектов, ретраи | — | ✓ | — |
-| Связь кейс → задача Jira | трассировка на REQ | test-designer (при create) | `LINK_POLICY` |
-| Проверка созданного чтением по ID | — | ✓ (`Publication`) | Final Gate по `Publication` |
-| run-log, summary | — | — | ✓ |
+| Операция | Скилл | Адаптер | Агент-исполнитель | Оркестратор |
+|---|---|---|---|---|
+| Анализ требований, реестр REQ / ISS | requirement-review | — | — | — |
+| Получение источника | — | `source/*` (как) | requirement-reviewer (выполняет) | — |
+| Проектирование задач / кейсов, шаблоны по умолчанию | task-design / test-design | — | — | — |
+| Свои шаблоны, поля, язык команды | — | — | передаёт в скилл | берёт из профиля |
+| Критерии качества содержания (Gate — design) | ✓ | — | самопроверка через скилл | независимая перепроверка |
+| Маппинг полей, разметка описания | — | ✓ | применяет | — |
+| Поиск дубликатов | — | `## Duplicates` | выполняет | показывает в превью |
+| Режим online / offline | — | `## Tools` (что обязательно) | определяет | показывает, пишет в summary |
+| Подтверждение пользователя | — | — | — | ✓ (единственное место) |
+| Порядок create: трекер → TMS | — | — | — | ✓ |
+| Создание объектов, ретраи | — | `## Create`, `## Limits` | ✓ | — |
+| Связь кейс → задача | трассировка на REQ | поле ссылки (`refs`, links) | test-designer (при create) | `LINK_POLICY` |
+| Проверка созданного чтением по ID | — | `## Verify` | ✓ (`Publication`) | Final Gate по `Publication` |
+| run-log, summary | — | — | — | ✓ |
 
 ## Почему так
-- **Оркестратор — главная сессия.** В Claude Code subagent не может запускать другие subagent'ы, поэтому оркестратор работает в главном потоке (`/qa-flow` или `claude --agent qa-orchestrator`), а исполнители — subagent'ы.
-- **Human-in-the-loop только у оркестратора.** Subagent не общается с пользователем, поэтому этапы 2a/2b разделены на `design` (без записи) и `create` (только `APPROVED`).
-- **Параллельно — только проектирование.** Design 2a и 2b независимы (оба от `01`, связь через `REQ`). Создание последовательное: Jira, затем Qase, потому что кейс нельзя дополнить ссылкой после создания.
-- **Скилл = методика, агент = операции.** Подтверждение, создание и проверка описаны только в агентах; скилы переиспользуемы вне флоу (например, «просто спроектируй кейсы»).
-- **Данные передаются файлами.** Агенты обмениваются артефактами в `artifacts/<source-id>/`, а в контекст оркестратора попадает только короткий `HANDOFF` — контекст не засоряется.
-- **Минимальные права.** Каждый агент видит только свои инструменты: reviewer не видит Jira/Qase, task-designer — Confluence/Qase, test-designer — Confluence/Jira (`disallowedTools` по имени MCP-сервера).
-- **Offline-режим.** Пока MCP не подключены, флоу работает на файле из `fixtures/` и формирует payload'ы, которые потом создаются через MCP без повторного проектирования.
+- **Профиль вместо правки агентов.** Команды отличаются проектами, обязательными полями, шаблонами и языком — это данные, а не логика. Агенты одинаковые для всех; меняется только `qa-profile.yaml`.
+- **Адаптер вместо ветвлений в агенте.** Знание о Jira / Qase / TestRail собрано в одном файле на систему с одинаковыми разделами. Новая система — новый файл; агентам и скилам об этом знать не нужно.
+- **Нейтральные модели.** Скилы пишут `tasks.json` / `cases.json` в markdown-нейтральном виде; разметку и поля конкретной системы применяет адаптер. Поэтому payload из `offline`-прогона можно создать позже без повторного проектирования — и в другой системе.
+- **Режим — на каждую систему.** Источник может быть online, трекер online, а TMS ещё не подключена — флоу всё равно проходит до конца, недоступная часть остаётся payload'ом.
+- **Инструменты по ролям.** Имена MCP-серверов у команд разные (`jira`, `jira-mcp`, `atlassian`…), поэтому агент разрешает роль (`search`, `create`, `read`) через профиль или шаблон имени и вызывает только инструменты ролей своего адаптера. Инструменты изменения и удаления в адаптерах не объявляются вовсе.
+- **Оркестратор — главная сессия.** В Claude Code subagent не может запускать другие subagent'ы, поэтому оркестратор работает в главном потоке (`/qa-flow` или `claude --agent qa-orchestrator`), а исполнители — subagent'ы. Исполнители наследуют MCP-инструменты сессии (без allowlist `tools`), ограничение — правилами адаптера и `permissions.ask` на инструменты записи.
+- **Human-in-the-loop только у оркестратора.** Этапы 2a/2b разделены на `design` (без записи) и `create` (только `APPROVED`).
+- **Параллельно — только проектирование.** Создание последовательное: трекер, затем TMS, потому что кейс не дополняется ссылкой после создания.
+- **Данные передаются файлами.** В контекст оркестратора попадает только короткий `HANDOFF`.
 
 ## Проверка флоу
-1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл.
-2. `/qa-flow fixtures/requirements/SHOP-promo-codes.md SHOP SHOP` — ожидается:
+1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль.
+2. `/qa-flow fixtures/requirements/SHOP-promo-codes.md` (без профиля или с `tracker.adapter: markdown`, `tms.adapter: markdown`) — ожидается:
    - Gate 1 `PASS WITH NOTES`: противоречие «скидка ≤ 50%» (§2.9) vs `VIP60` 60% (табл. 4), неоднозначность «быстро» (§5.1), неполнота «ограничено» (§5.2);
    - `02`, `03`, payload'ы созданы, у каждого Ready-`REQ` есть задача и positive/negative кейсы, у границ 4/16 символов и минимальной суммы — boundary;
    - `summary.md` со статусом `PARTIAL` (Blocked-требования + offline).
+3. Смена системы: `tms.adapter: testrail` + `tms.section` → тот же прогон, в превью TMS = TestRail, кейсы создаются с `refs` = ключи задач.

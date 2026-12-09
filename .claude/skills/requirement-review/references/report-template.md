@@ -1,7 +1,10 @@
 # Requirements Review — <название страницы>
 
+> Заголовки разделов можно писать на языке прогона; ID, типы, severity, статусы и строку `Gate:` — не переводить.
+
 ## Source
-- Source: <confluence-url | path> · ID <source-id> · version <n> · updated <date>
+- Source: <url | path> (<adapter>) · ID <source-id> · version <n> · updated <date>
+- Language: <код языка>
 - Дата ревью: <date>
 
 ## 1. Краткое описание
