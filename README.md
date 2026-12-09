@@ -21,7 +21,7 @@
 
 ## 📌 О проекте
 
-Учебный проект курса **QAI**. QA-агент, разбитый на специализированных агентов, берёт требования из Confluence (или из локального файла), находит в них противоречия и пробелы, проектирует задачи для разработки и тестовую модель, а перед записью во внешние системы просит подтверждение у человека.
+Учебный проект курса **QAI**. QA-агент, разбитый на специализированных агентов, берёт требования из вики (Confluence) или локального файла, находит в них противоречия и пробелы, проектирует задачи для разработки и тестовую модель, а перед записью во внешние системы просит подтверждение у человека.
 
 Проект — **шаблон репозитория**: команда форкает его, запускает `/qa-setup` и получает агента под свои трекер, TMS, поля, шаблоны и язык — без правки агентов и скилов.
 
@@ -39,6 +39,16 @@
 - 🔌 **Адаптеры** — Confluence, file, Jira, Qase, TestRail, markdown; своя система = один файл в `adapters/`
 - 🌍 **Любой язык** — артефакты на языке требований (или заданном), ID и гейты — латиницей
 - 📴 **Offline-режим** — для каждой системы отдельно: нет MCP → нейтральный payload, который можно создать позже
+
+## 🔌 Поддерживаемые системы
+
+| Роль | Из коробки | Фоллбэк | Своя система |
+|---|---|---|---|
+| 📄 Источник требований | Confluence | локальный файл (`.md`, `.txt`, `.pdf`) | адаптер в `adapters/source/` |
+| 🧩 Трекер задач | Jira (Cloud / Data Center) | `markdown` — задачи только в файлах | YouTrack, Linear, Azure DevOps… → `adapters/tracker/` |
+| 🧪 Тест-менеджмент | Qase, TestRail | `markdown` — кейсы только в файлах | Zephyr, Xray, Allure TestOps… → `adapters/tms/` |
+
+Имя MCP-сервера может быть любым: `/qa-setup` находит инструменты по шаблону и записывает точные имена в профиль.
 
 ## 🧠 Как это работает
 
@@ -58,6 +68,17 @@ flowchart TD
     H -->|1. create| J[(Трекер · adapters/tracker)]
     J -->|2. create · ключи задач в кейсах| Q[(TMS · adapters/tms)]
     Q --> S[📄 summary.md · Final Gate]
+```
+
+Каждый агент получает от оркестратора свой адаптер и свои поля профиля:
+
+```mermaid
+flowchart LR
+    P[🧷 qa-profile.yaml<br/>чем отличаются команды] --> O{{🎯 orchestrator}}
+    O -->|бриф: ADAPTER + PROFILE_PARAMS| E[🛠️ агент-исполнитель]
+    E -->|методика| SK[📘 skill<br/>нейтральная модель]
+    E -->|операции| AD[🔌 adapters/вид/имя.md<br/>чем отличаются системы]
+    AD --> MCP[(MCP: Jira · Qase · TestRail · …)]
 ```
 
 > Проектирование задач и кейсов идёт **параллельно** (оба работают только от `01`), а создание — **последовательно**: сначала трекер, потом TMS, потому что кейс нельзя дополнить ссылкой на задачу после создания.
@@ -160,6 +181,30 @@ claude "/qa-setup"
 | Тест-дизайн | `coverage`, `link_policy`, `tms.priority_map` | `high`, `hold` |
 | Язык | `language` | `auto` · `en` |
 
+## 🏢 Внедрение в своей команде
+
+1. **Форкнуть / создать репозиторий из шаблона** — у каждой команды свой профиль, свои артефакты.
+2. **Подключить MCP** своих систем в `.mcp.json` (шаблон — [`.mcp.json.example`](.mcp.json.example), токены — только в переменных окружения). Подробно — [docs/mcp-setup.md](docs/mcp-setup.md).
+3. **`/qa-setup`** — мастер выберет системы, найдёт инструменты, прочитает типы задач, обязательные поля, секции, приоритеты и запишет `qa-profile.yaml`.
+4. **Подстроить под процесс** (по желанию): свой шаблон задачи / кейса (`tracker.template`, `tms.template`), доменный чек-лист ревью (`review.extra_checklist`), порог Gate 1, coverage.
+5. **`./scripts/validate-structure.sh`** — профиль ссылается на существующие адаптеры и шаблоны, секретов в нём нет.
+6. **Закоммитить `qa-profile.yaml`** — дальше любой член команды запускает `/qa-flow <ссылка на страницу>`.
+
+Пример профиля для команды на Jira + TestRail:
+```yaml
+team: "Payments"
+language: en
+source:  { adapter: confluence }
+tracker: { adapter: jira, project: PAY, issue_type: Task, epic: PAY-100,
+           custom_fields: { customfield_10050: "Backend" } }
+tms:     { adapter: testrail, project: 7, suite: null, section: 1234 }
+coverage: high
+review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
+```
+
+### ➕ Своя система
+Нет нужного трекера или TMS — скопируйте ближайший адаптер (`adapters/tracker/jira.md`, `adapters/tms/testrail.md`) в `adapters/<вид>/<имя>.md`, заполните разделы `Tools · Profile · Mapping · Duplicates · Create · Verify · Limits` и укажите `adapter: <имя>` в профиле. Агенты и скилы менять не нужно; контракт — [adapters/README.md](adapters/README.md).
+
 ## 📦 Артефакты прогона
 
 Всё складывается в `artifacts/<source-id>/`:
@@ -170,7 +215,7 @@ claude "/qa-setup"
 | `02_tasks.md` | 🧩 task-designer | задачи, AC, трассировка, ключи трекера, Gate 2a |
 | `03_test_model.md` | 🧪 test-designer | техники, кейсы, матрица покрытия, ID в TMS, Gate 2b |
 | `payloads/tasks.json`, `cases.json` | 🧩 🧪 | нейтральные тела на создание — адаптер переводит в поля системы |
-| `run-log.md` | 🎯 orchestrator | журнал вызовов агентов, гейтов и решений |
+| `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения |
 | `summary.md` | 🎯 orchestrator | итоговый отчёт и Final Gate |
 
 ## 🚦 Quality Gates
@@ -217,5 +262,5 @@ claude "/qa-setup"
 ---
 
 <div align="center">
-<sub>Учебный проект курса QAI · сделано с Claude Code</sub>
+<sub>Учебный проект курса QAI · шаблон QA-агента для любой команды · сделано с Claude Code</sub>
 </div>
