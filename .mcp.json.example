@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "confluence": {
+      "command": "<confluence-mcp-command>",
+      "args": [],
+      "env": { "CONFLUENCE_URL": "${CONFLUENCE_URL}", "CONFLUENCE_TOKEN": "${CONFLUENCE_TOKEN}" }
+    },
+    "jira": {
+      "command": "<jira-mcp-command>",
+      "args": [],
+      "env": { "JIRA_URL": "${JIRA_URL}", "JIRA_TOKEN": "${JIRA_TOKEN}" }
+    },
+    "qase": {
+      "command": "<qase-mcp-command>",
+      "args": [],
+      "env": { "QASE_API_TOKEN": "${QASE_API_TOKEN}" }
+    }
+  }
+}
