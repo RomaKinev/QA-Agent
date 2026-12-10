@@ -50,6 +50,8 @@
 
 Имя MCP-сервера может быть любым: `/qa-setup` находит инструменты по шаблону и записывает точные имена в профиль.
 
+В этом репозитории подключены и проверены: **Confluence + Jira** через удалённый [Atlassian Rovo MCP v2](https://mcp.atlassian.com/v2/mcp) (OAuth) и **Qase** через [`@qase/mcp-server`](https://github.com/qase-tms/qase-mcp-server) v4 — см. [🔐 Подключение MCP](#-подключение-mcp).
+
 ## 🧠 Как это работает
 
 ```mermaid
@@ -110,9 +112,11 @@ flowchart LR
 QA-Agent/
 ├── 📄 README.md                         ← вы здесь
 ├── 📄 CLAUDE.md                         общие правила для всех агентов, протокол HANDOFF
-├── 🧷 qa-profile.example.yaml           профиль команды по умолчанию (свой — qa-profile.yaml)
-├── ⚙️ .mcp.json.example                 шаблон подключения Confluence / Jira / Qase / TestRail
-├── 🙈 .gitignore
+├── 🧷 qa-profile.example.yaml           профиль команды по умолчанию
+├── 🧷 qa-profile.yaml                   профиль этого репозитория: Confluence + Jira KAN + Qase QAI
+├── ⚙️ .mcp.json.example                 MCP проекта: atlassian (Jira + Confluence) и qase → копия в .mcp.json
+├── 🔑 .env.example                      шаблон .env: QASE_API_TOKEN (сам .env не коммитится)
+├── 🙈 .gitignore                        .env, .mcp.json, settings.local.json
 │
 ├── 📁 adapters/                         🔌 работа с конкретными системами
 │   ├── README.md                        контракт адаптера и как добавить свой
@@ -121,7 +125,8 @@ QA-Agent/
 │   └── 📁 tms/                          qase.md · testrail.md · markdown.md
 │
 ├── 📁 .claude/                          конфигурация Claude Code
-│   ├── ⚙️ settings.json                 права: запись только в artifacts/
+│   ├── ⚙️ settings.json                 права: запись только в artifacts/; MCP: чтение — allow,
+│   │                                    создание — ask, изменение / удаление — deny
 │   ├── 📁 agents/                       🤖 агенты
 │   │   ├── qa-orchestrator.md           🎯 управление флоу и Quality Gates
 │   │   ├── requirement-reviewer.md      🔍 этап 1 — ревью требований
@@ -135,10 +140,12 @@ QA-Agent/
 │       └── 📁 test-design/              SKILL.md + case-template.md, techniques.md
 │
 ├── 📁 artifacts/                        📦 результаты прогонов: artifacts/<source-id>/
+│   └── 📁 196610/                       прогон по странице Confluence «SHOP — Промокоды в корзине»
 ├── 📁 fixtures/requirements/            учебные требования (с ловушками)
 ├── 📁 docs/                             architecture.md · mcp-setup.md · lessons/
 └── 📁 scripts/
-    └── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
+    ├── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
+    └── mcp-qase.sh                      запуск Qase MCP с токеном из .env проекта
 ```
 
 ## 🚀 Быстрый старт
@@ -158,7 +165,9 @@ git clone https://github.com/RomaKinev/QA-Agent.git && cd QA-Agent
 claude "/qa-flow fixtures/requirements/SHOP-promo-codes.md"
 ```
 
-**4. Настроить под свою команду**
+**4. Подключить MCP** (Confluence, Jira, Qase) — раздел [🔐 Подключение MCP](#-подключение-mcp) ниже.
+
+**5. Настроить под свою команду**
 ```bash
 claude "/qa-setup"
 ```
@@ -169,6 +178,38 @@ claude "/qa-setup"
 /qa-flow <url | page-id | путь> [tracker=KEY] [tms=CODE] [epic=KEY] [coverage=low|normal|high] [lang=auto|ru|en]
 ```
 Аргументы перекрывают профиль. Альтернатива — сделать оркестратор главным агентом сессии: `claude --agent qa-orchestrator`.
+
+## 🔐 Подключение MCP
+
+MCP-серверы подключены **только к этому проекту** (`.mcp.json` в корне, область `project`): глобальная конфигурация Claude Code (`~/.claude.json`) и другие серверы на компьютере не меняются.
+
+| Сервер | Системы | Как подключается | Авторизация |
+|---|---|---|---|
+| `atlassian` | Confluence (источник), Jira (трекер) | удалённый HTTP `https://mcp.atlassian.com/v2/mcp` | OAuth в браузере — токенов в файлах нет |
+| `qase` | Qase (TMS) | `scripts/mcp-qase.sh` → `npx -y @qase/mcp-server@4` | `QASE_API_TOKEN` из `.env` проекта |
+
+```bash
+cp .mcp.json.example .mcp.json
+cp .env.example .env          # вписать QASE_API_TOKEN: Qase → Settings → API tokens
+claude                         # разрешить серверы проекта → /mcp → atlassian → Authenticate
+claude mcp list                # atlassian и qase: ✔ Connected
+```
+
+**Три уровня защиты** во внешних системах:
+1. Оркестратор показывает превью и ничего не создаёт без «да» на пакет.
+2. `.claude/settings.json`: чтение (`getConfluenceContent`, `searchJiraIssuesUsingJql`, `qase_list`, …) — `allow`; создание (`createJiraIssue`, `qase_suite_create`, `qase_case_create`) — `ask`; изменение, удаление, комментарии, `executeWrite` / `executeDestructive` — `deny`.
+3. Другие (например, рабочие) MCP-серверы с похожими именами закрыты для проекта в `permissions.deny`, чтобы шаблоны адаптеров их не нашли.
+
+Особенности инструментов (имена, параметры, `cloudId`, операции через `discover` → `executeRead`) описаны в адаптерах: [confluence](adapters/source/confluence.md), [jira](adapters/tracker/jira.md), [qase](adapters/tms/qase.md). Подробно — [docs/mcp-setup.md](docs/mcp-setup.md).
+
+### Профиль этого репозитория
+[`qa-profile.yaml`](qa-profile.yaml):
+
+| Роль | Система | Значение |
+|---|---|---|
+| Источник | Confluence | сайт `romakinev1.atlassian.net` |
+| Трекер | Jira | проект `KAN` («QAI-07»), тип задачи `История` |
+| TMS | Qase | проект `QAI` («QAI-07»), сьют создаётся на каждый источник |
 
 ### Что настраивается в профиле
 | Что | Поле | Пример |
@@ -184,7 +225,7 @@ claude "/qa-setup"
 ## 🏢 Внедрение в своей команде
 
 1. **Форкнуть / создать репозиторий из шаблона** — у каждой команды свой профиль, свои артефакты.
-2. **Подключить MCP** своих систем в `.mcp.json` (шаблон — [`.mcp.json.example`](.mcp.json.example), токены — только в переменных окружения). Подробно — [docs/mcp-setup.md](docs/mcp-setup.md).
+2. **Подключить MCP** своих систем в `.mcp.json` проекта (шаблон — [`.mcp.json.example`](.mcp.json.example); токены — только в `.env` / переменных окружения, не в файлы репозитория). Подробно — [docs/mcp-setup.md](docs/mcp-setup.md).
 3. **`/qa-setup`** — мастер выберет системы, найдёт инструменты, прочитает типы задач, обязательные поля, секции, приоритеты и запишет `qa-profile.yaml`.
 4. **Подстроить под процесс** (по желанию): свой шаблон задачи / кейса (`tracker.template`, `tms.template`), доменный чек-лист ревью (`review.extra_checklist`), порог Gate 1, coverage.
 5. **`./scripts/validate-structure.sh`** — профиль ссылается на существующие адаптеры и шаблоны, секретов в нём нет.
@@ -218,6 +259,13 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения |
 | `summary.md` | 🎯 orchestrator | итоговый отчёт и Final Gate |
 
+### 🧾 Пример прогона (online)
+Требования — страница Confluence [«SHOP — Промокоды в корзине»](https://romakinev1.atlassian.net/wiki/spaces/~5c8fd0fe583f592c63c73f20/pages/196610/SHOP) (id `196610`; текст — из [fixtures/requirements/SHOP-promo-codes.md](fixtures/requirements/SHOP-promo-codes.md)):
+```text
+/qa-flow 196610
+```
+Результаты — [`artifacts/196610/`](artifacts/196610/): ревью требований, задачи в Jira `KAN`, кейсы в Qase `QAI`, итог — [`summary.md`](artifacts/196610/summary.md).
+
 ## 🚦 Quality Gates
 
 | Gate | Когда | Ключевые критерии |
@@ -247,8 +295,8 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | 07 | ✅ | Agent Instructions и скилы `requirement-review`, `task-design`, `test-design` |
 | 08 | ✅ | мультиагентная система: 4 агента, протокол `HANDOFF`, Quality Gates у оркестратора, offline-режим |
 | — | ✅ | универсализация: профиль команды + `/qa-setup`, адаптеры Confluence / file / Jira / Qase / TestRail / markdown, язык прогона |
-| — | 🔜 | online-прогон через MCP Confluence / Jira / TestRail |
-| — | 🔜 | прогон флоу на учебных требованиях и разбор результатов |
+| — | ✅ | MCP проекта: Atlassian Rovo MCP v2 (Confluence + Jira) и Qase MCP v4, адаптеры под реальные инструменты, права allow / ask / deny, профиль `qa-profile.yaml` |
+| — | ✅ | online-прогон по странице Confluence → задачи в Jira, кейсы в Qase — [`artifacts/196610/`](artifacts/196610/) |
 
 ## 📚 Документация
 
