@@ -45,7 +45,7 @@ tracker:
 # ── Тест-менеджмент ──────────────────────────────────────────────────────────
 tms:
   adapter: qase            # qase | testrail | markdown   (markdown = кейсы только в файлах)
-  project: DEMO            # Qase: код проекта · TestRail: project_id
+  project: QAI             # Qase: код проекта · TestRail: project_id
   suite: auto              # Qase: auto = создать сьют "<Feature> — <source-id>"
                            # TestRail: suite_id (проект в режиме multi-suite) или null
   section: null            # TestRail: section_id, куда класть кейсы (обязательно для testrail)
