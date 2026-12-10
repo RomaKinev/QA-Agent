@@ -1,24 +1,13 @@
 {
   "mcpServers": {
-    "confluence": {
-      "command": "<confluence-mcp-command>",
-      "args": [],
-      "env": { "CONFLUENCE_URL": "${CONFLUENCE_URL}", "CONFLUENCE_TOKEN": "${CONFLUENCE_TOKEN}" }
-    },
-    "jira": {
-      "command": "<jira-mcp-command>",
-      "args": [],
-      "env": { "JIRA_URL": "${JIRA_URL}", "JIRA_TOKEN": "${JIRA_TOKEN}" }
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp"
     },
     "qase": {
-      "command": "<qase-mcp-command>",
-      "args": [],
-      "env": { "QASE_API_TOKEN": "${QASE_API_TOKEN}" }
-    },
-    "testrail": {
-      "command": "<testrail-mcp-command>",
-      "args": [],
-      "env": { "TESTRAIL_URL": "${TESTRAIL_URL}", "TESTRAIL_USER": "${TESTRAIL_USER}", "TESTRAIL_API_KEY": "${TESTRAIL_API_KEY}" }
+      "type": "stdio",
+      "command": "./scripts/mcp-qase.sh",
+      "args": []
     }
   }
 }

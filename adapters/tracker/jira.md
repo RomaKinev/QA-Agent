@@ -3,13 +3,23 @@
 ## Tools
 | Роль | Имя по умолчанию | Шаблон поиска | Обязателен |
 |---|---|---|---|
-| `search` | `mcp__jira__search_issues` | `mcp__*jira*__search_issues` / `*__search` (JQL) | да |
-| `read` | `mcp__jira__get_issue` | `mcp__*jira*__get_issue` | да |
-| `create` | `mcp__jira__create_issue` | `mcp__*jira*__create_issue` | да |
-| `issue_types` | `mcp__jira__get_project_issue_types` | `mcp__*jira*__get_project_issue_types` | нет (для `/qa-setup`) |
-| `fields` | `mcp__jira__get_issue_type_fields` | `mcp__*jira*__get_issue_type_fields` | нет (для `/qa-setup`) |
+| `search` | `mcp__atlassian__searchJiraIssuesUsingJql` | `mcp__atlassian*__searchJiraIssuesUsingJql` / `mcp__*jira*__search_issues` (JQL) | да |
+| `read` | `mcp__atlassian__getJiraIssue` | `mcp__atlassian*__getJiraIssue` / `mcp__*jira*__get_issue` | да |
+| `create` | `mcp__atlassian__createJiraIssue` | `mcp__atlassian*__createJiraIssue` / `mcp__*jira*__create_issue` | да |
+| `issue_types` | `mcp__atlassian__executeRead` (операция `listJiraProjectIssueTypesMetadata`, найти через `discover`) | `mcp__atlassian*__executeRead` / `mcp__*jira*__get_project_issue_types` | нет (для `/qa-setup`) |
+| `fields` | `mcp__atlassian__executeRead` (операция `getJiraIssueTypeMetaWithFields`, найти через `discover`) | `mcp__atlassian*__executeRead` / `mcp__*jira*__get_issue_type_fields` | нет (для `/qa-setup`) |
+| `discover` | `mcp__atlassian__discover` | `mcp__atlassian*__discover` | нет |
+| `site` | `mcp__atlassian__getAccessibleAtlassianResources` | `mcp__atlassian*__getAccessibleAtlassianResources` | нет |
 
-Инструменты изменения (`update_*`, `transition_*`, `*comment*`, `delete_*`, `link_issues`, `*worklog*`) агенту не передаются.
+По умолчанию — удалённый Atlassian Rovo MCP v2 (`https://mcp.atlassian.com/v2/mcp`, OAuth). Все его инструменты требуют `cloudId` — адрес сайта из `tracker.site` (напр. `example.atlassian.net`); если его нет, его вернёт `site`.
+
+Вызовы v2:
+- `search`: `cloudId`, `jql`, `fields: ["summary","status","labels"]`, `maxResults`; страницы — `nextPageToken`, пока не `isLast`.
+- `read`: `cloudId`, `issueIdOrKey`, `view: "evidence"` (с `parent` и ссылками).
+- `create`: `cloudId`, `projectKey`, `issueType`, `summary`, `description` (markdown, `contentFormat: "markdown"`), `labels`, `parent` (ключ эпика), `priority`; кастомные поля — `fields: [{"id": "customfield_…", "value": …}]`. Отказ возвращает `repairHint` с полем и `allowedValues` — значения не угадывать, а уйти в `BLOCKED`.
+- `issue_types` / `fields`: `executeRead` с `name` операции из таблицы и её `inputs` (схему входов дает `discover`). Типы задач называются на языке сайта (`История`, `Задача`) — брать имя из ответа, не переводить.
+
+Инструменты изменения (`executeWrite`, `executeDestructive`, `addOrEditJiraIssueComment`, `edit*`, `transition*`, `*IssueLink*`, `*Worklog*`) агенту не передаются (закрыты `permissions.deny`). Серверы, закрытые `permissions.deny` проекта, не используются, даже если подходят под шаблон.
 
 ## Profile
 Обязательно: `tracker.project`. Остальное — `issue_type` (по умолчанию `Story`), `epic`, `labels`, `components`, `custom_fields`.
@@ -17,14 +27,14 @@
 ## Mapping
 | tasks.json | Jira |
 |---|---|
-| `project` | `project.key` |
-| `type` | `issuetype.name` |
+| `project` | `project.key` (Atlassian v2: `projectKey`) |
+| `type` | `issuetype.name` (Atlassian v2: `issueType`) |
 | `summary` | `summary` |
 | `description_md` + `acceptance_criteria` | `description` — конвертировать из markdown: Cloud (API v3) принимает markdown/ADF через MCP; Data Center — wiki-разметка (`h3.` заголовок, `*` список, `#` нумерация, `*жирный*`). Формат определяет MCP-инструмент: если он принимает markdown — передать как есть |
 | `labels` | `labels` (пробелы недопустимы → `-`) |
 | `components` | `components[].name` |
-| `epic` | `parent.key` (team-managed / Cloud) или поле Epic Link из `custom_fields` (company-managed DC) |
-| `custom_fields` | как есть |
+| `epic` | `parent.key` (team-managed / Cloud; Atlassian v2: `parent`) или поле Epic Link из `custom_fields` (company-managed DC) |
+| `custom_fields` | как есть (Atlassian v2: `fields: [{id, value}]`) |
 | `req`, `source` | раздел `Requirements` в description |
 
 ## Duplicates

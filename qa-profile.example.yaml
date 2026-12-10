@@ -13,6 +13,7 @@ language: auto             # auto = язык источника требован
 # ── Источник требований ──────────────────────────────────────────────────────
 source:
   adapter: confluence      # confluence | file   (adapters/source/*.md)
+  site: null               # Atlassian Cloud: адрес сайта (cloudId), напр. example.atlassian.net
   # Путь к файлу в /qa-flow всегда обрабатывается адаптером file, независимо от этого поля.
   include_children: false  # читать дочерние страницы, на которые явно ссылается страница
   tools: {}                # имена MCP-инструментов; пусто → берутся из адаптера, /qa-setup заполняет
@@ -20,6 +21,7 @@ source:
 # ── Трекер задач ─────────────────────────────────────────────────────────────
 tracker:
   adapter: jira            # jira | markdown   (markdown = задачи только в файлах, без трекера)
+  site: null               # Atlassian Cloud: адрес сайта (cloudId), напр. example.atlassian.net
   project: SHOP            # ключ проекта
   issue_type: Story        # тип задачи по умолчанию (Story | Task | …)
   epic: null               # ключ эпика по умолчанию, null = без эпика
