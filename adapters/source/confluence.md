@@ -3,14 +3,17 @@
 ## Tools
 | Роль | Имя по умолчанию | Шаблон поиска | Обязателен |
 |---|---|---|---|
-| `read` | `mcp__atlassian__getConfluencePage` | `mcp__atlassian*__getConfluencePage` / `mcp__*confluence*__get_confluence_page` | да |
-| `children` | `mcp__atlassian__getConfluencePageDescendants` | `mcp__atlassian*__getConfluencePageDescendants` / `mcp__*confluence*__get_child_pages` | нет |
-| `search` | `mcp__atlassian__searchConfluenceUsingCql` | `mcp__atlassian*__searchConfluence*` / `mcp__*confluence*__search*` | нет |
-| `site` | `mcp__atlassian__getAccessibleAtlassianResources` | `mcp__atlassian*__getAccessibleAtlassianResources` | только для Atlassian Rovo MCP |
+| `read` | `mcp__atlassian__getConfluenceContent` | `mcp__atlassian*__getConfluenceContent` / `mcp__*confluence*__get_confluence_page` | да |
+| `search` | `mcp__atlassian__searchConfluence` | `mcp__atlassian*__searchConfluence` / `mcp__*confluence*__search*` | нет |
+| `children` | `mcp__atlassian__executeRead` (операция из `discover`: «get child pages of a confluence page») | `mcp__atlassian*__executeRead` / `mcp__*confluence*__get_child_pages` | нет |
+| `discover` | `mcp__atlassian__discover` | `mcp__atlassian*__discover` | нет |
+| `site` | `mcp__atlassian__getAccessibleAtlassianResources` | `mcp__atlassian*__getAccessibleAtlassianResources` | нет |
 
-По умолчанию — удалённый Atlassian Rovo MCP (`https://mcp.atlassian.com/v2/mcp`, OAuth; один сервер на Jira и Confluence). Его инструменты требуют `cloudId`: передавай `source.site` из профиля (адрес сайта) или UUID, который вернул `site`. Серверы, закрытые `permissions.deny` проекта, не используются, даже если подходят под шаблон.
+По умолчанию — удалённый Atlassian Rovo MCP v2 (`https://mcp.atlassian.com/v2/mcp`, OAuth; один сервер на Jira и Confluence). Все его инструменты требуют `cloudId` — адрес сайта из `source.site` (напр. `example.atlassian.net`); если его нет, его вернёт `site`.
 
-Только чтение. Инструменты записи (`create*`, `update*`, `*Comment*`, `*label*`, `move*`, `rollback*`) агенту не передаются.
+Вызов `read`: `cloudId`, `contentId` (или `contentUrl` — URL страницы как есть), `detail: "full"`, `content_format: "markdown"`. Без `detail: "full"` вернётся только краткое содержание. Операции вне списка инструментов — только через `discover` → `executeRead` с точным именем операции из ответа `discover`; имена не угадываются.
+
+Только чтение. `executeWrite`, `executeDestructive`, `createConfluenceContent`, `updateConfluenceContent`, комментарии и метки агенту не передаются (закрыты `permissions.deny`). Серверы, закрытые `permissions.deny` проекта, не используются, даже если подходят под шаблон.
 
 ## Profile
 `source.include_children` (по умолчанию `false`), `source.tools`.
