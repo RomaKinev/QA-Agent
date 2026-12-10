@@ -1,5 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledMcpjsonServers": [
+    "atlassian",
+    "qase"
+  ],
   "permissions": {
     "allow": [
       "Read(./**)",
@@ -8,15 +12,57 @@
       "Skill(requirement-review)",
       "Skill(task-design)",
       "Skill(test-design)",
-      "Bash(./scripts/validate-structure.sh)"
+      "Bash(./scripts/validate-structure.sh)",
+      "mcp__atlassian__getAccessibleAtlassianResources",
+      "mcp__atlassian__getConfluencePage",
+      "mcp__atlassian__getConfluencePageDescendants",
+      "mcp__atlassian__searchConfluenceUsingCql",
+      "mcp__atlassian__getJiraIssue",
+      "mcp__atlassian__searchJiraIssuesUsingJql",
+      "mcp__atlassian__getVisibleJiraProjects",
+      "mcp__atlassian__getJiraProjectIssueTypesMetadata",
+      "mcp__atlassian__getJiraIssueTypeMetaWithFields",
+      "mcp__qase__qase_get",
+      "mcp__qase__qase_list",
+      "mcp__qase__qase_project_context",
+      "mcp__qase__qql_search",
+      "mcp__qase__qql_help",
+      "mcp__qase__qase_tool_help"
     ],
     "ask": [
-      "Write(./.claude/**)",
-      "Edit(./.claude/**)"
+      "Edit(./.claude/**)",
+      "mcp__atlassian__createJiraIssue",
+      "mcp__qase__qase_suite_create",
+      "mcp__qase__qase_case_create"
     ],
     "deny": [
       "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(./.env.*)",
+      "mcp__jira-mcp",
+      "mcp__confluence-mcp",
+      "mcp__testrail-mcp",
+      "mcp__claude_ai_Atlassian",
+      "mcp__atlassian__editJiraIssue",
+      "mcp__atlassian__transitionJiraIssue",
+      "mcp__atlassian__addCommentToJiraIssue",
+      "mcp__atlassian__addWorklogToJiraIssue",
+      "mcp__atlassian__createIssueLink",
+      "mcp__atlassian__createConfluencePage",
+      "mcp__atlassian__updateConfluencePage",
+      "mcp__atlassian__createConfluenceFooterComment",
+      "mcp__atlassian__createConfluenceInlineComment",
+      "mcp__qase__qase_api",
+      "mcp__qase__qase_case_update",
+      "mcp__qase__qase_case_upsert",
+      "mcp__qase__qase_case_delete",
+      "mcp__qase__qase_case_bulk_create",
+      "mcp__qase__qase_suite_update",
+      "mcp__qase__qase_suite_upsert",
+      "mcp__qase__qase_suite_delete",
+      "mcp__qase__qase_project_create",
+      "mcp__qase__qase_project_delete",
+      "mcp__qase__qase_project_access_grant",
+      "mcp__qase__qase_project_access_revoke"
     ]
   }
 }

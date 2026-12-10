@@ -3,12 +3,14 @@
 ## Tools
 | Роль | Имя по умолчанию | Шаблон поиска | Обязателен |
 |---|---|---|---|
-| `read` | `mcp__confluence__get_confluence_page` | `mcp__*confluence*__get_confluence_page` / `*__get_page` | да |
-| `children` | `mcp__confluence__get_child_pages` | `mcp__*confluence*__get_child_pages` | нет |
-| `search` | `mcp__confluence__search_confluence_pages` | `mcp__*confluence*__search*` | нет |
-| `attachment` | `mcp__confluence__view_confluence_attachment` | `mcp__*confluence*__*attachment*` | нет |
+| `read` | `mcp__atlassian__getConfluencePage` | `mcp__atlassian*__getConfluencePage` / `mcp__*confluence*__get_confluence_page` | да |
+| `children` | `mcp__atlassian__getConfluencePageDescendants` | `mcp__atlassian*__getConfluencePageDescendants` / `mcp__*confluence*__get_child_pages` | нет |
+| `search` | `mcp__atlassian__searchConfluenceUsingCql` | `mcp__atlassian*__searchConfluence*` / `mcp__*confluence*__search*` | нет |
+| `site` | `mcp__atlassian__getAccessibleAtlassianResources` | `mcp__atlassian*__getAccessibleAtlassianResources` | только для Atlassian Rovo MCP |
 
-Только чтение. Инструменты записи (`create_*`, `update_*`, `*comment*`, `*label*`, `move_*`, `rollback_*`) агенту не передаются.
+По умолчанию — удалённый Atlassian Rovo MCP (`https://mcp.atlassian.com/v2/mcp`, OAuth; один сервер на Jira и Confluence). Его инструменты требуют `cloudId`: передавай `source.site` из профиля (адрес сайта) или UUID, который вернул `site`. Серверы, закрытые `permissions.deny` проекта, не используются, даже если подходят под шаблон.
+
+Только чтение. Инструменты записи (`create*`, `update*`, `*Comment*`, `*label*`, `move*`, `rollback*`) агенту не передаются.
 
 ## Profile
 `source.include_children` (по умолчанию `false`), `source.tools`.

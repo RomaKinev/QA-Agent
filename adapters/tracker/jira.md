@@ -3,13 +3,16 @@
 ## Tools
 | Роль | Имя по умолчанию | Шаблон поиска | Обязателен |
 |---|---|---|---|
-| `search` | `mcp__jira__search_issues` | `mcp__*jira*__search_issues` / `*__search` (JQL) | да |
-| `read` | `mcp__jira__get_issue` | `mcp__*jira*__get_issue` | да |
-| `create` | `mcp__jira__create_issue` | `mcp__*jira*__create_issue` | да |
-| `issue_types` | `mcp__jira__get_project_issue_types` | `mcp__*jira*__get_project_issue_types` | нет (для `/qa-setup`) |
-| `fields` | `mcp__jira__get_issue_type_fields` | `mcp__*jira*__get_issue_type_fields` | нет (для `/qa-setup`) |
+| `search` | `mcp__atlassian__searchJiraIssuesUsingJql` | `mcp__atlassian*__searchJiraIssuesUsingJql` / `mcp__*jira*__search_issues` (JQL) | да |
+| `read` | `mcp__atlassian__getJiraIssue` | `mcp__atlassian*__getJiraIssue` / `mcp__*jira*__get_issue` | да |
+| `create` | `mcp__atlassian__createJiraIssue` | `mcp__atlassian*__createJiraIssue` / `mcp__*jira*__create_issue` | да |
+| `issue_types` | `mcp__atlassian__getJiraProjectIssueTypesMetadata` | `mcp__atlassian*__getJiraProjectIssueTypesMetadata` / `mcp__*jira*__get_project_issue_types` | нет (для `/qa-setup`) |
+| `fields` | `mcp__atlassian__getJiraIssueTypeMetaWithFields` | `mcp__atlassian*__getJiraIssueTypeMetaWithFields` / `mcp__*jira*__get_issue_type_fields` | нет (для `/qa-setup`) |
+| `site` | `mcp__atlassian__getAccessibleAtlassianResources` | `mcp__atlassian*__getAccessibleAtlassianResources` | только для Atlassian Rovo MCP |
 
-Инструменты изменения (`update_*`, `transition_*`, `*comment*`, `delete_*`, `link_issues`, `*worklog*`) агенту не передаются.
+По умолчанию — удалённый Atlassian Rovo MCP (`https://mcp.atlassian.com/v2/mcp`, OAuth). Его инструменты требуют `cloudId`: передавай `tracker.site` из профиля (адрес сайта) или UUID, который вернул `site`. В `createJiraIssue` — `projectKey`, `issueTypeName`, `summary`, `description` (markdown), эпик — `parent` / `additional_fields`. Серверы, закрытые `permissions.deny` проекта, не используются, даже если подходят под шаблон.
+
+Инструменты изменения (`edit*`, `update*`, `transition*`, `*Comment*`, `delete*`, `*IssueLink*`, `*Worklog*`) агенту не передаются.
 
 ## Profile
 Обязательно: `tracker.project`. Остальное — `issue_type` (по умолчанию `Story`), `epic`, `labels`, `components`, `custom_fields`.
