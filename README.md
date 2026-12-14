@@ -139,7 +139,7 @@ QA-Agent/
 │       ├── 📁 task-design/              SKILL.md + task-template.md
 │       └── 📁 test-design/              SKILL.md + case-template.md, techniques.md
 │
-├── 📁 artifacts/                        📦 результаты прогонов: artifacts/<source-id>/
+├── 📁 artifacts/                        📦 результаты прогонов: artifacts/<source-id>/<run_id>/
 │   └── 📁 196610/                       прогон по странице Confluence «SHOP — Промокоды в корзине»
 ├── 📁 fixtures/requirements/            учебные требования (с ловушками)
 ├── 📁 docs/                             architecture.md · mcp-setup.md · lessons/
@@ -248,7 +248,7 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 
 ## 📦 Артефакты прогона
 
-Всё складывается в `artifacts/<source-id>/`:
+Всё складывается в `artifacts/<source-id>/<run_id>/` — новый каталог на каждый запуск:
 
 | Файл | Автор | Содержимое |
 |---|---|---|

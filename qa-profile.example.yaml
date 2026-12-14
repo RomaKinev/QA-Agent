@@ -56,4 +56,4 @@ gates:
   max_fix_iterations: 2    # повторов агента с FIX_NOTES до эскалации
 retries: [2, 5, 10]        # паузы (сек) между повторами внешних вызовов
 
-artifacts_dir: artifacts   # куда писать результаты: <artifacts_dir>/<source-id>/
+artifacts_dir: artifacts   # куда писать результаты: <artifacts_dir>/<source-id>/<run_id>/

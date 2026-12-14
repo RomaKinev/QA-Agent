@@ -31,7 +31,7 @@
 | `type` | `issuetype.name` (Atlassian v2: `issueType`) |
 | `summary` | `summary` |
 | `description_md` + `acceptance_criteria` | `description` — конвертировать из markdown: Cloud (API v3) принимает markdown/ADF через MCP; Data Center — wiki-разметка (`h3.` заголовок, `*` список, `#` нумерация, `*жирный*`). Формат определяет MCP-инструмент: если он принимает markdown — передать как есть |
-| `labels` | `labels` (пробелы недопустимы → `-`) |
+| `labels` | `labels` (пробелы недопустимы → `-`) + метка прогона `qa-<run_id>` (маркер для Recover) |
 | `components` | `components[].name` |
 | `epic` | `parent.key` (team-managed / Cloud; Atlassian v2: `parent`) или поле Epic Link из `custom_fields` (company-managed DC) |
 | `custom_fields` | как есть (Atlassian v2: `fields: [{id, value}]`) |
@@ -45,6 +45,9 @@ JQL для каждой задачи:
 
 ## Create
 По одной задаче, в порядке `T-n`. Ответ `create` → ключ (`SHOP-123`).
+Маркер задачи: метка `qa-<run_id>` + точный `summary`.
+
+**Recover** (неясный ответ `create`, см. `adapters/README.md` → «Ошибки и повторы»): `search` с JQL `project = <KEY> AND labels = "qa-<run_id>" AND summary ~ "\"<summary>\""`, затем точное сравнение `summary` в ответе. JQL-индекс Jira обновляется с задержкой — поэтому второй поиск после паузы обязателен до повтора `create`.
 
 ## Verify
 `read` по ключу: `summary`, `issuetype`, `labels` (есть `<source-id>`), `parent`/epic, в description есть все AC и список `REQ-n`.

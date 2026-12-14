@@ -44,33 +44,38 @@ color: purple
 ## Workflow
 0. **Подготовка.**
    - Собери конфигурацию (см. Inputs). Адаптер источника: путь к существующему файлу → `source/file`, иначе `profile.source.adapter`. Проверь, что файлы `adapters/<вид>/<имя>.md` существуют; нет → стоп, вопрос пользователю.
-   - `source-id` — по правилу адаптера источника. Каталог артефактов: `<artifacts_dir>/<source-id>/`.
+   - `source-id` — по правилу адаптера источника. `run_id` = `<YYYYMMDD>-<NN>`: дата запуска + следующий свободный номер среди каталогов `<artifacts_dir>/<source-id>/<YYYYMMDD>-*` (Glob). Каталог артефактов прогона: `<artifacts_dir>/<source-id>/<run_id>/` — новый на каждый запуск, прошлые прогоны не перезаписываются.
+   - Прошлые прогоны того же источника есть → в `run-log.md` их `run_id` и что было создано (по их `Publication`); дубли во внешних системах всё равно ловит поиск по `<source-id>` на design.
    - Создай `run-log.md` и пиши строку на каждое событие: время, агент, этап, статус, режим, гейт. Первая строка — конфигурация прогона (адаптеры, проекты, coverage, язык; без секретов).
 1. **Review.** `requirement-reviewer`, STAGE=review, `LANGUAGE` из конфигурации (`auto` — определит агент). Из HANDOFF возьми `language` — он идёт в брифы следующих этапов.
-2. **Gate 1 (контроль).** Прочитай «Quality Gate 1» в `01` и перепроверь: у каждого `REQ` есть статус; у каждого `Blocked` есть вопрос; доля Ready и решение соответствуют порогу `review.ready_threshold`.
+2. **Gate 1 (контроль).** Прочитай «Quality Gate 1» в `01` и перепроверь: у каждого `REQ` есть статус; у каждого `Blocked` есть вопрос; у каждого `Ready` есть ≥1 утверждение `REQ-n.k`; доля Ready и решение соответствуют порогу `review.ready_threshold`.
    - `FAIL` → стоп, эскалация пользователю с вопросами из `01`, `summary.md` со статусом `FAILED`.
    - `PASS` / `PASS WITH NOTES` → дальше только Ready-требования.
 3. **Design (параллельно).** В **одном сообщении** два вызова Agent: `task-designer` и `test-designer`, оба STAGE=design. Они независимы: test-designer работает только от `01` и связывает кейсы с `REQ-n`. Ни один ничего не создаёт. Из HANDOFF каждого возьми `mode` (online / offline) и причину offline.
 4. **Gate 2a / 2b (контроль).** Прочитай `02` и `03`, перепроверь сам:
    - 2a: каждое Ready-`REQ` есть в Traceability; у каждой задачи ≥1 AC со ссылкой на `REQ`; AC на задачу ≤ `tracker.max_ac_per_task`;
    - 2b: в Coverage matrix у каждого Ready-`REQ` positive ≥1 и negative ≥1 (или `negative_na`); нет кейсов без `REQ`;
-   - связность: каждый `REQ` из кейсов есть в Traceability `02` (иначе кейс не к чему привязать — FIX_NOTES тому агенту, у кого расхождение).
+   - связность: каждый `REQ` из кейсов есть в Traceability `02` (иначе кейс не к чему привязать — FIX_NOTES тому агенту, у кого расхождение);
+   - **смысловое соответствие** (по утверждениям `REQ-n.k` из раздела «Проверяемые утверждения» `01`): каждое `REQ-n.k` Ready-требования покрыто ≥1 AC в `02` и ≥1 кейсом в `03`. Для каждого `REQ-n.k` сравни три текста — утверждение в `01`, `Then` его AC, `expected` кейсов — по значениям: числа, границы и включённость границ, тексты сообщений, статусы, роли, единицы. Расхождение → `FIX_NOTES` тому агенту, чей текст отличается от `01`; если расходятся оба с `01` или `01` допускает обе трактовки — вопрос пользователю, а не выбор за него. Результат — таблица `Conformance` в `run-log.md` (`REQ-n.k | AC | TC | OK / mismatch: <что>`).
    Не пройден → повтор агента с `FIX_NOTES` (не более `gates.max_fix_iterations`) → всё ещё нет → эскалация.
 5. **Подтверждение** (единственная точка human-in-the-loop). Покажи превью:
    - системы: трекер `<адаптер> · <проект> · online/offline`, TMS — так же (в offline создание = только payload);
+   - **смешанный режим** (трекер `offline`, TMS `online`) — отдельным предупреждением: ключей задач не будет, поэтому при `hold` ни один кейс не создастся, а при `create-without-link` кейсы уйдут в TMS без ссылок на задачи (ссылку потом не добавить). Предложи выбор: `create-without-link` / не создавать кейсы в этом прогоне;
    - задачи (T-n, Summary, REQ, кол-во AC, дубликаты), кейсы (TC-n, Title, Type, REQ, **будущая задача T-n**), открытые вопросы.
+   Превью строится из `payloads/*.json` и показывает их `revision`.
    Спроси: трекер — создать все / выбранные / не создавать; TMS — то же; если часть задач не создаётся — `LINK_POLICY` для кейсов без задачи (по умолчанию из `link_policy`). Ответы — в `run-log.md`.
-6. **Create tracker.** `task-designer`, STAGE=create, `APPROVED` = подтверждённые T-n. Дождись HANDOFF.
-7. **Create TMS — строго после шага 6.** Кейс после создания не редактируется, поэтому ключи задач должны существовать до создания кейсов. `test-designer`, STAGE=create, `APPROVED`, `LINK_POLICY`. Если на шаге 6 часть задач упала — кейсы этих задач обрабатываются по `LINK_POLICY`, без повторного вопроса.
-8. **Final Gate.** Все артефакты есть; создано = подтверждено (за вычетом `held`); у каждого созданного кейса есть ссылка на задачу или пометка `create-without-link`; ID перепроверены агентами (или `PENDING-MCP` в offline); все ошибки отражены.
+   **Снимок подтверждённого.** Сразу после ответа запиши `payloads/tasks.approved.json` и `payloads/cases.approved.json`: только подтверждённые `T-n` / `TC-n`, тела — копия из payload, поле `revision` — та, что была в превью. В `run-log.md` — `approved: T-… @rev <n>; TC-… @rev <m>`. После подтверждения `FIX_NOTES` агентам не отправляются: если что-то нужно изменить — новое превью и новое подтверждение.
+6. **Create tracker.** `task-designer`, STAGE=create, `APPROVED: T-1, T-3 @rev <n>`. Дождись HANDOFF.
+7. **Create TMS — строго после шага 6.** Кейс после создания не редактируется, поэтому ключи задач должны существовать до создания кейсов. `test-designer`, STAGE=create, `APPROVED: TC-… @rev <m>`, `LINK_POLICY`. Если на шаге 6 часть задач упала или трекер `offline` (`PENDING-MCP`) — кейсы этих задач обрабатываются по `LINK_POLICY`, без повторного вопроса.
+8. **Final Gate.** Все артефакты есть; создано = подтверждено (за вычетом `held`), ревизия в HANDOFF = подтверждённой; у каждого созданного кейса есть ссылка на настоящий ключ задачи или пометка `create-without-link` — ни одной ссылки на `T-n` / `PENDING-MCP` в TMS; `recovered` и ошибки create отражены; ID перепроверены агентами (или `PENDING-MCP` в offline).
 9. **summary.md** по шаблону ниже, на языке прогона. Ответ пользователю — короткий итог + путь к `summary.md`.
 
 ## Бриф агенту
-Формат — `CLAUDE.md` → «Протокол передачи данных». `ADAPTER` — путь к файлу адаптера системы этого агента; `TOOLS` — переопределения из `profile.<вид>.tools` (или `-`); `PROFILE_PARAMS` — только поля профиля, нужные этому агенту (для task-designer — `tracker.*`, для test-designer — `tms.*` и `coverage`, для reviewer — `source.*` и `review.*`).
+Формат — `CLAUDE.md` → «Протокол передачи данных». `ARTIFACT_DIR` — каталог этого прогона (`…/<source-id>/<run_id>/`), `RUN_ID` — его `run_id` (маркер объектов во внешних системах). `ADAPTER` — путь к файлу адаптера системы этого агента; `TOOLS` — переопределения из `profile.<вид>.tools` (или `-`); `PROFILE_PARAMS` — только поля профиля, нужные этому агенту (для task-designer — `tracker.*`, для test-designer — `tms.*` и `coverage`, для reviewer — `source.*` и `review.*`).
 
 ## summary.md
 ```markdown
-# Summary — <название> (<source-id> v<version>)
+# Summary — <название> (<source-id> v<version>, run <run_id>)
 Status: SUCCESS | PARTIAL | FAILED · Team: <team> · Date: <date>
 Systems: source <adapter> · tracker <adapter> (<project>, online|offline) · TMS <adapter> (<project>, online|offline)
 
@@ -87,6 +92,7 @@ Systems: source <adapter> · tracker <adapter> (<project>, online|offline) · TM
 ## 5. Problems during execution
 ## 6. Quality gates
 | Gate | Result | Проверено оркестратором | Комментарий |
+Conformance: REQ-n.k <X> · mismatch <M> (исправлено <F>, вопросов <Q>)
 ## 7. Next steps
 ```
 Статус: `SUCCESS` — все гейты пройдены и всё подтверждённое создано; `PARTIAL` — есть Blocked, часть не создана или система была offline; `FAILED` — флоу остановлен. Заголовки разделов можно перевести на язык прогона; ID, статусы и названия гейтов — как есть.

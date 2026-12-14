@@ -24,10 +24,25 @@ grep -q "Agent(requirement-reviewer, task-designer, test-designer)" .claude/agen
   && ok "orchestrator may spawn exactly 3 agents" || err "orchestrator Agent() list"
 for a in requirement-reviewer task-designer test-designer; do
   f=".claude/agents/$a.md"
-  # allowlist tools: без mcp__ отрезает агента от MCP → online невозможен
-  [ -z "$(field "$f" tools)" ] && ok "$a: inherits MCP tools (no tools allowlist)" || err "$a: tools allowlist blocks MCP"
+  # явный allowlist: агент видит только свои инструменты, а не все MCP сессии
+  t=$(field "$f" tools)
+  [ -n "$t" ] && ok "$a: explicit tools allowlist" || err "$a: no tools allowlist (inherits every MCP tool of the session)"
+  [ -z "$(field "$f" disallowedTools)" ] || err "$a: disallowedTools instead of allowlist"
+  echo "$t" | grep -q "mcp__" && ok "$a: allowlist has MCP tools of its adapters" || err "$a: allowlist without mcp__ → online impossible"
+  echo "$t" | grep -qE "(^|, )(Bash|Agent)(,|$)" && err "$a: Bash/Agent in allowlist" || ok "$a: no Bash/Agent"
+  bad=$(echo "$t" | tr ',' '\n' | grep -E "mcp__" | grep -iE "(edit|update|upsert|delete|transition|executeWrite|executeDestructive|comment|bulk|_run_|result|defect)" || true)
+  [ -z "$bad" ] && ok "$a: no write/delete MCP tools beyond create" || err "$a: forbidden MCP tools: $bad"
   grep -q "ADAPTER" "$f" && ok "$a: works through ADAPTER" || err "$a: no ADAPTER in brief"
 done
+echo "$(field .claude/agents/requirement-reviewer.md tools)" | grep -qiE "create" && err "requirement-reviewer: create tools in allowlist" || ok "requirement-reviewer: read-only MCP"
+python3 - <<'EOF' && ok "settings: write/delete tools of Jira and Qase denied" || err "settings: write/delete tools not denied"
+import json,sys
+d=set(json.load(open('.claude/settings.json'))['permissions']['deny'])
+need=['mcp__atlassian__editJiraIssue','mcp__atlassian__transitionJiraIssue','mcp__atlassian__executeWrite','mcp__atlassian__executeDestructive',
+      'mcp__qase__qase_case_update','mcp__qase__qase_case_delete','mcp__qase__qase_run_delete','mcp__qase__qase_defect_delete','mcp__qase__qase_result_delete']
+miss=[x for x in need if x not in d]
+if miss: print('         missing:', ', '.join(miss)); sys.exit(1)
+EOF
 
 echo "Skills"
 for d in .claude/skills/*/; do

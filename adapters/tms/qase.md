@@ -29,7 +29,7 @@
 | `priority` | `priority` через `priority_map` |
 | `req` | `tags`: `REQ-n` |
 | `links` (ключи задач) | поле `description` (раздел Links) и, если в проекте есть custom field / external issues — в него |
-| `<source-id>` | `tags` |
+| `<source-id>`, `qa-<run_id>` | `tags` (`qa-<run_id>` — маркер для Recover) |
 
 ## Duplicates
 `search` в проекте по `title` (поиск подстроки) и по тегу `<source-id>`. Сьют с тем же именем уже есть → не создавать второй: использовать его ID, отметить в `## Duplicates`.
@@ -37,6 +37,9 @@
 ## Create
 1. Сьют (`create_container`), если `suite: auto` и подходящего нет.
 2. Кейсы по одному в порядке `TC-n` с `suite_id`.
+Маркер кейса: тег `qa-<run_id>` + точный `title` в `suite_id`; маркер сьюта — точное имя.
+
+**Recover** (неясный ответ `create`, см. `adapters/README.md` → «Ошибки и повторы»): кейс — `search` (`qase_list`, `entity: "case"`, `filters: {"search": "<title>", "suite_id": <id>}`), из ответа — кейсы с точным `title` и тегом `qa-<run_id>`; сьют — `suites` (`qase_project_context`) и точное имя.
 
 ## Verify
 `read` по ID: `title`, число шагов и их тексты, `priority`, теги `REQ-n`, ссылки на задачи.

@@ -31,7 +31,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 
 ## Procedure
 1. **Прочитай отчёт ревью.** Только `REQ` со статусом `Ready`; `Blocked` перечисли как «не покрыто: ISS-n».
-2. **Определи тестовые условия.** Для каждого `REQ` — что проверяем: входы, условия, состояния, выходы.
+2. **Определи тестовые условия.** Для каждого `REQ` — что проверяем: входы, условия, состояния, выходы. Опора — утверждения `REQ-n.k` из `01` (раздел «Проверяемые утверждения»): каждое утверждение — минимум одно тестовое условие.
 3. **Выбери технику** по характеру требования ([references/techniques.md](references/techniques.md)):
    | Если в требовании… | Техника |
    |---|---|
@@ -44,14 +44,14 @@ allowed-tools: Read, Write, Edit, Glob, Grep
    - ≥1 **positive** — основной сценарий;
    - ≥1 **negative** — невалидный ввод, запрещённый переход, нет прав, пустые данные: отказ + ничего не изменилось. Если negative невозможен — `negative_na` с причиной;
    - **boundary** — для каждой границы: значение на границе, на шаг ниже и выше.
-   Ожидаемый результат — только из требований. Если его там нет → не придумывай, это пробел ревью (`ISS`).
+   Ожидаемый результат — только из требований: шаг, который проверяет утверждение `REQ-n.k`, повторяет его значения (числа, границы, текст сообщения, статус) без пересказа. Если ожидаемого результата нет → не придумывай, это пробел ревью (`ISS`).
 5. **Примени уровень покрытия:**
    | Уровень | Состав |
    |---|---|
    | `low` | positive + критичные negative |
    | `normal` | positive + negative + boundary для всех границ, приоритеты high / medium |
    | `high` | всё из `normal` + pairwise-комбинации, Low-приоритет, edge cases |
-6. **Построй матрицу покрытия** `REQ × кейсы`: нет `REQ` без кейсов, нет кейсов без `REQ`.
+6. **Построй матрицу покрытия** `REQ × кейсы` и `REQ-n.k × кейсы`: нет `REQ` и утверждений без кейсов, нет кейсов без `REQ`.
 7. **Самопроверка** по Completion Criteria ниже.
 8. **Запиши** `03_test_model.md` (колонки ID и Task = `—`) и `payloads/cases.json` (поле `links` пустое).
 
@@ -67,7 +67,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 `<ARTIFACT_DIR>/03_test_model.md`:
 ```markdown
 # Test Model — <страница>
-Source: <url | path> v<n> · Review Gate: … · Coverage: normal · TMS: <adapter> / <project>
+Source: <url | path> v<n> · Review Gate: … · Coverage: normal · TMS: <adapter> / <project> · Payload revision: <n>
 
 ## Techniques
 | REQ | Техника | Обоснование | Кейсы |
@@ -87,6 +87,10 @@ Preconditions, Steps (action → expected result)
 | REQ | positive | negative | boundary | Итого |
 |---|---|---|---|---|
 
+| Утверждение | Кейсы |
+|---|---|
+| REQ-1.2 | TC-3, TC-4 |
+
 ## Не покрыто
 | REQ | Причина |
 
@@ -95,10 +99,10 @@ Preconditions, Steps (action → expected result)
 ```
 `<ARTIFACT_DIR>/payloads/cases.json`:
 ```json
-{"project":"<CODE>","container":"<Feature> — <source-id>","source":{"id":"<source-id>","ref":"<url | path>","version":"<n>"},
+{"revision":1,"project":"<CODE>","container":"<Feature> — <source-id>","source":{"id":"<source-id>","ref":"<url | path>","version":"<n>"},
  "cases":[{"ref":"TC-1","title":"…","description":"…","preconditions":"…",
    "steps":[{"action":"…","expected":"…"}],"type":"positive|negative|boundary",
-   "priority":"high|medium|low","technique":"BVA","req":["REQ-3"],"links":[]}]}
+   "priority":"high|medium|low","technique":"BVA","req":["REQ-3"],"stmt":["REQ-3.1"],"links":[]}]}
 ```
 
 ## Completion Criteria (Quality Gate 2b — design)
@@ -107,4 +111,5 @@ Preconditions, Steps (action → expected result)
 - [ ] для каждого `REQ` указана применённая техника тест-дизайна;
 - [ ] у каждого кейса заполнены: название, предусловия, шаги, ожидаемый результат по шагам, тип, приоритет, ссылка на `REQ`;
 - [ ] нет кейсов без требования;
+- [ ] каждое утверждение `REQ-n.k` покрыто ≥1 кейсом, его значения в `expected` совпадают с `01`;
 - [ ] payload соответствует таблице кейсов.
