@@ -7,7 +7,7 @@ description: >-
   и решение Quality Gate 1 в <artifacts>/<source-id>/01_requirements_review.md.
   Use when: «проведи ревью требований», вызов от qa-orchestrator со STAGE=review.
   Не создаёт задачи и тест-кейсы.
-disallowedTools: Bash, Edit
+tools: Read, Write, Glob, Grep, Skill, mcp__atlassian__getConfluenceContent, mcp__atlassian__searchConfluence, mcp__atlassian__executeRead, mcp__atlassian__discover, mcp__atlassian__getAccessibleAtlassianResources
 skills:
   - requirement-review
 model: inherit

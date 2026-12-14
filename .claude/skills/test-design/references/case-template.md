@@ -12,6 +12,7 @@
 | Type | `positive` / `negative` / `boundary` |
 | Priority | `high` / `medium` / `low` (в значения TMS переводит `priority_map`) |
 | REQ | `REQ-n` — одно или несколько |
+| Statements | `REQ-n.k` — утверждения из `01`, которые проверяет кейс |
 | Links | ключи задач — заполняются агентом при создании, в design пусто |
 
 ## Пример
@@ -27,4 +28,4 @@
 | 2 | Ввести промокод SALE10 | Значение принято полем ввода |
 | 3 | Нажать «Применить» | Отказ: «Minimum order amount is 1 000»; скидка не применена; сумма 999.99 |
 
-**Type:** boundary · **Priority:** high · **REQ:** REQ-3 · **Technique:** BVA
+**Type:** boundary · **Priority:** high · **REQ:** REQ-3 · **Statements:** REQ-3.1 · **Technique:** BVA

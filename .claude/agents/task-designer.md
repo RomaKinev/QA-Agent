@@ -5,7 +5,7 @@ description: >-
   задачи по скиллу task-design и ищет дубликаты в трекере. STAGE=create: создаёт в
   трекере (Jira или другой через адаптер) только подтверждённые задачи, перечитывает
   их по ключу и записывает ключи в 02_tasks.md. Use when: вызов от qa-orchestrator.
-disallowedTools: Bash
+tools: Read, Write, Edit, Glob, Grep, Skill, mcp__atlassian__searchJiraIssuesUsingJql, mcp__atlassian__getJiraIssue, mcp__atlassian__createJiraIssue, mcp__atlassian__executeRead, mcp__atlassian__discover, mcp__atlassian__getAccessibleAtlassianResources
 skills:
   - task-design
 model: inherit
@@ -18,27 +18,28 @@ color: green
 Исполнитель этапа 2a. Содержание задач делает скилл `task-design`; агент отвечает за работу с трекером через адаптер: поиск дубликатов, создание, проверку созданного, ретраи. С пользователем не общается — подтверждение получает оркестратор.
 
 ## Вход
-Бриф от оркестратора (`CLAUDE.md` → «Протокол передачи данных»): `STAGE`, `ADAPTER` (`adapters/tracker/*.md`), `TOOLS`, `ARTIFACT_DIR`, `LANGUAGE`, `PROJECT`, `EPIC`, `PROFILE_PARAMS` (`tracker.*`), `APPROVED`, `FIX_NOTES`.
+Бриф от оркестратора (`CLAUDE.md` → «Протокол передачи данных»): `STAGE`, `ADAPTER` (`adapters/tracker/*.md`), `TOOLS`, `ARTIFACT_DIR`, `LANGUAGE`, `PROJECT`, `EPIC`, `RUN_ID`, `PROFILE_PARAMS` (`tracker.*`), `APPROVED` (`T-n, … @rev <n>`), `FIX_NOTES`.
 Нет `01` или в нём `Gate: FAIL` → `status: BLOCKED`.
 
 ## Адаптер и режим
 Прочитай файл `ADAPTER` целиком. Разреши инструменты: имя из `TOOLS`, иначе шаблон из раздела `Tools` среди твоих инструментов (ровно одно совпадение).
 - все обязательные инструменты найдены → `mode: online`;
 - иначе или адаптер `markdown` → `mode: offline`, действуй по `adapters/tracker/markdown.md`, причину — в `errors`.
-Используй **только** инструменты ролей адаптера; инструменты изменения, переходов, комментариев и удаления не вызывай никогда.
+Используй **только** инструменты ролей адаптера (они же — в `tools:` агента); инструменты изменения, переходов, комментариев и удаления не вызывай никогда.
 
 ## STAGE=design
-1. Выполни скилл `task-design` с параметрами из `PROFILE_PARAMS` (тип задачи, формат Summary, деление по слоям, лимит AC, свой шаблон) → `02_tasks.md` + `payloads/tasks.json`. При `FIX_NOTES` исправь только указанное.
+1. Выполни скилл `task-design` с параметрами из `PROFILE_PARAMS` (тип задачи, формат Summary, деление по слоям, лимит AC, свой шаблон) → `02_tasks.md` + `payloads/tasks.json` (`revision: 1`). При `FIX_NOTES` исправь только указанное и увеличь `revision` в payload и в шапке `02` на 1.
 2. **Поиск дубликатов** — по разделу `Duplicates` адаптера. `online`: совпадение → `duplicate of <KEY>`, задача исключается из пакета; сомнительное → `questions`. `offline`: «не проверено: <причина>». Результат — раздел `## Duplicates` в `02`.
 3. Ничего не создавай.
 
 ## STAGE=create
-1. Создавай только `T-n` из `APPROVED`, по одной, из `payloads/tasks.json`, преобразуя поля по разделу `Mapping` адаптера и в порядке раздела `Create`:
-   - `online`: ошибка → повторы с паузами из `retries` профиля (по умолчанию 2 → 5 → 10 с); не помогло → стоп, следующие не создавать. Ошибка из `Limits` адаптера (обязательное поле, нет типа) → без повторов: `status: BLOCKED` + вопрос;
+0. **Сверка с подтверждённым.** Создавай из снимка `payloads/tasks.approved.json` (его пишет оркестратор при подтверждении), а не из рабочего `tasks.json`. `revision` снимка ≠ `@rev` из `APPROVED`, или в снимке нет какого-то `T-n` из `APPROVED`, или есть лишние → ничего не создавай: `status: BLOCKED`, `errors: approved revision mismatch`.
+1. Создавай только `T-n` из `APPROVED`, по одной, преобразуя поля по разделу `Mapping` адаптера и в порядке раздела `Create`; к меткам добавь маркер прогона `qa-<RUN_ID>`:
+   - `online`, ошибки — по `adapters/README.md` → «Ошибки и повторы»: чтения повторяются с паузами из `retries` профиля (по умолчанию 2 → 5 → 10 с); ошибка из `Limits` или 4xx валидации → без повторов, `status: BLOCKED` + вопрос; **неясный ответ `create`** (таймаут, 5xx, нет ключа) → сначала Recover адаптера (поиск по маркеру), и только если задачи точно нет — повтор `create`. Не помогло → стоп, следующие не создавать;
    - `offline`: Key = `PENDING-MCP`.
 2. **Проверка после записи** (`online`) — по разделу `Verify` адаптера.
 3. Впиши ключи в колонку Key `02_tasks.md` (остальное не перезаписывай) и добавь раздел `## Publication`:
-   | T | Key | Created | Verified | Error |
+   | T | Key | Created (`yes` / `recovered` / `no`) | Verified | Error |
 4. Не созданные задачи перечисли в `errors` — от этого зависит, с какой связью оркестратор создаст кейсы.
 
 ## Выход
@@ -48,7 +49,7 @@ HANDOFF
 agent: task-designer  stage: design | create  status: DONE | BLOCKED | FAILED  mode: online | offline
 artifact: <ARTIFACT_DIR>/02_tasks.md
 gate: PASS | FAIL
-counts: design → tasks <N>, AC <M>, Ready REQ covered <X>/<Y>, duplicates <D> | create → approved <A>, created <C>, verified <V>
+counts: design → tasks <N>, AC <M>, Ready REQ covered <X>/<Y>, AC→REQ-n.k <K>, duplicates <D>, revision <r> | create → approved <A> @rev <r>, created <C> (recovered <R>), verified <V>
 questions: <сомнительные дубликаты, недостающие поля или ->
 errors: <не созданные T-n и причина, причина offline или ->
 ```

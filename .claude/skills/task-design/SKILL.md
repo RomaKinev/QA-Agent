@@ -44,7 +44,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 3. **Опиши задачу** по шаблону команды (`template`) или по умолчанию [references/task-template.md](references/task-template.md):
    - Summary — по `summary_format`, до ~10 слов;
    - Description — разделы шаблона (по умолчанию Context, Scope, AS IS, TO BE, Out of scope);
-   - Acceptance Criteria Given / When / Then, каждый со ссылкой на `REQ-n`;
+   - Acceptance Criteria Given / When / Then, каждый со ссылкой на утверждение `REQ-n.k` из `01` (раздел «Проверяемые утверждения»); значения в `Then` — те же, что в утверждении, без пересказа другими числами и словами;
    - Requirements: ссылка на источник + список `REQ-n`.
    Описание пишется в **markdown**: в разметку конкретного трекера его переводит адаптер. Содержание — только из требований; Minor-заметки ревью — в Notes.
 4. **Построй трассировку** `REQ → T-n` (по ней потом связываются тест-кейсы с задачами).
@@ -55,6 +55,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 - Не придумывай поведение, которого нет в требованиях; пробел — это вопрос ревью, а не AC.
 - Не проектируй задачи по `Blocked`-требованиям.
 - Критерии приемки проверяемые: конкретные значения, сообщения, статусы; без «корректно», «быстро».
+- Каждое утверждение `REQ-n.k` взятых в работу требований покрыто хотя бы одним AC.
 - Текст задач — на языке прогона; `T-n`, `REQ-n`, ключи JSON — латиницей.
 - Без конфиденциальных данных в описаниях.
 
@@ -62,7 +63,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 `<ARTIFACT_DIR>/02_tasks.md`:
 ```markdown
 # Tasks — <страница>
-Source: <url | path> v<n> · Review: 01_requirements_review.md (Gate: …) · Tracker: <adapter> / <project>
+Source: <url | path> v<n> · Review: 01_requirements_review.md (Gate: …) · Tracker: <adapter> / <project> · Payload revision: <n>
 
 ## Tasks
 | T | Key | Summary | Type | REQ | AC |
@@ -74,9 +75,9 @@ Source: <url | path> v<n> · Review: 01_requirements_review.md (Gate: …) · Tr
 <description по шаблону>
 
 ## Traceability
-| REQ | Задачи |
-|---|---|
-| REQ-1 | T-1 |
+| REQ | Утверждения | Задачи (AC) |
+|---|---|---|
+| REQ-1 | REQ-1.1, REQ-1.2 | T-1 (AC1, AC2) |
 
 ## Не взято в работу
 | REQ | Причина (ISS) |
@@ -86,9 +87,9 @@ Source: <url | path> v<n> · Review: 01_requirements_review.md (Gate: …) · Tr
 ```
 `<ARTIFACT_DIR>/payloads/tasks.json`:
 ```json
-{"project":"<KEY>","source":{"id":"<source-id>","ref":"<url | path>","version":"<n>"},
+{"revision":1,"project":"<KEY>","source":{"id":"<source-id>","ref":"<url | path>","version":"<n>"},
  "tasks":[{"ref":"T-1","type":"Story","summary":"…","description_md":"<markdown без AC>",
-   "acceptance_criteria":[{"id":"AC1","req":["REQ-1"],"given":"…","when":"…","then":"…"}],
+   "acceptance_criteria":[{"id":"AC1","req":["REQ-1"],"stmt":["REQ-1.2"],"given":"…","when":"…","then":"…"}],
    "labels":["qa-agent","<source-id>"],"components":[],"epic":null,"custom_fields":{},
    "req":["REQ-1","REQ-2"]}]}
 ```
@@ -97,5 +98,6 @@ Source: <url | path> v<n> · Review: 01_requirements_review.md (Gate: …) · Tr
 - [ ] каждая задача основана на `Ready`-требованиях и ссылается на них и на источник;
 - [ ] каждое `Ready`-требование есть в Traceability хотя бы с одной задачей;
 - [ ] у каждой задачи заполнены Summary, Description (все разделы шаблона), тип, проект;
-- [ ] у каждой задачи ≥1 и ≤ `max_ac_per_task` проверяемых критериев приемки со ссылкой на `REQ-n`;
+- [ ] у каждой задачи ≥1 и ≤ `max_ac_per_task` проверяемых критериев приемки со ссылкой на `REQ-n.k`;
+- [ ] каждое `REQ-n.k` взятых требований покрыто AC, значения в `Then` совпадают с утверждением;
 - [ ] payload соответствует таблице задач (одинаковые `T-n`, Summary, `REQ`).

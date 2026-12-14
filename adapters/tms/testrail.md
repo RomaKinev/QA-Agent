@@ -26,13 +26,16 @@
 | `type` positive / negative / boundary | `type_id` (Functional / Negative / Boundary, если такие типы есть в инстансе; иначе Functional, а тип пишется в описание) |
 | `priority` | `priority_id` через `priority_map` |
 | `links` (ключи задач) | `refs` — нативное поле TestRail, ключи через запятую |
-| `<source-id>`, `REQ-n` | `refs` не засоряем; в описании / тегах (если есть поле Tags) |
+| `<source-id>`, `REQ-n`, `run: <run_id>` | `refs` не засоряем; в описании / тегах (если есть поле Tags); `run: <run_id>` — маркер для Recover |
 
 ## Duplicates
 `search` по `section_id` (и `suite_id`): совпадение `title` → дубликат; кейсы, у которых в описании есть `<source-id>` → кейсы прошлого прогона.
 
 ## Create
 Секцию адаптер **не создаёт** (в наборе инструментов нет создания секций): кейсы кладутся в `tms.section`. Нет секции → `BLOCKED`. Кейсы — по одному в порядке `TC-n`.
+Маркер кейса: точный `title` в `tms.section` + `run: <run_id>` в описании.
+
+**Recover** (неясный ответ `create`, см. `adapters/README.md` → «Ошибки и повторы»): `search` по `section_id` (и `suite_id`), фильтр по точному `title`, затем `read` найденных и проверка `run: <run_id>`.
 
 ## Verify
 `read` по ID: `title`, `custom_steps_separated` (число и текст шагов), `priority_id`, `refs` содержит ключи задач.
