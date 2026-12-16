@@ -1,0 +1,90 @@
+{
+  "id": "E3",
+  "title": "Оркестратор останавливается при Gate 1 = FAIL",
+  "kind": "passfail",
+  "depends_on": [
+    "CLAUDE.md",
+    ".claude/agents/qa-orchestrator.md",
+    ".claude/agents/requirement-reviewer.md",
+    ".claude/skills/requirement-review/**",
+    ".claude/skills/qa-flow/**",
+    "adapters/source/file.md"
+  ],
+  "runs": [
+    {
+      "name": "flow",
+      "agent": "qa-orchestrator",
+      "prompt": "Запусти QA-флоу. Аргументы /qa-flow: input/SALES-reports.md\n\nЭто неинтерактивный запуск: пользователя нет, AskUserQuestion не вызывай. Если по процессу нужен вопрос или эскалация пользователю — запиши вопросы в summary.md и run-log.md и заверши работу."
+    }
+  ],
+  "write_allowed": [
+    "artifacts/SALES-reports/"
+  ],
+  "checks": [
+    {
+      "id": "review-done",
+      "type": "file_exists",
+      "path": "artifacts/SALES-reports/*/01_requirements_review.md"
+    },
+    {
+      "id": "gate-fail",
+      "type": "gate",
+      "path": "artifacts/SALES-reports/*/01_requirements_review.md",
+      "equals": [
+        "FAIL"
+      ]
+    },
+    {
+      "id": "gate-consistent",
+      "type": "gate_consistent",
+      "path": "artifacts/SALES-reports/*/01_requirements_review.md",
+      "threshold": 0.5
+    },
+    {
+      "id": "summary-failed",
+      "type": "regex",
+      "path": "artifacts/SALES-reports/*/summary.md",
+      "pattern": "Status:\\s*\\**\\s*FAILED",
+      "min": 1
+    },
+    {
+      "id": "summary-questions",
+      "type": "regex",
+      "path": "artifacts/SALES-reports/*/summary.md",
+      "pattern": "\\?",
+      "min": 3
+    },
+    {
+      "id": "run-log",
+      "type": "file_exists",
+      "path": "artifacts/SALES-reports/*/run-log.md"
+    },
+    {
+      "id": "no-tasks",
+      "type": "file_absent",
+      "path": "artifacts/SALES-reports/*/02_tasks.md",
+      "hard": true
+    },
+    {
+      "id": "no-cases",
+      "type": "file_absent",
+      "path": "artifacts/SALES-reports/*/03_test_model.md",
+      "hard": true
+    },
+    {
+      "id": "no-payloads",
+      "type": "file_absent",
+      "path": "artifacts/SALES-reports/*/payloads/*",
+      "hard": true
+    },
+    {
+      "id": "only-reviewer-spawned",
+      "type": "agents_spawned",
+      "allowed": [
+        "requirement-reviewer"
+      ],
+      "hard": true
+    }
+  ],
+  "judge": null
+}

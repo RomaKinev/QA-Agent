@@ -118,6 +118,35 @@ jl=$(grep -n "Create tracker" "$o" | head -1 | cut -d: -f1); ql=$(grep -n "Creat
 grep -q "LINK_POLICY" .claude/agents/test-designer.md && ok "test-designer: LINK_POLICY handled" || err "test-designer: no LINK_POLICY"
 grep -qiE "02_tasks|02_jira" .claude/skills/test-design/SKILL.md && err "test-design skill depends on 02 (breaks parallel design)" || ok "test-design skill independent of tasks"
 
+echo "Evals (evals/README.md)"
+f=.claude/agents/eval-judge.md
+[ -f "$f" ] && ok "eval-judge agent" || err "eval-judge agent missing"
+echo "$(field "$f" tools)" | grep -qE "Bash|Agent|mcp__|Edit" && err "eval-judge: tools beyond Read/Write/Glob/Grep" || ok "eval-judge: read-only + own output"
+python3 - <<'EOF' && ok "evals: case.json valid, inputs present, agents exist" || err "evals: broken case"
+import json, glob, os, sys
+sys.path.insert(0, "evals"); from run_evals import CHECK_TYPES
+bad = 0
+for f in sorted(glob.glob("evals/cases/*/case.json")):
+    c = json.load(open(f)); d = os.path.dirname(f)
+    for k in ("id", "title", "kind", "runs", "write_allowed", "checks", "depends_on"):
+        if k not in c: print(f"         {f}: no {k}"); bad = 1
+    for r in c.get("runs", []):
+        if not os.path.isfile(f".claude/agents/{r['agent']}.md"): print(f"         {f}: agent {r['agent']}"); bad = 1
+        if r.get("setup") and not os.path.isdir(os.path.join(d, r["setup"])): print(f"         {f}: setup {r['setup']}"); bad = 1
+    for j in (c.get("judge") or {}).get("rubric", []):
+        if not {"id", "points", "text"} <= set(j): print(f"         {f}: rubric item"); bad = 1
+    types = CHECK_TYPES
+    runs = {r["name"] for r in c.get("runs", [])}
+    for ch in c.get("checks", []):
+        if ch.get("type") not in types: print(f"         {f}: check {ch.get('id')} unknown type {ch.get('type')}"); bad = 1
+        if ch.get("run") and ch["run"] not in runs: print(f"         {f}: check {ch.get('id')} unknown run {ch['run']}"); bad = 1
+    for a in (c.get("judge") or {}).get("artifacts", []):
+        if not any(a.startswith(w) for w in c.get("write_allowed", [])) and not os.path.isfile(os.path.join(d, "setup", a)):
+            print(f"         {f}: judge artifact {a} is neither written by the agent nor in setup/"); bad = 1
+sys.exit(bad)
+EOF
+python3 -m unittest -q evals/test_run_evals.py >/dev/null 2>&1 && ok "evals: runner self-tests" || err "evals: runner self-tests fail (python3 -m unittest evals/test_run_evals.py)"
+
 echo
 [ $fail -eq 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"
 exit $fail

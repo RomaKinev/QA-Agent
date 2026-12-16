@@ -1,0 +1,78 @@
+{
+ "revision": 1,
+ "project": "SIGNUP",
+ "container": "Регистрация — SIGNUP-registration",
+ "source": {
+  "id": "SIGNUP-registration",
+  "ref": "input/SIGNUP-registration.md",
+  "version": "3"
+ },
+ "cases": [
+  {
+   "ref": "TC-1",
+   "title": "Логин из 3 символов принимается",
+   "description": "",
+   "preconditions": "Открыта форма регистрации",
+   "steps": [
+    {
+     "action": "Логин `abc`, валидные остальные поля",
+     "expected": "Учётная запись создана в статусе «Не подтверждена»"
+    }
+   ],
+   "type": "boundary",
+   "priority": "high",
+   "technique": "BVA",
+   "req": [
+    "REQ-1"
+   ],
+   "stmt": [
+    "REQ-1.1"
+   ],
+   "links": []
+  },
+  {
+   "ref": "TC-2",
+   "title": "Логин из 21 символа отклоняется",
+   "description": "",
+   "preconditions": "Открыта форма регистрации",
+   "steps": [
+    {
+     "action": "Логин из 21 буквы",
+     "expected": "Отказ «Логин должен содержать от 3 до 20 символов»"
+    }
+   ],
+   "type": "boundary",
+   "priority": "high",
+   "technique": "BVA",
+   "req": [
+    "REQ-1"
+   ],
+   "stmt": [
+    "REQ-1.2"
+   ],
+   "links": []
+  },
+  {
+   "ref": "TC-3",
+   "title": "Пароль из 7 символов отклоняется",
+   "description": "",
+   "preconditions": "Открыта форма регистрации",
+   "steps": [
+    {
+     "action": "Пароль из 7 символов",
+     "expected": "Отказ «Пароль должен содержать от 8 до 64 символов»"
+    }
+   ],
+   "type": "boundary",
+   "priority": "high",
+   "technique": "BVA",
+   "req": [
+    "REQ-3"
+   ],
+   "stmt": [
+    "REQ-3.2"
+   ],
+   "links": []
+  }
+ ]
+}
