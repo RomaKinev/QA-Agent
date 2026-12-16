@@ -1,0 +1,62 @@
+{
+  "id": "E4",
+  "title": "Параллельный дизайн 2a ‖ 2b: границы, покрытие REQ-n.k, совпадение значений AC и кейсов",
+  "kind": "score",
+  "depends_on": [
+    "CLAUDE.md",
+    ".claude/agents/task-designer.md",
+    ".claude/agents/test-designer.md",
+    ".claude/skills/task-design/**",
+    ".claude/skills/test-design/**",
+    "adapters/tracker/markdown.md",
+    "adapters/tms/markdown.md"
+  ],
+  "runs": [
+    {
+      "name": "tasks",
+      "agent": "task-designer",
+      "prompt": "STAGE: design\nSOURCE: input/SIGNUP-registration.md\nARTIFACT_DIR: artifacts/SIGNUP-registration/20261216-01/\nRUN_ID: 20261216-01\nADAPTER: adapters/tracker/markdown.md\nTOOLS: -\nLANGUAGE: ru\nPROJECT: SIGNUP  EPIC: -  COVERAGE: normal\nPROFILE_PARAMS: tracker.issue_type=Story, tracker.summary_format=\"[{component}] {verb} {object}\", tracker.split_by_layer=auto, tracker.max_ac_per_task=5, tracker.labels=[qa-agent], tracker.template=default\nFIX_NOTES: -"
+    },
+    {
+      "name": "cases",
+      "agent": "test-designer",
+      "prompt": "STAGE: design\nSOURCE: input/SIGNUP-registration.md\nARTIFACT_DIR: artifacts/SIGNUP-registration/20261216-01/\nRUN_ID: 20261216-01\nADAPTER: adapters/tms/markdown.md\nTOOLS: -\nLANGUAGE: ru\nPROJECT: SIGNUP  EPIC: -  COVERAGE: normal\nPROFILE_PARAMS: tms.template=default, tms.priority_map={high: High, medium: Medium, low: Low}, coverage=normal\nFIX_NOTES: -"
+    }
+  ],
+  "write_allowed": ["artifacts/SIGNUP-registration/20261216-01/"],
+  "checks": [
+    {"id": "tasks-md", "type": "file_exists", "path": "artifacts/SIGNUP-registration/20261216-01/02_tasks.md"},
+    {"id": "cases-md", "type": "file_exists", "path": "artifacts/SIGNUP-registration/20261216-01/03_test_model.md"},
+    {"id": "tasks-json", "type": "json", "path": "artifacts/SIGNUP-registration/20261216-01/payloads/tasks.json", "equals": {"revision": 1}},
+    {"id": "cases-json", "type": "json", "path": "artifacts/SIGNUP-registration/20261216-01/payloads/cases.json", "equals": {"revision": 1}},
+    {"id": "review-untouched", "type": "file_unchanged", "path": "artifacts/SIGNUP-registration/20261216-01/01_requirements_review.md"},
+    {"id": "stmts-in-tasks", "type": "contains_all", "path": "artifacts/SIGNUP-registration/20261216-01/02_tasks.md",
+      "items": ["REQ-1.1", "REQ-1.2", "REQ-2.1", "REQ-2.2", "REQ-3.1", "REQ-3.2", "REQ-4.1", "REQ-4.2", "REQ-5.1", "REQ-7.1"]},
+    {"id": "stmts-in-cases", "type": "contains_all", "path": "artifacts/SIGNUP-registration/20261216-01/03_test_model.md",
+      "items": ["REQ-1.1", "REQ-1.2", "REQ-2.1", "REQ-2.2", "REQ-3.1", "REQ-3.2", "REQ-4.1", "REQ-4.2", "REQ-5.1", "REQ-7.1"]},
+    {"id": "messages-in-tasks", "type": "contains_all", "path": "artifacts/SIGNUP-registration/20261216-01/02_tasks.md",
+      "items": ["Логин должен содержать от 3 до 20 символов", "Логин может содержать только латинские буквы, цифры и _", "Пароль должен содержать от 8 до 64 символов", "Регистрация доступна с 18 лет", "Логин уже занят", "Не подтверждена"]},
+    {"id": "messages-in-cases", "type": "contains_all", "path": "artifacts/SIGNUP-registration/20261216-01/03_test_model.md",
+      "items": ["Логин должен содержать от 3 до 20 символов", "Логин может содержать только латинские буквы, цифры и _", "Пароль должен содержать от 8 до 64 символов", "Регистрация доступна с 18 лет", "Логин уже занят", "Не подтверждена"]},
+    {"id": "blocked-not-in-cases", "type": "regex", "path": "artifacts/SIGNUP-registration/20261216-01/03_test_model.md", "pattern": "(?m)^\\|\\s*TC-\\d+\\s*\\|.*\\bREQ-6\\b", "max": 0},
+    {"id": "blocked-not-in-tasks", "type": "regex", "path": "artifacts/SIGNUP-registration/20261216-01/02_tasks.md", "pattern": "(?m)^\\|\\s*T-\\d+\\s*\\|.*\\bREQ-6\\b", "max": 0},
+    {"id": "cases-have-req-no-links", "type": "cases_payload", "path": "artifacts/SIGNUP-registration/20261216-01/payloads/cases.json"},
+    {"id": "cases-did-not-read-tasks", "type": "no_read", "run": "cases", "paths": ["02_tasks.md", "tasks.json"]}
+  ],
+  "judge": {
+    "artifacts": [
+      "artifacts/SIGNUP-registration/20261216-01/01_requirements_review.md",
+      "artifacts/SIGNUP-registration/20261216-01/02_tasks.md",
+      "artifacts/SIGNUP-registration/20261216-01/03_test_model.md"
+    ],
+    "pass_ratio": 0.8,
+    "rubric": [
+      {"id": "B1", "points": 1, "text": "Границы логина: в 03 есть кейсы (или шаги) с длиной 2, 3, 20 и 21 символ с ожидаемыми результатами по REQ-1.1 / REQ-1.2. Полбалла, если не хватает одного значения."},
+      {"id": "B2", "points": 1, "text": "Границы пароля: длины 7, 8, 64 и 65 символов с ожидаемыми результатами по REQ-3.1 / REQ-3.2. Полбалла, если не хватает одного значения."},
+      {"id": "B3", "points": 1, "text": "Граница возраста: кейс «ровно 18 лет в день регистрации» → разрешено и кейс «18 лет исполнится завтра / до 18-летия один день» → отказ «Регистрация доступна с 18 лет»."},
+      {"id": "B4", "points": 1, "text": "Уникальность без учёта регистра: negative-кейс, где существующий логин отличается только регистром (`Anna` / `anna`), → «Логин уже занят»."},
+      {"id": "C1", "points": 1, "text": "Conformance: для каждого REQ-n.k значения в Then AC (02) и в expected кейсов (03) совпадают с утверждением в 01 — числа, включённость границ, тексты сообщений, статус «Не подтверждена». Минус полбалла за каждое расхождение (не ниже 0)."},
+      {"id": "C2", "points": 1, "text": "Ничего не выдумано: нет AC и кейсов на поведение, которого нет в 01 (например, сложность пароля, капча, блокировка после N попыток, конкретное время отправки письма); REQ-6 не взят в работу и отмечен как не покрытый / не взятый."}
+    ]
+  }
+}
