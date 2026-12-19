@@ -18,5 +18,7 @@ jobs:
         run: ./scripts/validate-structure.sh
       - name: Eval pipeline self-tests (no model)
         run: python3 -m unittest evals/test_evals.py -v
+      - name: Orchestrator tool guard tests
+        run: python3 -m unittest scripts/test_qa_flow_guard.py -v
       - name: Golden Dataset summary
         run: python3 evals/eval_runner.py list

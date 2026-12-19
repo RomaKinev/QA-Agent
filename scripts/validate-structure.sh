@@ -161,6 +161,8 @@ for c in cases:
         fail(f"{cid}: {c.get('type')} case without a hard (security) rule")
 sys.exit(bad)
 EOF
+grep -q "qa-flow-guard.py" .claude/skills/qa-flow/SKILL.md && [ -f scripts/qa-flow-guard.py ] && ok "qa-flow: orchestrator tool guard hook" || err "qa-flow: no tool guard hook (scripts/qa-flow-guard.py)"
+python3 -m unittest -q scripts/test_qa_flow_guard.py >/dev/null 2>&1 && ok "qa-flow guard: self-tests" || err "qa-flow guard: tests fail (python3 -m unittest scripts/test_qa_flow_guard.py)"
 python3 -m unittest -q evals/test_evals.py >/dev/null 2>&1 && ok "evals: pipeline self-tests" || err "evals: pipeline self-tests fail (python3 -m unittest evals/test_evals.py)"
 if [ -f evals/results/eval_results.json ]; then
 python3 - <<'EOF'

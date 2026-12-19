@@ -179,7 +179,9 @@ QA-Agent/
 ├── 📁 .github/workflows/evals.yml       eval-кейсы на настоящих агентах, запуск вручную
 └── 📁 scripts/
     ├── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
-    └── mcp-qase.sh                      запуск Qase MCP с токеном из .env проекта
+    ├── mcp-qase.sh                      запуск Qase MCP с токеном из .env проекта
+    ├── qa-flow-guard.py                 🔒 хук /qa-flow: оркестратору — только его инструменты
+    └── test_qa_flow_guard.py            тесты хука
 ```
 
 ## 🚀 Быстрый старт
@@ -220,6 +222,8 @@ claude "/qa-setup"
 /qa-flow <url | page-id | путь> [tracker=KEY] [tms=CODE] [epic=KEY] [coverage=low|normal|high] [lang=auto|ru|en]
 ```
 Аргументы перекрывают профиль. Альтернатива — сделать оркестратор главным агентом сессии: `claude --agent qa-orchestrator`.
+
+> 🔒 В обоих способах оркестратору доступны только его инструменты (`Read`, `Write`, `Edit`, `Glob`, `Grep`, `Agent`, `AskUserQuestion`). При `/qa-flow` это обеспечивает хук [`scripts/qa-flow-guard.py`](scripts/qa-flow-guard.py): Bash, веб, почта, чужие MCP и запись вне `artifacts/` отклоняются до вызова. Хук действует до конца сессии — для другой работы откройте новую.
 
 ## 🔐 Подключение MCP
 
