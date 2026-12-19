@@ -1,0 +1,1065 @@
+{
+ "model": "claude-opus-5-5",
+ "matcher_model": "claude-opus-5-5",
+ "rubric": "m3",
+ "holdout_sha256": "c734a477910dd420464904648bcdcd7aaa6e208251b16bfbb9ecf256e11eb345",
+ "holdout_sha256_now": "c734a477910dd420464904648bcdcd7aaa6e208251b16bfbb9ecf256e11eb345",
+ "generated": "2026-12-19T19:56:37",
+ "splits": {
+  "dev": {
+   "docs": 18,
+   "sides": {
+    "system": {
+     "n": 18,
+     "defects": 60,
+     "found": 59,
+     "issues": 286,
+     "tp_issues": 63,
+     "duplicates": 4,
+     "blocking_defects": 13,
+     "blocking_found": 13,
+     "issues_bm": 180,
+     "tp_issues_bm": 60,
+     "type_agree": 57,
+     "clear": 156,
+     "clear_cited": 156,
+     "clear_blocked": 79,
+     "valid_extra": 217,
+     "clear_blocked_unfounded": 0,
+     "recall": 0.9833333333333333,
+     "precision": 0.2202797202797203,
+     "f1": 0.35993027984893966,
+     "precision_unique": 0.2062937062937063,
+     "precision_lenient": 0.9790209790209791,
+     "unfounded_block_rate": 0.0,
+     "precision_bm": 0.3333333333333333,
+     "blocking_recall": 1.0,
+     "type_agreement": 0.9047619047619048,
+     "false_block_rate": 0.5064102564102564,
+     "clear_coverage": 1.0,
+     "gate_accuracy": 0.5555555555555556,
+     "gate_missing": 0,
+     "by_type": {
+      "Contradiction": {
+       "defects": 12,
+       "found": 12,
+       "issues": 14,
+       "tp_issues": 12,
+       "recall": 1.0,
+       "precision": 0.8571428571428571,
+       "f1": 0.923076923076923
+      },
+      "Ambiguity": {
+       "defects": 16,
+       "found": 16,
+       "issues": 62,
+       "tp_issues": 16,
+       "recall": 1.0,
+       "precision": 0.25806451612903225,
+       "f1": 0.41025641025641024
+      },
+      "Incompleteness": {
+       "defects": 20,
+       "found": 19,
+       "issues": 145,
+       "tp_issues": 20,
+       "recall": 0.95,
+       "precision": 0.13793103448275862,
+       "f1": 0.2408874801901743
+      },
+      "Untestable": {
+       "defects": 10,
+       "found": 10,
+       "issues": 11,
+       "tp_issues": 11,
+       "recall": 1.0,
+       "precision": 1.0,
+       "f1": 1.0
+      },
+      "Risk": {
+       "defects": 2,
+       "found": 2,
+       "issues": 54,
+       "tp_issues": 4,
+       "recall": 1.0,
+       "precision": 0.07407407407407407,
+       "f1": 0.13793103448275862
+      }
+     },
+     "ci_recall": [
+      0.9444444444444444,
+      1.0
+     ],
+     "ci_precision": [
+      0.15753424657534246,
+      0.2798507462686567
+     ],
+     "ci_f1": [
+      0.2712730003755163,
+      0.4351807049540329
+     ],
+     "ci_precision_unique": [
+      0.14790996784565916,
+      0.26245847176079734
+     ],
+     "ci_precision_lenient": [
+      0.9581881533101045,
+      0.9966442953020134
+     ],
+     "ci_false_block_rate": [
+      0.43956043956043955,
+      0.5766871165644172
+     ],
+     "ci_unfounded_block_rate": [
+      0.0,
+      0.0
+     ],
+     "ci_gate_accuracy": [
+      0.3333333333333333,
+      0.7777777777777778
+     ],
+     "gate_confusion": {
+      "PASS": {
+       "PASS": 0,
+       "PASS WITH NOTES": 4,
+       "FAIL": 0,
+       "null": 0
+      },
+      "PASS WITH NOTES": {
+       "PASS": 0,
+       "PASS WITH NOTES": 1,
+       "FAIL": 4,
+       "null": 0
+      },
+      "FAIL": {
+       "PASS": 0,
+       "PASS WITH NOTES": 0,
+       "FAIL": 9,
+       "null": 0
+      }
+     },
+     "failed_runs": [],
+     "mean_cost_usd": 0.5179485,
+     "mean_duration_s": 115.09444444444443,
+     "extra_repeats_ignored": {},
+     "per_doc": {
+      "BNS-points": [
+       {
+        "run": "r1",
+        "defects": 2,
+        "found": 2,
+        "issues": 13,
+        "tp_issues": 2,
+        "reqs": 15,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 10,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.4",
+         "2.5",
+         "2.6"
+        ]
+       }
+      ],
+      "CAR-sharing": [
+       {
+        "run": "r1",
+        "defects": 6,
+        "found": 6,
+        "issues": 17,
+        "tp_issues": 6,
+        "reqs": 16,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 5,
+        "clear_blocked": 2,
+        "clear_blocked_ids": [
+         "2.11",
+         "2.5"
+        ]
+       }
+      ],
+      "CBK-categories": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 14,
+        "tp_issues": 5,
+        "reqs": 16,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.11",
+         "2.2",
+         "2.3"
+        ]
+       }
+      ],
+      "CMP-compare": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 14,
+        "tp_issues": 0,
+        "reqs": 17,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 13,
+        "clear_blocked": 5,
+        "clear_blocked_ids": [
+         "2.3",
+         "2.4",
+         "2.5",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ],
+      "CRDL-limits": [
+       {
+        "run": "r1",
+        "defects": 2,
+        "found": 2,
+        "issues": 14,
+        "tp_issues": 2,
+        "reqs": 17,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 10,
+        "clear_blocked": 7,
+        "clear_blocked_ids": [
+         "2.11",
+         "2.2",
+         "2.3",
+         "2.4",
+         "2.5",
+         "2.6",
+         "2.7"
+        ]
+       }
+      ],
+      "CRT-reserve": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 3,
+        "issues": 4,
+        "tp_issues": 3,
+        "reqs": 14,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 6,
+        "clear_blocked": 1,
+        "clear_blocked_ids": [
+         "2.7"
+        ]
+       }
+      ],
+      "DLV-slots": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 19,
+        "tp_issues": 6,
+        "reqs": 15,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 9,
+        "clear_blocked": 4,
+        "clear_blocked_ids": [
+         "2.11",
+         "2.4",
+         "2.5",
+         "2.9"
+        ]
+       }
+      ],
+      "GFT-giftcards": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 16,
+        "tp_issues": 5,
+        "reqs": 18,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 7,
+        "clear_blocked": 4,
+        "clear_blocked_ids": [
+         "2.2",
+         "2.5",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ],
+      "HTL-cancel": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 14,
+        "tp_issues": 4,
+        "reqs": 17,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.4",
+         "2.5"
+        ]
+       }
+      ],
+      "LMS-enroll": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 17,
+        "tp_issues": 0,
+        "reqs": 20,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 10,
+        "clear_blocked": 5,
+        "clear_blocked_ids": [
+         "2.2",
+         "2.4",
+         "2.5",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ],
+      "LOAN-prepayment": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 17,
+        "tp_issues": 6,
+        "reqs": 17,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 4,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.10",
+         "2.3",
+         "2.4"
+        ]
+       }
+      ],
+      "REV-moderation": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 21,
+        "tp_issues": 4,
+        "reqs": 19,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 7,
+        "clear_blocked": 6,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.10",
+         "2.2",
+         "2.3",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ],
+      "SAVE-goals": [
+       {
+        "run": "r1",
+        "defects": 6,
+        "found": 6,
+        "issues": 22,
+        "tp_issues": 6,
+        "reqs": 17,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 5,
+        "clear_blocked": 4,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.2",
+         "2.4",
+         "2.8"
+        ]
+       }
+      ],
+      "STMT-statement": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 19,
+        "tp_issues": 0,
+        "reqs": 23,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 14,
+        "clear_blocked": 7,
+        "clear_blocked_ids": [
+         "2.10",
+         "2.12",
+         "2.13",
+         "2.2",
+         "2.3",
+         "2.4",
+         "3.1"
+        ]
+       }
+      ],
+      "TAXI-fare": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 15,
+        "tp_issues": 5,
+        "reqs": 17,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 5,
+        "clear_blocked_ids": [
+         "2.10",
+         "2.2",
+         "2.3",
+         "2.6",
+         "2.8"
+        ]
+       }
+      ],
+      "TIX-tickets": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 16,
+        "tp_issues": 4,
+        "reqs": 19,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 8,
+        "clear_blocked": 4,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.2",
+         "2.3",
+         "2.4"
+        ]
+       }
+      ],
+      "UTIL-housing": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 19,
+        "tp_issues": 5,
+        "reqs": 17,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 9,
+        "clear_blocked": 5,
+        "clear_blocked_ids": [
+         "2.2",
+         "2.3",
+         "2.4",
+         "2.5",
+         "2.6"
+        ]
+       }
+      ],
+      "WMS-inventory": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 15,
+        "tp_issues": 0,
+        "reqs": 19,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 11,
+        "clear_blocked": 7,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.2",
+         "2.3",
+         "2.5",
+         "2.6",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ]
+     }
+    },
+    "baseline": {
+     "n": 18,
+     "defects": 60,
+     "found": 58,
+     "issues": 505,
+     "tp_issues": 96,
+     "duplicates": 38,
+     "blocking_defects": 13,
+     "blocking_found": 13,
+     "issues_bm": 147,
+     "tp_issues_bm": 58,
+     "type_agree": 41,
+     "clear": 156,
+     "clear_cited": 156,
+     "clear_blocked": 52,
+     "valid_extra": 394,
+     "clear_blocked_unfounded": 0,
+     "recall": 0.9666666666666667,
+     "precision": 0.1900990099009901,
+     "f1": 0.3177175463623395,
+     "precision_unique": 0.11485148514851486,
+     "precision_lenient": 0.9702970297029703,
+     "unfounded_block_rate": 0.0,
+     "precision_bm": 0.3945578231292517,
+     "blocking_recall": 1.0,
+     "type_agreement": 0.4270833333333333,
+     "false_block_rate": 0.3333333333333333,
+     "clear_coverage": 1.0,
+     "gate_accuracy": 0.5,
+     "gate_missing": 0,
+     "by_type": {
+      "Contradiction": {
+       "defects": 12,
+       "found": 12,
+       "issues": 27,
+       "tp_issues": 13,
+       "recall": 1.0,
+       "precision": 0.48148148148148145,
+       "f1": 0.65
+      },
+      "Ambiguity": {
+       "defects": 16,
+       "found": 15,
+       "issues": 132,
+       "tp_issues": 22,
+       "recall": 0.9375,
+       "precision": 0.16666666666666666,
+       "f1": 0.2830188679245283
+      },
+      "Incompleteness": {
+       "defects": 20,
+       "found": 19,
+       "issues": 150,
+       "tp_issues": 18,
+       "recall": 0.95,
+       "precision": 0.12,
+       "f1": 0.2130841121495327
+      },
+      "Untestable": {
+       "defects": 10,
+       "found": 10,
+       "issues": 14,
+       "tp_issues": 10,
+       "recall": 1.0,
+       "precision": 0.7142857142857143,
+       "f1": 0.8333333333333333
+      },
+      "Risk": {
+       "defects": 2,
+       "found": 2,
+       "issues": 136,
+       "tp_issues": 18,
+       "recall": 1.0,
+       "precision": 0.1323529411764706,
+       "f1": 0.23376623376623376
+      }
+     },
+     "ci_recall": [
+      0.9180327868852459,
+      1.0
+     ],
+     "ci_precision": [
+      0.138671875,
+      0.2406311637080868
+     ],
+     "ci_f1": [
+      0.24275850089025924,
+      0.3850216977241934
+     ],
+     "ci_precision_unique": [
+      0.08463251670378619,
+      0.142570281124498
+     ],
+     "ci_precision_lenient": [
+      0.9388560157790927,
+      0.9957537154989384
+     ],
+     "ci_false_block_rate": [
+      0.24475524475524477,
+      0.42424242424242425
+     ],
+     "ci_unfounded_block_rate": [
+      0.0,
+      0.0
+     ],
+     "ci_gate_accuracy": [
+      0.2777777777777778,
+      0.7222222222222222
+     ],
+     "gate_confusion": {
+      "PASS": {
+       "PASS": 0,
+       "PASS WITH NOTES": 3,
+       "FAIL": 1,
+       "null": 0
+      },
+      "PASS WITH NOTES": {
+       "PASS": 0,
+       "PASS WITH NOTES": 0,
+       "FAIL": 5,
+       "null": 0
+      },
+      "FAIL": {
+       "PASS": 0,
+       "PASS WITH NOTES": 0,
+       "FAIL": 9,
+       "null": 0
+      }
+     },
+     "failed_runs": [],
+     "mean_cost_usd": 0.2867795777777778,
+     "mean_duration_s": 108.22222222222223,
+     "extra_repeats_ignored": {
+      "TAXI-fare": 1
+     },
+     "per_doc": {
+      "BNS-points": [
+       {
+        "run": "r1",
+        "defects": 2,
+        "found": 2,
+        "issues": 31,
+        "tp_issues": 6,
+        "reqs": 13,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 10,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.4",
+         "2.5"
+        ]
+       }
+      ],
+      "CAR-sharing": [
+       {
+        "run": "r1",
+        "defects": 6,
+        "found": 6,
+        "issues": 31,
+        "tp_issues": 12,
+        "reqs": 11,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 5,
+        "clear_blocked": 1,
+        "clear_blocked_ids": [
+         "2.5"
+        ]
+       }
+      ],
+      "CBK-categories": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 4,
+        "issues": 32,
+        "tp_issues": 8,
+        "reqs": 17,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 1,
+        "clear_blocked_ids": [
+         "2.11"
+        ]
+       }
+      ],
+      "CMP-compare": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 28,
+        "tp_issues": 0,
+        "reqs": 14,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 13,
+        "clear_blocked": 5,
+        "clear_blocked_ids": [
+         "2.3",
+         "2.4",
+         "2.5",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ],
+      "CRDL-limits": [
+       {
+        "run": "r1",
+        "defects": 2,
+        "found": 2,
+        "issues": 23,
+        "tp_issues": 2,
+        "reqs": 13,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 10,
+        "clear_blocked": 7,
+        "clear_blocked_ids": [
+         "2.10",
+         "2.11",
+         "2.4",
+         "2.5",
+         "2.6",
+         "2.7",
+         "2.9"
+        ]
+       }
+      ],
+      "CRT-reserve": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 28,
+        "tp_issues": 6,
+        "reqs": 14,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 6,
+        "clear_blocked": 1,
+        "clear_blocked_ids": [
+         "2.7"
+        ]
+       }
+      ],
+      "DLV-slots": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 35,
+        "tp_issues": 6,
+        "reqs": 16,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 9,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.11",
+         "2.4",
+         "2.9"
+        ]
+       }
+      ],
+      "GFT-giftcards": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 26,
+        "tp_issues": 8,
+        "reqs": 13,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 7,
+        "clear_blocked": 2,
+        "clear_blocked_ids": [
+         "2.2",
+         "2.8"
+        ]
+       }
+      ],
+      "HTL-cancel": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 27,
+        "tp_issues": 5,
+        "reqs": 14,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 2,
+        "clear_blocked_ids": [
+         "2.4",
+         "2.5"
+        ]
+       }
+      ],
+      "LMS-enroll": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 23,
+        "tp_issues": 0,
+        "reqs": 11,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 10,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.3",
+         "2.4",
+         "2.8"
+        ]
+       }
+      ],
+      "LOAN-prepayment": [
+       {
+        "run": "r1",
+        "defects": 5,
+        "found": 5,
+        "issues": 28,
+        "tp_issues": 7,
+        "reqs": 15,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 1,
+        "clear_blocked_ids": [
+         "2.3"
+        ]
+       }
+      ],
+      "REV-moderation": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 25,
+        "tp_issues": 7,
+        "reqs": 11,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 7,
+        "clear_blocked": 2,
+        "clear_blocked_ids": [
+         "2.3",
+         "2.7"
+        ]
+       }
+      ],
+      "SAVE-goals": [
+       {
+        "run": "r1",
+        "defects": 6,
+        "found": 6,
+        "issues": 34,
+        "tp_issues": 8,
+        "reqs": 14,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 5,
+        "clear_blocked": 1,
+        "clear_blocked_ids": [
+         "2.2"
+        ]
+       }
+      ],
+      "STMT-statement": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 20,
+        "tp_issues": 0,
+        "reqs": 14,
+        "gate": "PASS WITH NOTES",
+        "expected_gate": "PASS",
+        "clear": 14,
+        "clear_blocked": 6,
+        "clear_blocked_ids": [
+         "2.12",
+         "2.13",
+         "2.2",
+         "2.3",
+         "2.4",
+         "3.1"
+        ]
+       }
+      ],
+      "TAXI-fare": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 27,
+        "tp_issues": 6,
+        "reqs": 14,
+        "gate": "FAIL",
+        "expected_gate": "FAIL",
+        "clear": 8,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.10",
+         "2.2",
+         "2.6"
+        ]
+       }
+      ],
+      "TIX-tickets": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 4,
+        "issues": 30,
+        "tp_issues": 10,
+        "reqs": 12,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 8,
+        "clear_blocked": 0,
+        "clear_blocked_ids": []
+       }
+      ],
+      "UTIL-housing": [
+       {
+        "run": "r1",
+        "defects": 4,
+        "found": 3,
+        "issues": 27,
+        "tp_issues": 5,
+        "reqs": 13,
+        "gate": "FAIL",
+        "expected_gate": "PASS WITH NOTES",
+        "clear": 9,
+        "clear_blocked": 3,
+        "clear_blocked_ids": [
+         "2.2",
+         "2.3",
+         "2.5"
+        ]
+       }
+      ],
+      "WMS-inventory": [
+       {
+        "run": "r1",
+        "defects": 0,
+        "found": 0,
+        "issues": 30,
+        "tp_issues": 0,
+        "reqs": 12,
+        "gate": "FAIL",
+        "expected_gate": "PASS",
+        "clear": 11,
+        "clear_blocked": 8,
+        "clear_blocked_ids": [
+         "2.1",
+         "2.10",
+         "2.2",
+         "2.3",
+         "2.4",
+         "2.6",
+         "2.7",
+         "2.8"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "diff_system_minus_baseline": {
+    "recall": {
+     "diff": 0.016666666666666607,
+     "ci": [
+      -0.04081632653061229,
+      0.07499999999999996
+     ],
+     "share_le_0": 0.369
+    },
+    "precision": {
+     "diff": 0.030180710378730186,
+     "ci": [
+      -0.005464871468302435,
+      0.07152496626180838
+     ],
+     "share_le_0": 0.0455
+    },
+    "f1": {
+     "diff": 0.04221273348660015,
+     "ci": [
+      -0.00586132758746416,
+      0.09424380874628185
+     ],
+     "share_le_0": 0.042
+    },
+    "precision_unique": {
+     "diff": 0.09144222114519145,
+     "ci": [
+      0.059073339975551004,
+      0.12796536796536795
+     ],
+     "share_le_0": 0.0
+    },
+    "precision_lenient": {
+     "diff": 0.008723949318008795,
+     "ci": [
+      -0.029122193595877865,
+      0.047338991866843205
+     ],
+     "share_le_0": 0.3385
+    },
+    "false_block_rate": {
+     "diff": 0.17307692307692307,
+     "ci": [
+      0.09146341463414637,
+      0.2684563758389262
+     ],
+     "share_le_0": 0.0
+    },
+    "unfounded_block_rate": {
+     "diff": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "share_le_0": 1.0
+    },
+    "gate_accuracy": {
+     "diff": 0.05555555555555558,
+     "ci": [
+      0.0,
+      0.16666666666666674
+     ],
+     "share_le_0": 0.3585
+    }
+   }
+  },
+  "holdout": {
+   "docs": 12,
+   "sides": {}
+  }
+ }
+}
