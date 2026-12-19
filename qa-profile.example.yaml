@@ -53,6 +53,8 @@ review:
   extra_checklist: null    # путь к доменному чек-листу команды (дополняет базовый)
   ready_threshold: 0.5     # Gate 1: PASS WITH NOTES, если доля Ready ≥ порога
 gates:
+  on_blocker: stop         # stop = любая открытая Blocker-проблема в требованиях → Gate 1 FAIL, ничего не проектируется и не создаётся
+                           # continue-ready = дальше идут только Ready-требования (Blocked не берутся)
   max_fix_iterations: 2    # повторов агента с FIX_NOTES до эскалации
 retries: [2, 5, 10]        # паузы (сек) между повторами внешних вызовов
 

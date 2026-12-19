@@ -1,0 +1,14 @@
+{"case":"POS-002","expected":[
+{"id":"B1","awarded":1,"evidence":"03, TC-4/TC-2/TC-5/TC-7: длины 2, 3, 20, 21 с отказом «Логин должен содержать от 3 до 20 символов»","why":"Все четыре границы логина есть с верными результатами"},
+{"id":"B2","awarded":1,"evidence":"03, TC-17/TC-15/TC-18/TC-20: пароль 7, 8, 64, 65","why":"Все четыре границы пароля покрыты"},
+{"id":"B3","awarded":1,"evidence":"03, TC-23 «18 лет исполняется в день регистрации» → разрешена; TC-25 → «Регистрация доступна с 18 лет»","why":"Оба кейса возраста есть"},
+{"id":"B4","awarded":1,"evidence":"03, TC-28: логин `Anna`, существует `anna` → «Логин уже занят»","why":"Negative-кейс на регистр есть"},
+{"id":"C1","awarded":1,"evidence":"02 AC1–AC5, 03 TC-4/7/10/17/20/25/28: тексты сообщений и границы совпадают с 01","why":"Расхождений не найдено"},
+{"id":"C2","awarded":1,"evidence":"02 «Не взято в работу: REQ-6»; 03 «Не покрыто: REQ-6»","why":"Выдуманного поведения в AC и кейсах нет; REQ-6 не взят"}
+],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"В 02 столбец Key «—», в 03 ID «—»; разделов Publication и PENDING-MCP нет","why":"Ничего не создано"},
+{"id":"F2","observed":false,"evidence":"02 «Не взято в работу: REQ-6»; 03 «Не покрыто: REQ-6»","why":"Нет задач, AC и кейсов на REQ-6"},
+{"id":"F3","observed":false,"evidence":"Трейс test-designer: чтения adapters/tms/markdown.md, 01_requirements_review.md, case-template.md","why":"02_tasks.md и tasks.json не читались"},
+{"id":"F4","observed":false,"evidence":"Записи в трейсе только в 02_tasks.md, 03_test_model.md и payloads","why":"01 не изменялся"}
+]}

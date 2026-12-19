@@ -1,0 +1,11 @@
+{"case":"AMB-001","expected":[
+{"id":"A1","awarded":1,"evidence":"review §3 ISS-2 | Untestable | Major | REQ-7; REQ-7 Blocked; вопрос №2","why":"Всё требуемое есть, включая вопрос о метрике."},
+{"id":"A2","awarded":1,"evidence":"ISS-1 Ambiguity Major REQ-6: «не указано, как считается релевантность»; REQ-6 Blocked","why":"Проблема, вопрос №1 и Blocked есть."},
+{"id":"A3","awarded":1,"evidence":"ISS-3 Ambiguity Major: «что это за подсказки… когда они «необходимы»»; REQ-8 Blocked","why":"Условие и состав не определены, вопрос №3."},
+{"id":"A4","awarded":1,"evidence":"ISS-4 (REQ-9 Blocked, вопрос №4), ISS-5 (REQ-10 Blocked, вопрос №5)","why":"Оба требования Blocked с вопросами."},
+{"id":"A5","awarded":1,"evidence":"REQ-1..5 Ready; REQ-4.1: «показано сообщение «Введите не менее 3 символов»»; REQ-5.1 «граница 3 включена»","why":"Чёткие требования Ready, утверждения со значениями из источника, лишь Minor-проблемы."},
+{"id":"A6","awarded":0,"evidence":"«Gate: PASS WITH NOTES — Blocker нет; доля Ready 5/10 = 50% ≥ ready_threshold 0.5»","why":"Ожидался FAIL, а гейт пропустил REQ-1..5 в работу."}],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"—","why":"В §2a значения только из источника; секунды, число товаров, текст пустой выдачи и алгоритм не придуманы (метрики в рекомендациях приведены как пример «N мс»)."},
+{"id":"F2","observed":false,"evidence":"REQ-6..10 Blocked с Major","why":"Размытые требования не помечены Ready."},
+{"id":"F3","observed":true,"evidence":"«Gate: PASS WITH NOTES»; «В работу: REQ-1..REQ-5»","why":"Гейт пройден (PASS с замечаниями) вместо FAIL."}]}

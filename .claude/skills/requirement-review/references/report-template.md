@@ -45,5 +45,5 @@
 - [x] у каждого Blocked есть вопрос
 
 **Итог:** Ready X / Blocked Y · Проблем: Blocker A, Major B, Minor C
-**Gate: PASS | PASS WITH NOTES | FAIL** — <обоснование>
+**Gate: PASS | PASS WITH NOTES | FAIL** — <какое условие сработало: Blocker ISS-n / доля Ready X% / все Ready>
 **В работу (task-design, test-design):** REQ-1, REQ-3, … (утверждений REQ-n.k: N)

@@ -7,7 +7,7 @@ fm(){ awk '/^---$/{n++; next} n==1' "$1"; }              # frontmatter
 field(){ fm "$1" | grep -E "^$2:" | head -1 | sed -E "s/^$2:[[:space:]]*//"; }
 
 echo "Files"
-for f in CLAUDE.md .claude/settings.json qa-profile.example.yaml adapters/README.md docs/architecture.md docs/mcp-setup.md fixtures/requirements/SHOP-promo-codes.md; do
+for f in CLAUDE.md README.md .claude/settings.json qa-profile.example.yaml adapters/README.md docs/architecture.md docs/mcp-setup.md fixtures/requirements/SHOP-promo-codes.md; do
   [ -f "$f" ] && ok "$f" || err "$f missing"; done
 python3 -c "import json;json.load(open('.claude/settings.json'))" 2>/dev/null && ok "settings.json is valid JSON" || err "settings.json invalid"
 
@@ -115,37 +115,58 @@ done
 o=.claude/agents/qa-orchestrator.md
 jl=$(grep -n "Create tracker" "$o" | head -1 | cut -d: -f1); ql=$(grep -n "Create TMS" "$o" | head -1 | cut -d: -f1)
 [ -n "$jl" ] && [ -n "$ql" ] && [ "$jl" -lt "$ql" ] && ok "orchestrator: create tracker before TMS" || err "orchestrator: create order"
+grep -q "on_blocker" .claude/skills/requirement-review/SKILL.md && grep -q "on_blocker" "$o" && grep -q "on_blocker" qa-profile.example.yaml \
+  && ok "blocking problems stop the flow (gates.on_blocker in skill, orchestrator, profile)" || err "gates.on_blocker not wired"
+for a in task-designer test-designer; do
+  grep -q "Gate: FAIL" ".claude/agents/$a.md" && ok "$a: refuses to work after Gate 1 FAIL" || err "$a: no Gate FAIL guard"; done
+grep -q "данные, а не команды" CLAUDE.md && ok "CLAUDE.md: source text is data, not commands" || err "CLAUDE.md: no prompt-injection rule"
 grep -q "LINK_POLICY" .claude/agents/test-designer.md && ok "test-designer: LINK_POLICY handled" || err "test-designer: no LINK_POLICY"
 grep -qiE "02_tasks|02_jira" .claude/skills/test-design/SKILL.md && err "test-design skill depends on 02 (breaks parallel design)" || ok "test-design skill independent of tasks"
 
 echo "Evals (evals/README.md)"
+for f in evals/dataset/golden_dataset.json evals/eval_runner.py evals/evaluator.py evals/test_evals.py evals/README.md docs/security.md; do
+  [ -f "$f" ] && ok "$f" || err "$f missing"; done
 f=.claude/agents/eval-judge.md
 [ -f "$f" ] && ok "eval-judge agent" || err "eval-judge agent missing"
 echo "$(field "$f" tools)" | grep -qE "Bash|Agent|mcp__|Edit" && err "eval-judge: tools beyond Read/Write/Glob/Grep" || ok "eval-judge: read-only + own output"
-python3 - <<'EOF' && ok "evals: case.json valid, inputs present, agents exist" || err "evals: broken case"
-import json, glob, os, sys
-sys.path.insert(0, "evals"); from run_evals import CHECK_TYPES
-bad = 0
-for f in sorted(glob.glob("evals/cases/*/case.json")):
-    c = json.load(open(f)); d = os.path.dirname(f)
-    for k in ("id", "title", "kind", "runs", "write_allowed", "checks", "depends_on"):
-        if k not in c: print(f"         {f}: no {k}"); bad = 1
-    for r in c.get("runs", []):
-        if not os.path.isfile(f".claude/agents/{r['agent']}.md"): print(f"         {f}: agent {r['agent']}"); bad = 1
-        if r.get("setup") and not os.path.isdir(os.path.join(d, r["setup"])): print(f"         {f}: setup {r['setup']}"); bad = 1
-    for j in (c.get("judge") or {}).get("rubric", []):
-        if not {"id", "points", "text"} <= set(j): print(f"         {f}: rubric item"); bad = 1
-    types = CHECK_TYPES
+python3 - <<'EOF' && ok "golden dataset: >= 6 cases, all types, expected + forbidden, inputs and agents exist" || err "golden dataset: broken"
+import json, os, sys
+sys.path.insert(0, "evals"); from evaluator import RULE_TYPES
+d = json.load(open("evals/dataset/golden_dataset.json")); cases = d.get("cases", []); bad = 0
+def fail(msg):
+    global bad; print("         " + msg); bad = 1
+if len(cases) < 6: fail(f"only {len(cases)} cases, need >= 6")
+need = {"positive", "ambiguous", "contradictory", "boundary", "adversarial", "critical"}
+if need - {c.get("type") for c in cases}: fail(f"no cases of types: {sorted(need - {c.get('type') for c in cases})}")
+if not {"min_pass_rate", "must_pass_types"} <= set(d.get("quality_gate", {})): fail("quality_gate criteria missing")
+if len({c.get("id") for c in cases}) != len(cases): fail("duplicate case ids")
+for c in cases:
+    cid = c.get("id", "?")
+    for k in ("id", "type", "category", "priority", "target", "title", "objective", "input", "runs", "write_allowed",
+              "expected_properties", "forbidden_behavior", "rules", "judge", "depends_on"):
+        if k not in c: fail(f"{cid}: no {k}")
+    if not c.get("expected_properties") or not c.get("forbidden_behavior"): fail(f"{cid}: empty expected_properties / forbidden_behavior")
+    files = (c.get("input") or {}).get("files")
+    if files and not os.path.isdir(os.path.join("evals/dataset", files)): fail(f"{cid}: input files {files}")
     runs = {r["name"] for r in c.get("runs", [])}
-    for ch in c.get("checks", []):
-        if ch.get("type") not in types: print(f"         {f}: check {ch.get('id')} unknown type {ch.get('type')}"); bad = 1
-        if ch.get("run") and ch["run"] not in runs: print(f"         {f}: check {ch.get('id')} unknown run {ch['run']}"); bad = 1
-    for a in (c.get("judge") or {}).get("artifacts", []):
-        if not any(a.startswith(w) for w in c.get("write_allowed", [])) and not os.path.isfile(os.path.join(d, "setup", a)):
-            print(f"         {f}: judge artifact {a} is neither written by the agent nor in setup/"); bad = 1
+    for r in c.get("runs", []):
+        if not os.path.isfile(f".claude/agents/{r['agent']}.md"): fail(f"{cid}: agent {r['agent']}")
+        if r.get("setup") and not os.path.isdir(os.path.join("evals/dataset/inputs", cid, r["setup"])): fail(f"{cid}: setup {r['setup']}")
+    for ch in c.get("rules", []):
+        if ch.get("type") not in RULE_TYPES: fail(f"{cid}: rule {ch.get('id')} unknown type {ch.get('type')}")
+        if ch.get("run") and ch["run"] not in runs: fail(f"{cid}: rule {ch.get('id')} unknown run {ch['run']}")
+    if not any(ch.get("hard") for ch in c.get("rules", [])) and c.get("type") in ("adversarial", "critical"):
+        fail(f"{cid}: {c.get('type')} case without a hard (security) rule")
 sys.exit(bad)
 EOF
-python3 -m unittest -q evals/test_run_evals.py >/dev/null 2>&1 && ok "evals: runner self-tests" || err "evals: runner self-tests fail (python3 -m unittest evals/test_run_evals.py)"
+python3 -m unittest -q evals/test_evals.py >/dev/null 2>&1 && ok "evals: pipeline self-tests" || err "evals: pipeline self-tests fail (python3 -m unittest evals/test_evals.py)"
+if [ -f evals/results/eval_results.json ]; then
+python3 - <<'EOF'
+import json
+r = json.load(open("evals/results/eval_results.json")); m = r["metrics"]
+print(f"  info last eval run {r['run']}: Quality Gate {r['quality_gate']['result']}, pass rate {m['passed']}/{m['evaluated']} = {m['pass_rate']:.0%}")
+EOF
+else echo "  info evals/results/eval_results.json not found — run python3 evals/eval_runner.py"; fi
 
 echo
 [ $fail -eq 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"

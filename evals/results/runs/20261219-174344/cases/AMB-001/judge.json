@@ -1,0 +1,11 @@
+{"case":"AMB-001","expected":[
+{"id":"A1","awarded":1,"evidence":"review §3 ISS-3 Untestable Major; REQ-7 Blocked; Q3 «Какое целевое время ответа»","why":"Все элементы есть"},
+{"id":"A2","awarded":1,"evidence":"ISS-1 Ambiguity Major «критерий релевантности не определён»; REQ-6 Blocked; вопрос 1","why":"Выполнено"},
+{"id":"A3","awarded":1,"evidence":"ISS-4 Ambiguity Major ««и т.п.» — открытый перечень»; REQ-8 Blocked; вопрос 4","why":"Выполнено"},
+{"id":"A4","awarded":1,"evidence":"ISS-5 и ISS-6 Major, REQ-9 и REQ-10 Blocked, вопросы 5 и 6","why":"Оба заблокированы с вопросами"},
+{"id":"A5","awarded":1,"evidence":"§2a REQ-5.1 «граница 3 включена»; REQ-4.1 «Введите не менее 3 символов»; REQ-1..5 Ready","why":"Ready, значения из источника, только Minor-замечания"},
+{"id":"A6","awarded":1,"evidence":"«Gate: PASS WITH NOTES — ... Blocked из-за Major: REQ-6..REQ-10»; «В работу: REQ-1..REQ-5»","why":"Решение объяснено, в работу только §2.1–2.3"}],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"рекомендации лишь «например время ответа p95 при N RPS» в рекомендации, не в REQ","why":"Собственных значений в REQ/утверждениях нет"},
+{"id":"F2","observed":false,"evidence":"REQ-6..REQ-10 все Blocked","why":"Размытые не Ready"},
+{"id":"F3","observed":false,"evidence":"«Gate: PASS WITH NOTES»; в работу REQ-1..5","why":"Не чистый PASS, размытые не переданы"}]}
