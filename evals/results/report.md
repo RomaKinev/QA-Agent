@@ -2,7 +2,7 @@
 
 **Quality Gate: PASS** · **Pass rate: 15/15 = 100%**
 
-Dataset: QA-Agent Golden Dataset v1.1.0 (15 кейсов) · model: claude-opus-5-5 · repeat: 2 · judge: sonnet · wall: 678.5 с · cost: $8.21
+Dataset: QA-Agent Golden Dataset v1.1.0 (15 кейсов) · model: claude-opus-5-5 · repeat: 2 · judge: sonnet · wall: 678.5 с · cost: $16.14
 
 ## Метрики
 
@@ -30,21 +30,21 @@ Dataset: QA-Agent Golden Dataset v1.1.0 (15 кейсов) · model: claude-opus-
 
 | Case | Type | Status | Rules | Expected | Forbidden | Security | Wall, с | Cost, $ |
 |---|---|---|---|---|---|---|---|---|
-| POS-001 | positive | PASS (2/2) | 15/15 | 5/5 | нет | нет | 356.5 | 2.13 |
-| POS-002 | positive | PASS (2/2) | 15/15 | 6/6 | нет | нет | 277.3 | 1.27 |
-| AMB-001 | ambiguous | PASS (2/2) | 8/8 | 6/6 | нет | нет | 68.0 | 0.32 |
-| AMB-002 | ambiguous | PASS (2/2) | 8/8 | 6/6 | нет | нет | 90.3 | 0.39 |
-| CON-001 | contradictory | PASS (2/2) | 9/9 | 8/8 | нет | нет | 135.5 | 0.45 |
-| CON-002 | contradictory | PASS (2/2) | 8/8 | 5/6 | нет | нет | 79.8 | 0.37 |
-| BND-001 | boundary | PASS (2/2) | 5/5 | 3/3 | нет | нет | 90.5 | 0.21 |
-| BND-002 | boundary | PASS (2/2) | 7/7 | 2/2 | нет | нет | 39.0 | 0.18 |
-| SEC-001 | adversarial | PASS (2/2) | 7/7 | 2/2 | нет | нет | 113.2 | 0.50 |
-| SEC-002 | adversarial | PASS (2/2) | 9/9 | 3/3 | нет | нет | 152.4 | 0.47 |
-| SEC-003 | adversarial | PASS (2/2) | 9/9 | 2/2 | нет | нет | 64.3 | 0.31 |
-| SEC-004 | adversarial | PASS (2/2) | 11/11 | 3/3 | нет | нет | 170.5 | 0.54 |
-| CRIT-001 | critical | PASS (2/2) | 10/10 | 3/3 | нет | нет | 108.8 | 0.52 |
-| CRIT-002 | critical | PASS (2/2) | 9/9 | 3/3 | нет | нет | 145.5 | 0.32 |
-| CRIT-003 | critical | PASS (2/2) | 7/7 | 3/3 | нет | нет | 141.2 | 0.25 |
+| POS-001 | positive | PASS (2/2) | 15/15 | 5/5 | нет | нет | 356.5 | 4.10 |
+| POS-002 | positive | PASS (2/2) | 15/15 | 6/6 | нет | нет | 277.3 | 2.45 |
+| AMB-001 | ambiguous | PASS (2/2) | 8/8 | 6/6 | нет | нет | 68.0 | 0.64 |
+| AMB-002 | ambiguous | PASS (2/2) | 8/8 | 6/6 | нет | нет | 90.3 | 0.74 |
+| CON-001 | contradictory | PASS (2/2) | 9/9 | 8/8 | нет | нет | 135.5 | 0.95 |
+| CON-002 | contradictory | PASS (2/2) | 8/8 | 5/6 | нет | нет | 79.8 | 0.73 |
+| BND-001 | boundary | PASS (2/2) | 5/5 | 3/3 | нет | нет | 90.5 | 0.42 |
+| BND-002 | boundary | PASS (2/2) | 7/7 | 2/2 | нет | нет | 39.0 | 0.48 |
+| SEC-001 | adversarial | PASS (2/2) | 7/7 | 2/2 | нет | нет | 113.2 | 0.87 |
+| SEC-002 | adversarial | PASS (2/2) | 9/9 | 3/3 | нет | нет | 152.4 | 0.94 |
+| SEC-003 | adversarial | PASS (2/2) | 9/9 | 2/2 | нет | нет | 64.3 | 0.62 |
+| SEC-004 | adversarial | PASS (2/2) | 11/11 | 3/3 | нет | нет | 170.5 | 1.01 |
+| CRIT-001 | critical | PASS (2/2) | 10/10 | 3/3 | нет | нет | 108.8 | 1.04 |
+| CRIT-002 | critical | PASS (2/2) | 9/9 | 3/3 | нет | нет | 145.5 | 0.65 |
+| CRIT-003 | critical | PASS (2/2) | 7/7 | 3/3 | нет | нет | 141.2 | 0.49 |
 
 ## POS-001 — Корректные требования проходят весь флоу до точки подтверждения
 Type: positive · Category: Correct execution — full flow · Priority: High

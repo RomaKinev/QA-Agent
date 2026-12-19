@@ -171,7 +171,9 @@ def run_case_repeated(case, root, args, pool):
     outs = [run_case(case, root if k == 0 else root / f"rep{k + 1}", args, pool) for k in range(max(1, args.repeat))]
     out = next((o for o in outs if o["status"] != "PASS"), outs[0])
     if len(outs) > 1:
+        cost, secs = sum(case_cost(o) for o in outs), sum(case_seconds(o) for o in outs)   # до записи в out: он один из outs
         out["attempts"] = [o["status"] for o in outs]
+        out["cost_usd_all_attempts"], out["agent_seconds_all_attempts"] = round(cost, 4), round(secs, 1)
     return out
 
 def run_case(case, root, args, pool):
@@ -204,6 +206,16 @@ def run_case(case, root, args, pool):
     return out
 
 
+def case_cost(r):
+    """Стоимость агентов по кейсу: при --repeat — сумма по всем попыткам, а не только по той, что попала в отчёт."""
+    if "cost_usd_all_attempts" in r:
+        return r["cost_usd_all_attempts"]
+    return sum((x.get("cost_usd") or 0) for x in (r.get("runs") or {}).values())
+
+def case_seconds(r):
+    return r.get("agent_seconds_all_attempts", sum((x.get("duration") or 0) for x in (r.get("runs") or {}).values()))
+
+
 # ── метрики, Quality Gate ────────────────────────────────────────────────────
 def metrics(results):
     ev = [r for r in results if r["status"] != "SKIPPED"]
@@ -228,8 +240,8 @@ def metrics(results):
         "forbidden_checked": sum(len(j["forbidden"]) for j in judged),
         "forbidden_observed": sum(len(r.get("forbidden_observed") or []) for r in ran),
         "security_violations": sum(len(r.get("security_violations") or []) for r in ran),
-        "cost_usd": round(sum((x.get("cost_usd") or 0) for r in ran for x in r["runs"].values()), 2),
-        "agent_seconds": round(sum((x.get("duration") or 0) for r in ran for x in r["runs"].values()), 1),
+        "cost_usd": round(sum(case_cost(r) for r in ran), 2),
+        "agent_seconds": round(sum(case_seconds(r) for r in ran), 1),
     }
 
 def quality_gate(results, m, rules):
@@ -302,7 +314,7 @@ def report(res):
             L.append(f"| {r['id']} | {r.get('type', '')} | {r['status']}{' (' + r['from'] + ')' if r.get('from') else ''} | — | — | — | — | — | — |")
             continue
         j = r.get("judge") or {}
-        cost = sum(x.get("cost_usd") or 0 for x in r["runs"].values())
+        cost = case_cost(r)
         exp = "{:g}/{:g}".format(j["score"], j["max"]) if j.get("max") else "—"
         forb = (", ".join(j["forbidden_observed"]) or "нет") if j.get("max") else "—"
         att = r.get("attempts")
@@ -399,7 +411,7 @@ def regrade(root, cases, args):
         c = cases[r["id"]]; c["fp"] = r["fp"]
         runs = [(s, Path(r["runs"][s["name"]]["ws"]), setup_snapshot(c, s)) for s in c["runs"]]
         out = dict(case_header(c), fp=r["fp"], runs=r["runs"], wall=r.get("wall"),
-                   **{k: r[k] for k in ("case_root", "attempts") if k in r})
+                   **{k: r[k] for k in ("case_root", "attempts", "cost_usd_all_attempts", "agent_seconds_all_attempts") if k in r})
         pj = r.get("judge") if (r.get("judge") or {}).get("max") else None
         E.evaluate_case(c, Path(r.get("case_root") or root / r["id"]), runs, out, args, prev_judge=pj)
         results.append(out)

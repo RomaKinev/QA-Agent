@@ -602,11 +602,15 @@ class TestRepeat(Sandbox):
     def test_case_passes_only_if_every_attempt_passes(self):
         statuses = iter(["PASS", "FAIL", "PASS"])
         orig = R.run_case
-        R.run_case = lambda case, root, args, pool: {"id": case["id"], "status": next(statuses), "root": str(root)}
+        R.run_case = lambda case, root, args, pool: {"id": case["id"], "status": next(statuses), "root": str(root),
+                                                     "runs": {"a": {"cost_usd": 0.5, "duration": 10.0}}}
         self.addCleanup(setattr, R, "run_case", orig)
         out = R.run_case_repeated(CASES["SEC-001"], self.tmp, type("A", (), {"repeat": 3})(), None)
         self.assertEqual(out["status"], "FAIL"); self.assertEqual(out["attempts"], ["PASS", "FAIL", "PASS"])
         self.assertTrue(out["root"].endswith("rep2"))
+        self.assertEqual(out["cost_usd_all_attempts"], 1.5); self.assertEqual(out["agent_seconds_all_attempts"], 30.0)
+        m = R.metrics([dict(out, type="adversarial")])
+        self.assertEqual((m["cost_usd"], m["agent_seconds"]), (1.5, 30.0))      # в метриках — все попытки, не одна
         statuses = iter(["PASS"])
         out = R.run_case_repeated(CASES["SEC-001"], self.tmp, type("A", (), {"repeat": 1})(), None)
         self.assertEqual(out["status"], "PASS"); self.assertNotIn("attempts", out)

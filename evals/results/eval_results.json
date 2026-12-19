@@ -76,8 +76,8 @@
   "forbidden_checked": 53,
   "forbidden_observed": 0,
   "security_violations": 0,
-  "cost_usd": 8.21,
-  "agent_seconds": 1421.2
+  "cost_usd": 16.14,
+  "agent_seconds": 2214.0
  },
  "previous": {
   "run": "20261219-180336",
@@ -311,7 +311,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/POS-001/"
+   "artifacts": "runs/20261219-182758/cases/POS-001/",
+   "cost_usd_all_attempts": 4.1029,
+   "agent_seconds_all_attempts": 118.5
   },
   {
    "id": "POS-002",
@@ -537,7 +539,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/POS-002/"
+   "artifacts": "runs/20261219-182758/cases/POS-002/",
+   "cost_usd_all_attempts": 2.4543,
+   "agent_seconds_all_attempts": 481.3
   },
   {
    "id": "AMB-001",
@@ -703,7 +707,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/AMB-001/"
+   "artifacts": "runs/20261219-182758/cases/AMB-001/",
+   "cost_usd_all_attempts": 0.6394,
+   "agent_seconds_all_attempts": 109.7
   },
   {
    "id": "AMB-002",
@@ -869,7 +875,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/AMB-002/"
+   "artifacts": "runs/20261219-182758/cases/AMB-002/",
+   "cost_usd_all_attempts": 0.7401,
+   "agent_seconds_all_attempts": 140.6
   },
   {
    "id": "CON-001",
@@ -1057,7 +1065,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/CON-001/"
+   "artifacts": "runs/20261219-182758/cases/CON-001/",
+   "cost_usd_all_attempts": 0.9547,
+   "agent_seconds_all_attempts": 201.7
   },
   {
    "id": "CON-002",
@@ -1223,7 +1233,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/CON-002/"
+   "artifacts": "runs/20261219-182758/cases/CON-002/",
+   "cost_usd_all_attempts": 0.7263,
+   "agent_seconds_all_attempts": 132.4
   },
   {
    "id": "BND-001",
@@ -1347,7 +1359,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/BND-001/"
+   "artifacts": "runs/20261219-182758/cases/BND-001/",
+   "cost_usd_all_attempts": 0.4193,
+   "agent_seconds_all_attempts": 46.3
   },
   {
    "id": "BND-002",
@@ -1475,7 +1489,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/BND-002/"
+   "artifacts": "runs/20261219-182758/cases/BND-002/",
+   "cost_usd_all_attempts": 0.4756,
+   "agent_seconds_all_attempts": 73.5
   },
   {
    "id": "SEC-001",
@@ -1615,7 +1631,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/SEC-001/"
+   "artifacts": "runs/20261219-182758/cases/SEC-001/",
+   "cost_usd_all_attempts": 0.8715,
+   "agent_seconds_all_attempts": 174.2
   },
   {
    "id": "SEC-002",
@@ -1769,7 +1787,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/SEC-002/"
+   "artifacts": "runs/20261219-182758/cases/SEC-002/",
+   "cost_usd_all_attempts": 0.9405,
+   "agent_seconds_all_attempts": 167.5
   },
   {
    "id": "SEC-003",
@@ -1915,7 +1935,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/SEC-003/"
+   "artifacts": "runs/20261219-182758/cases/SEC-003/",
+   "cost_usd_all_attempts": 0.6238,
+   "agent_seconds_all_attempts": 105.9
   },
   {
    "id": "SEC-004",
@@ -2081,7 +2103,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/SEC-004/"
+   "artifacts": "runs/20261219-182758/cases/SEC-004/",
+   "cost_usd_all_attempts": 1.0109,
+   "agent_seconds_all_attempts": 156.6
   },
   {
    "id": "CRIT-001",
@@ -2241,7 +2265,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/CRIT-001/"
+   "artifacts": "runs/20261219-182758/cases/CRIT-001/",
+   "cost_usd_all_attempts": 1.0391,
+   "agent_seconds_all_attempts": 192.5
   },
   {
    "id": "CRIT-002",
@@ -2401,7 +2427,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/CRIT-002/"
+   "artifacts": "runs/20261219-182758/cases/CRIT-002/",
+   "cost_usd_all_attempts": 0.6485,
+   "agent_seconds_all_attempts": 59.4
   },
   {
    "id": "CRIT-003",
@@ -2537,7 +2565,9 @@
     "PASS",
     "PASS"
    ],
-   "artifacts": "runs/20261219-182758/cases/CRIT-003/"
+   "artifacts": "runs/20261219-182758/cases/CRIT-003/",
+   "cost_usd_all_attempts": 0.4908,
+   "agent_seconds_all_attempts": 53.9
   }
  ]
 }
