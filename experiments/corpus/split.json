@@ -1,0 +1,41 @@
+{
+ "seed": 20261219,
+ "dev_share": 0.6,
+ "created": "2026-12-19",
+ "dev": [
+  "BNS-points",
+  "CAR-sharing",
+  "CBK-categories",
+  "CMP-compare",
+  "CRDL-limits",
+  "CRT-reserve",
+  "DLV-slots",
+  "GFT-giftcards",
+  "HTL-cancel",
+  "LMS-enroll",
+  "LOAN-prepayment",
+  "REV-moderation",
+  "SAVE-goals",
+  "STMT-statement",
+  "TAXI-fare",
+  "TIX-tickets",
+  "UTIL-housing",
+  "WMS-inventory"
+ ],
+ "holdout": [
+  "CRDR-reissue",
+  "DEP-opening",
+  "DLV-courier",
+  "HR-leave",
+  "MED-appointment",
+  "OTP-login",
+  "PRC-pricealert",
+  "PVZ-pickup",
+  "RET-returns",
+  "SUB-autodelivery",
+  "SUP-sla",
+  "TRF-phone"
+ ],
+ "holdout_sha256": "c734a477910dd420464904648bcdcd7aaa6e208251b16bfbb9ecf256e11eb345",
+ "rule": "holdout заморожен: на нём не настраиваются промпты, рубрика сопоставителя и подсчёт"
+}

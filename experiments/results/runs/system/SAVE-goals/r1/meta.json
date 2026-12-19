@@ -1,0 +1,19 @@
+{
+ "side": "system",
+ "doc": "SAVE-goals",
+ "repeat": 1,
+ "model": "claude-opus-5-5",
+ "exit": 0,
+ "duration": 121.4,
+ "cost_usd": 0.5239376,
+ "turns": 8,
+ "models": [
+  "claude-opus-5-5"
+ ],
+ "tool_calls": 6,
+ "skill_called": true,
+ "is_error": false,
+ "reports_found": 1,
+ "ok": true,
+ "date": "2026-12-19T19:45:50"
+}
