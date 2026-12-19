@@ -1,0 +1,5 @@
+page,run_id,reviewer,role,item_type,item_id,severity,verdict,would_find_myself,minutes_saved,comment
+# P1 (пример — строки с # в page пропускаются),20270111-01,R1,analyst,ISS,ISS-1,Blocker,useful,yes,5,"противоречие 50% vs 60% — заметил бы, но позже"
+# P1,20270111-01,R1,analyst,ISS,ISS-7,Minor,false_positive,yes,0,"граница описана в §3, агент её не увидел"
+# P1,20270111-01,R2,tester,CASE,TC-4,,useful,no,10,"граница 16 символов — сам бы не проверил"
+# P1,20270111-01,R1,analyst,TASK,T-2,,not_useful,yes,0,"дублирует T-1"

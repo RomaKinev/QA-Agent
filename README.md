@@ -421,6 +421,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 - 🏗️ [docs/architecture.md](docs/architecture.md) — архитектура, флоу, где описана каждая операция
 - 🛡️ [docs/security.md](docs/security.md) — модель угроз, слои защиты, security regression
 - 🔌 [docs/mcp-setup.md](docs/mcp-setup.md) — подключение внешних инструментов
+- 💰 [docs/pilot/](docs/pilot/README.md) — протокол пилота на реальных требованиях, форма обратной связи, модель стоимости и окупаемости
 - 🧩 [adapters/README.md](adapters/README.md) — контракт адаптера, как добавить свою систему
 - 🧷 [qa-profile.example.yaml](qa-profile.example.yaml) — все настройки команды с комментариями
 - 🧪 [evals/README.md](evals/README.md) — Golden Dataset, запуск, Evaluator, метрики и Quality Gate

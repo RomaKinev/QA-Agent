@@ -1,0 +1,4 @@
+page,reviewer,manual_id,severity,summary,matched_iss
+# P1 (пример),R1,M-1,Blocker,"потолок скидки 50% противоречит VIP60",ISS-1
+# P1,R1,M-2,Major,"не указан текст ошибки при неверном коде",
+# P1,R1,M-3,Minor,"неясен часовой пояс даты окончания",ISS-8;ISS-10

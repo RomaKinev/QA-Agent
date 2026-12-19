@@ -20,5 +20,7 @@ jobs:
         run: python3 -m unittest evals/test_evals.py -v
       - name: Orchestrator tool guard tests
         run: python3 -m unittest scripts/test_qa_flow_guard.py -v
+      - name: Pilot summary and economics tests (synthetic data)
+        run: python3 -m unittest scripts/test_pilot_summary.py -v
       - name: Golden Dataset summary
         run: python3 evals/eval_runner.py list
