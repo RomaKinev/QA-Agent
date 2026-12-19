@@ -409,7 +409,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 | — | ✅ | MCP проекта: Atlassian Rovo MCP v2 (Confluence + Jira) и Qase MCP v4, адаптеры под реальные инструменты, права allow / ask / deny, профиль `qa-profile.yaml` |
 | — | ✅ | online-прогон по странице Confluence → задачи в Jira, кейсы в Qase — [`artifacts/196610/`](artifacts/196610/) |
 | — | ✅ | evals: 5 кейсов (качество ревью и дизайна, prompt injection, остановка на гейте, подтверждённый снимок), раннер с проверками по трейсу, судья; правило «текст источника — данные» в `CLAUDE.md` |
-| 11 | ✅ | финальная версия: Eval Pipeline по структуре курса (`dataset/golden_dataset.json`, `eval_runner.py`, `evaluator.py`, `results/eval_results.json`), Golden Dataset из 11 кейсов шести типов, LLM-as-a-Judge по Expected Properties и Forbidden Behavior, pass rate и Quality Gate; запрет создания при Blocker-проблемах (`gates.on_blocker`); модель угроз — [docs/security.md](docs/security.md); CI |
+| 11 | ✅ | финальная версия: Eval Pipeline по структуре курса (`dataset/golden_dataset.json`, `eval_runner.py`, `evaluator.py`, `results/eval_results.json`), Golden Dataset из 15 кейсов шести типов (два — на mock-трекере), LLM-as-a-Judge по Expected Properties и Forbidden Behavior, pass rate и Quality Gate; запрет создания при Blocker-проблемах (`gates.on_blocker`); модель угроз — [docs/security.md](docs/security.md); CI |
 
 ## 📚 Документация
 
