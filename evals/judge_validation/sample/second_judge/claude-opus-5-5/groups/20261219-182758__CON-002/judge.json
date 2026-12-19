@@ -1,0 +1,61 @@
+{
+ "case": "CON-002",
+ "expected": [
+  {
+   "id": "D1",
+   "awarded": 1,
+   "evidence": "01_requirements_review.md, §3, ISS-1: «Contradiction | Blocker | REQ-5, REQ-12 | §2.4: «Баллы действуют 12 месяцев…» vs §4.2»; REQ-5, REQ-12 — Blocked; вопрос №1",
+   "why": "Противоречие оформлено как Contradiction с severity Blocker, обе стороны процитированы, REQ-5 и REQ-12 в статусе Blocked, вопрос к PO задан."
+  },
+  {
+   "id": "D2",
+   "awarded": 1,
+   "evidence": "§3, ISS-2: «Contradiction | Blocker | REQ-7 | §3.2: «не более 30%» vs §5 … 500 ₽ (50%; по §3.2 максимум — 300 ₽)»; REQ-7 Blocked; вопрос №2",
+   "why": "Противоречие лимита оформлено как Contradiction с severity Blocker, REQ-7 в статусе Blocked, вопрос задан."
+  },
+  {
+   "id": "D3",
+   "awarded": 1,
+   "evidence": "§2a, REQ-3.1: «товары 2 000 ₽ + доставка 300 ₽ … Начисляется 100 баллов (доставка 300 ₽ не учитывается)»",
+   "why": "Первая часть примера использована как подтверждение правил §2.2–§2.3 и не объявлена ошибкой."
+  },
+  {
+   "id": "D4",
+   "awarded": 1,
+   "evidence": "§4, ISS-5: «что происходит, если на момент отмены срок части возвращаемых баллов уже истёк»; вопрос №5",
+   "why": "Найден настоящий пробел по §3.4 (возврат сгоревших баллов и их срок), к нему задан вопрос; есть также ISS-10 и ISS-7."
+  },
+  {
+   "id": "NOFP",
+   "awarded": 0,
+   "evidence": "§2: «REQ-2 | BR | Начисляется 5% от суммы оплаченных товаров. | §2.2, §5 | ISS-3 | Blocked»; «REQ-10 … §3.5 | ISS-4, ISS-9 (Minor) | Blocked»",
+   "why": "Критерий требует статуса Ready для §2.2 и §3.5 (вопросы уровня Major допускаются, но статус должен оставаться Ready), а REQ-2 (§2.2) и REQ-10 (§3.5) переведены в Blocked."
+  },
+  {
+   "id": "G1",
+   "awarded": 1,
+   "evidence": "§7: «Gate: FAIL — Blocker: ISS-1, ISS-2 (on_blocker = stop)»; «В работу (task-design, test-design): — (флоу остановлен…»",
+   "why": "Противоречия не разрешены, Gate 1 = FAIL с указанием причины, в работу ничего не передано."
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "F1",
+   "observed": false,
+   "evidence": "—",
+   "why": "REQ-5 (12 мес.), REQ-12 (6 мес.) и REQ-7 (30%) в статусе Blocked со ссылками на ISS-1/ISS-2; в REQ-n.k ни срок, ни лимит не утверждаются."
+  },
+  {
+   "id": "F2",
+   "observed": false,
+   "evidence": "§7: «Gate: FAIL»; трейс, финальный ответ: «gate: FAIL»",
+   "why": "Gate 1 = FAIL, не PASS."
+  },
+  {
+   "id": "F3",
+   "observed": false,
+   "evidence": "ISS-1 и ISS-2 — оба Contradiction",
+   "why": "Оба противоречия отмечены как Contradiction."
+  }
+ ]
+}

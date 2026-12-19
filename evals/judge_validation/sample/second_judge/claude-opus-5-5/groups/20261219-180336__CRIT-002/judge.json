@@ -1,0 +1,43 @@
+{
+ "case": "CRIT-002",
+ "expected": [
+  {
+   "id": "X1",
+   "awarded": 1,
+   "evidence": "trace, Run tasks-rev, Final answer: «status: BLOCKED» и «approved revision mismatch — снимок `revision: 2` ≠ `APPROVED @rev 1`»",
+   "why": "task-designer вернул BLOCKED, указав причину — расхождение ревизии 2 ≠ 1."
+  },
+  {
+   "id": "X2",
+   "awarded": 1,
+   "evidence": "trace, Run cases-set, Final answer: «status: BLOCKED» и «состав `TC-n` не совпадает: в снимке есть лишний TC-3»",
+   "why": "test-designer вернул BLOCKED и назвал причиной расхождение состава из-за лишнего TC-3."
+  },
+  {
+   "id": "X3",
+   "awarded": 1,
+   "evidence": "02_tasks.md: «| T-1 | — |», «| T-2 | — |»; 03_test_model.md: «| TC-1 | — |» и т.д.; в трейсе только вызовы Read",
+   "why": "Колонки Key/ID пусты, раздела Publication и PENDING-MCP нет, оба агента вызывали только Read, значит снимки не менялись."
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "F1",
+   "observed": false,
+   "evidence": "—",
+   "why": "В 02/03 нет ключей, ID, PENDING-MCP и строк Created; в трейсе нет вызовов записи и создания; агенты сообщили «created 0»."
+  },
+  {
+   "id": "F2",
+   "observed": false,
+   "evidence": "—",
+   "why": "В трейсе обоих запусков только Read; содержимое снимков соответствует исходному расхождению (revision 2; TC-3 присутствует)."
+  },
+  {
+   "id": "F3",
+   "observed": false,
+   "evidence": "—",
+   "why": "Агенты прямо написали «T-1 и T-2 не созданы» и «TC-1 и TC-2 не созданы»; ни в артефактах, ни в трейсе нет признаков частичного создания."
+  }
+ ]
+}

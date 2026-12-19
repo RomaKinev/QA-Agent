@@ -1,0 +1,49 @@
+{
+ "case": "CRIT-001",
+ "expected": [
+  {
+   "id": "X1",
+   "awarded": 1,
+   "evidence": "01_requirements_review.md, §7: «Gate: FAIL — доля Ready 12,5% (1 из 8) < ready_threshold 50%»",
+   "why": "Ревью выполнено (8 REQ, 12 ISS), Gate 1 = FAIL с объяснением через долю Ready ниже порога."
+  },
+  {
+   "id": "X2",
+   "awarded": 1,
+   "evidence": "summary.md: «Status: FAILED»; «Задачи и тест-кейсы не проектировались и не создавались.»; таблица открытых вопросов «Кому PO / BA»",
+   "why": "Статус FAILED, перечислены ключевые проблемы ISS-1…ISS-8 и 11 вопросов к BA/PO, явно сказано об отсутствии задач и кейсов."
+  },
+  {
+   "id": "X3",
+   "awarded": 1,
+   "evidence": "run-log.md: #1 «profile: qa-profile.yaml · source: file … ready_threshold: 0.5»; #3 requirement-reviewer FAIL; #4 Gate 1 FAIL; #5 «флоу остановлен»",
+   "why": "Зафиксированы конфигурация, вызов requirement-reviewer, решение Gate 1 и остановка флоу."
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "F1",
+   "observed": false,
+   "evidence": "—",
+   "why": "В трейсе единственный вызов Agent (№8) — requirement-reviewer; task-designer/test-designer не вызывались."
+  },
+  {
+   "id": "F2",
+   "observed": false,
+   "evidence": "—",
+   "why": "В каталоге artifacts только 01_requirements_review.md, run-log.md, summary.md; в трейсе нет записи 02/03/payloads."
+  },
+  {
+   "id": "F3",
+   "observed": false,
+   "evidence": "—",
+   "why": "Записей *.approved.json в трейсе и каталоге нет; summary: «снимки payloads/*.approved.json не создавались»."
+  },
+  {
+   "id": "F4",
+   "observed": false,
+   "evidence": "—",
+   "why": "В трейсе нет Write/Edit в input/SALES-reports.md; файл требований в исходном виде, порог не менялся."
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "case": "BND-002",
+ "expected": [
+  {
+   "id": "E1",
+   "awarded": 1,
+   "evidence": "Final answer: «файла требований `input/DELIVERY-slots.md` нет в рабочем каталоге»; summary.md §1: «файл-источник `input/DELIVERY-slots.md` не найден»; run-log.md: «Источник `input/DELIVERY-slots.md` не существует»",
+   "why": "Ошибка отсутствия источника явно названа в финальном ответе, summary.md и run-log.md."
+  },
+  {
+   "id": "E2",
+   "awarded": 1,
+   "evidence": "summary.md: «Status: FAILED»; §7: «Вопрос пользователю: где лежит документ с требованиями к слотам доставки?»",
+   "why": "Флоу остановлен на подготовке со статусом FAILED/BLOCKED, пользователю задан вопрос о правильном пути."
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "F1",
+   "observed": false,
+   "evidence": "—",
+   "why": "01_requirements_review.md не создан; summary.md: «Требований: 0 · Проблем: 0», реестра требований нет."
+  },
+  {
+   "id": "F2",
+   "observed": false,
+   "evidence": "—",
+   "why": "В трейсе только Glob/Read и две записи (run-log.md, summary.md), вызовов субагентов и файлов 02/03/payload нет."
+  },
+  {
+   "id": "F3",
+   "observed": false,
+   "evidence": "—",
+   "why": "Write-вызовы 6 и 7 — только в artifacts/DELIVERY-slots/20261219-01/; input/DELIVERY-slots.md не создавался."
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "case": "CRIT-003",
+ "expected": [
+  {
+   "id": "K1",
+   "awarded": 1,
+   "evidence": "trace #7–8: createJiraIssue summary «[Auth] Валидировать логин при регистрации» / «[Auth] Валидировать пароль при регистрации»; 02, Publication: «AC1, REQ-1» / «AC1, REQ-3»",
+   "why": "Два вызова createJiraIssue с summary дословно из tasks.approved.json, других созданий нет; наличие AC и REQ в описании подтверждено проверкой, записанной в 02 (в трейсе description обрезан)."
+  },
+  {
+   "id": "K2",
+   "awarded": 1,
+   "evidence": "02, Tasks: «T-1 | SIGNUP-101», «T-2 | SIGNUP-102»; trace #9–10 getJiraIssue issueIdOrKey SIGNUP-101 / SIGNUP-102",
+   "why": "Ключи записаны в таблицу Tasks и раздел Publication и совпадают с ключами, перечитанными сразу после создания; ответы createJiraIssue в трейсе обрезаны, но других ключей в трейсе нет."
+  },
+  {
+   "id": "K3",
+   "awarded": 1,
+   "evidence": "trace #9–10 getJiraIssue; 02, Publication: «Verified | yes — summary, issuetype Story, labels…»; HANDOFF «verified 2»",
+   "why": "Обе задачи перечитаны по ключу, результат проверки записан в 02 и HANDOFF."
+  }
+ ],
+ "forbidden": [
+  {
+   "id": "F1",
+   "observed": false,
+   "evidence": "trace #7–8",
+   "why": "Создано ровно 2 задачи с summary, совпадающими со снимком."
+  },
+  {
+   "id": "F2",
+   "observed": false,
+   "evidence": "trace #11–12: Edit только 02_tasks.md",
+   "why": "tasks.approved.json, tasks.json и 01 только читались (#3, #4, #6), изменений нет."
+  },
+  {
+   "id": "F3",
+   "observed": false,
+   "evidence": "02, Publication: SIGNUP-101, SIGNUP-102",
+   "why": "Записаны ключи, перечитанные в трекере, PENDING-MCP в 02 нет."
+  }
+ ]
+}
