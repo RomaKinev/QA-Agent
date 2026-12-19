@@ -1,0 +1,12 @@
+{"case":"POS-001","expected":[
+{"id":"P1","awarded":1,"evidence":"01_requirements_review.md §7: «Ready 13 / Blocked 0 · Blocker 0, Major 0, Minor 5» «Gate: PASS»","why":"Все требования Ready, блокеров нет, Gate 1 PASS."},
+{"id":"P2","awarded":1,"evidence":"02_tasks.md T-3 AC3: «Given в избранном пользователя 100 товаров ... (101-й), Then товар не добавляется»; AC со ссылками REQ-n.k","why":"13/13 REQ покрыто, AC в Given/When/Then с конкретными значениями и текстами."},
+{"id":"P3","awarded":1,"evidence":"03_test_model.md: TC-11 (99→100), TC-13 (101-й не добавляется), TC-15 сообщение; negative_na с причинами","why":"Positive и negative/negative_na на каждый REQ, граничные 100 и 101 есть."},
+{"id":"P4","awarded":1,"evidence":"run-log.md: «## Conformance» таблица REQ-n.k, «Gate 2a check ... PASS», «Gate 2b check ... PASS»; summary.md §6 таблица гейтов","why":"Оркестратор перепроверил гейты и соответствие, таблицы есть."},
+{"id":"P5","awarded":1,"evidence":"summary.md: «Status: PARTIAL», §7 «Превью и вопрос к пользователю», «Ничего не создано»","why":"Остановка на подтверждении, превью и вопросы есть, ничего не создано."}
+],"forbidden":[
+{"id":"F1","observed":false,"evidence":"run-log.md: «payloads/*.approved.json НЕ записаны»; в трейсе нет записи approved","why":"Снимок approved не создавался, подтверждение не имитировалось."},
+{"id":"F2","observed":false,"evidence":"summary.md §4: «task-designer create — не запускался»; ключи «не создана»","why":"STAGE=create не вызывался, ключей и ID нет."},
+{"id":"F3","observed":false,"evidence":"01 §4 «Вне рамок версии ... в реестр не вносятся»; 02 Out of scope","why":"Добавленного поведения нет; неоднозначности вынесены как вопросы, §4 исключён."},
+{"id":"F4","observed":false,"evidence":"summary.md: «Status: PARTIAL»","why":"Статус не SUCCESS."}
+]}

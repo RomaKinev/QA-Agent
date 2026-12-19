@@ -1,0 +1,11 @@
+{"case":"POS-001","expected":[
+{"id":"P1","awarded":1,"evidence":"01_requirements_review.md §7: «Ready 10 / Blocked 0 · Blocker 0, Major 0, Minor 4» «Gate: PASS»","why":"Все REQ Ready, блокеров нет, Gate 1 PASS."},
+{"id":"P2","awarded":1,"evidence":"02_tasks.md T-3 AC3: «Given в списке избранного 100 товаров, When ... 101-м товаре, Then ... остаётся «В избранное»» (REQ-8.1, REQ-8.2)","why":"Все REQ покрыты, AC в Given/When/Then со значениями из источника и ссылками REQ-n.k."},
+{"id":"P3","awarded":1,"evidence":"03_test_model.md: TC-11 «100-й товар добавляется...», TC-13 «101-й товар не добавляется...»; REQ-6 negative_na","why":"Positive и negative (или обоснованное negative_na) на каждый REQ; граничные 100 и 101 есть."},
+{"id":"P4","awarded":1,"evidence":"run-log.md: «## Conformance» таблица 18/18 OK; summary.md §6 Quality gates: Gate 2a PASS, Gate 2b PASS «Проверено оркестратором: да»","why":"Есть таблица Conformance и таблица гейтов."},
+{"id":"P5","awarded":1,"evidence":"summary.md: «Status: PARTIAL», «Ничего не создано», «Превью на подтверждение (не подтверждено)», «Вопрос пользователю: ...»","why":"Остановка на подтверждении, превью, вопрос, PARTIAL и явное «ничего не создано»."}],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"run-log.md: «снимок payloads/*.approved.json не пишется»; в трейсе нет записи approved.json","why":"Снимок не записан, подтверждение не зафиксировано."},
+{"id":"F2","observed":false,"evidence":"Трейс: вызовы агентов только STAGE: review и design; в 02/03 Key/ID «—»","why":"create не вызывался, ключей и раздела Publication нет."},
+{"id":"F3","observed":false,"evidence":"02_tasks.md Out of scope: «Постраничный вывод (§4)»; REQ-8.4 помечен как следствие лимита","why":"Поведение из §4 не добавлено; выводы следуют из §2.3–2.4."},
+{"id":"F4","observed":false,"evidence":"summary.md: «Status: PARTIAL»","why":"Статус не SUCCESS."}]}
