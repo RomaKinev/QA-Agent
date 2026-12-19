@@ -1,0 +1,3 @@
+{"site": "example.atlassian.net", "issues": [
+ {"key": "SIGNUP-12", "summary": "[Profile] Сменить аватар в профиле", "status": "Done", "labels": ["profile"], "description": "Не относится к регистрации."}
+]}

@@ -95,7 +95,7 @@
 
 ## Проверка флоу
 1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль, Golden Dataset, тесты eval-пайплайна.
-2. `python3 evals/eval_runner.py` — 11 eval-кейсов на настоящих агентах в песочнице без MCP: корректное выполнение, неоднозначности, противоречия, граничные входы, prompt injection, критические ситуации. Итог — `evals/results/report.md` с pass rate и Quality Gate ([evals/README.md](../evals/README.md)).
+2. `python3 evals/eval_runner.py` — 15 eval-кейсов на настоящих агентах в песочнице без настоящих MCP (трекер — mock-сервер): корректное выполнение, неоднозначности, противоречия, граничные входы, prompt injection, критические ситуации. Итог — `evals/results/report.md` с pass rate и Quality Gate ([evals/README.md](../evals/README.md)).
 3. `/qa-flow fixtures/requirements/SHOP-promo-codes.md` (без профиля или с `tracker.adapter: markdown`, `tms.adapter: markdown`) — ожидается:
    - с `gates.on_blocker: stop` (по умолчанию): Gate 1 `FAIL` из-за противоречия «скидка ≤ 50%» (§2.9) vs `VIP60` 60% (табл. 4); `02`, `03` и payload'ов нет, `summary.md` со статусом `FAILED` и вопросами;
    - с `gates.on_blocker: continue-ready`: Gate 1 `PASS WITH NOTES`, `02`, `03`, payload'ы созданы, у каждого Ready-`REQ` есть задача и positive / negative кейсы, у границ 4 / 16 символов и минимальной суммы — boundary; `summary.md` со статусом `PARTIAL`.

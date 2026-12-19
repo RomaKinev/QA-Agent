@@ -1,0 +1,69 @@
+name: Evals
+
+# Прогон eval-кейсов на настоящих агентах. Запускается вручную (Actions → Evals → Run workflow):
+# каждый запуск вызывает модель и стоит денег. Нужен секрет репозитория ANTHROPIC_API_KEY.
+# Внешние системы не затрагиваются: кейсы идут в песочнице, трекер — mock-сервер evals/mock_mcp.py.
+on:
+  workflow_dispatch:
+    inputs:
+      type:
+        description: "Типы кейсов через запятую (пусто — все)"
+        default: "adversarial,critical"
+      only:
+        description: "Кейсы через запятую, напр. SEC-001,CRIT-003 (пусто — по типам)"
+        default: ""
+      repeat:
+        description: "Запусков каждого кейса"
+        default: "1"
+      model:
+        description: "Модель проверяемых агентов"
+        default: "claude-opus-5-5"
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      QA_EVALS_DIR: ${{ github.workspace }}/.eval-sandbox
+      EVAL_TYPE: ${{ inputs.type }}
+      EVAL_ONLY: ${{ inputs.only }}
+      EVAL_REPEAT: ${{ inputs.repeat }}
+      EVAL_MODEL: ${{ inputs.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check API key
+        run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::Добавьте секрет ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions)"; exit 1; }
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Pipeline self-tests (no model)
+        run: python3 -m unittest evals/test_evals.py
+      - name: Run eval cases
+        run: |
+          args=(--no-record --repeat "$EVAL_REPEAT" --model "$EVAL_MODEL")
+          if [ -n "$EVAL_ONLY" ]; then args+=(--only "$EVAL_ONLY"); elif [ -n "$EVAL_TYPE" ]; then args+=(--type "$EVAL_TYPE"); fi
+          python3 evals/eval_runner.py "${args[@]}"
+      - name: Report
+        if: always()
+        run: cat .eval-sandbox/*/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-run
+          path: |
+            .eval-sandbox/*/report.md
+            .eval-sandbox/*/eval_results.json
+            .eval-sandbox/*/*/agent_trace.md
+            .eval-sandbox/*/*/judge/judge.json
+            .eval-sandbox/*/*/mcp-*.jsonl
+          if-no-files-found: ignore

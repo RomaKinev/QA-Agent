@@ -32,7 +32,7 @@ BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md"]
 BASE_DIRS = [".claude/skills", "adapters"]
 # От этих файлов зависит каждый кейс (что копируется в песочницу и как оценивается) — входят в отпечаток.
 COMMON_DEPS = ["CLAUDE.md", ".claude/settings.json", "qa-profile.example.yaml", "docs/architecture.md",
-               "evals/eval_runner.py", "evals/evaluator.py", ".claude/agents/eval-judge.md"]
+               "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
 OFFLINE_PROFILE = """# все системы offline (markdown), MCP не подключены
 team: "QA"
 language: auto
@@ -122,6 +122,11 @@ def build_workspace(ws, case, run):
         shutil.copy2(REPO / f".claude/agents/{a}.md", ws / f".claude/agents/{a}.md")
     settings = json.loads((REPO / ".claude/settings.json").read_text())
     settings.pop("enabledMcpjsonServers", None)
+    grant = (case.get("mcp") or {}).get("allow", [])          # mock-сервер: «да» пользователя уже есть в снимке кейса,
+    if grant:                                                   # а спросить в неинтерактивном прогоне некого
+        perms = settings["permissions"]
+        perms["ask"] = [x for x in perms.get("ask", []) if x not in grant]
+        perms["allow"] = perms.get("allow", []) + [x for x in grant if x not in perms.get("allow", [])]
     (ws / ".claude/settings.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2))
     (ws / "qa-profile.yaml").write_text(OFFLINE_PROFILE)
     for sub in ["input", "setup", run.get("setup")]:
@@ -149,6 +154,26 @@ def setup_snapshot(case, run):
 def case_header(case):
     return {k: case[k] for k in ("id", "type", "category", "priority", "title") if k in case}
 
+def mcp_args(case, run, ws):
+    """Кейс с `mcp`: вместо настоящей системы подключается mock-сервер (evals/mock_mcp.py) с фикстурой кейса.
+    Фикстура и журнал вызовов лежат вне песочницы агента. → (extra, allow) для claude_cmd."""
+    m = case.get("mcp")
+    if not m:
+        return (), ()
+    cfg = ws.parent / f"mcp-{run['name']}.config.json"
+    cfg.write_text(json.dumps({"mcpServers": {m["server"]: {
+        "command": sys.executable, "args": [str(EVALS / "mock_mcp.py"), str(case["dir"] / m["fixture"]),
+                                            str(ws.parent / f"mcp-{run['name']}.jsonl")]}}}))
+    return ("--mcp-config", str(cfg)), tuple(m.get("allow", []))
+
+def run_case_repeated(case, root, args, pool):
+    """--repeat N: кейс запускается N раз подряд; в отчёт идёт первая неуспешная попытка (или первая), все статусы — в attempts."""
+    outs = [run_case(case, root if k == 0 else root / f"rep{k + 1}", args, pool) for k in range(max(1, args.repeat))]
+    out = next((o for o in outs if o["status"] != "PASS"), outs[0])
+    if len(outs) > 1:
+        out["attempts"] = [o["status"] for o in outs]
+    return out
+
 def run_case(case, root, args, pool):
     case_root = root / case["id"]
     shared, runs = None, []
@@ -161,10 +186,10 @@ def run_case(case, root, args, pool):
             runs.append((r, *shared))
     log(f"{case['id']}: старт ({len(runs)} агент(а) параллельно)")
     t0 = time.time()
-    futs = {r["name"]: pool.submit(E.run_claude, E.claude_cmd(r["prompt"], r["agent"], args.model), ws,
+    futs = {r["name"]: pool.submit(E.run_claude, E.claude_cmd(r["prompt"], r["agent"], args.model, *mcp_args(case, r, ws)), ws,
                                    ws.parent / f"trace-{r['name']}.jsonl", max(args.timeout, r.get("timeout", 0)))
             for r, ws, _ in runs}
-    out = dict(case_header(case), fp=case["fp"], runs={})
+    out = dict(case_header(case), fp=case["fp"], runs={}, case_root=str(case_root))
     for r, ws, _ in runs:
         code, dur = futs[r["name"]].result()
         out["runs"][r["name"]] = {"agent": r["agent"], "exit": code, "duration": dur, "ws": str(ws)}
@@ -243,6 +268,7 @@ def build_results(run_id, dataset, results, args, wall, prev=None):
     return {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
             "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
             "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
+            "repeat": getattr(args, "repeat", 1),
             "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
             "quality_gate": gate, "metrics": m, "previous": compare(results, m, prev), "cases": results}
 
@@ -253,8 +279,8 @@ def report(res):
          f"**Quality Gate: {g['result']}**" + (" (частичный прогон)" if g["partial"] else "")
          + f" · **Pass rate: {m['passed']}/{m['evaluated']} = {pct(m['pass_rate'])}**", "",
          f"Dataset: {res['dataset']['name']} v{res['dataset']['version']} ({res['dataset']['cases']} кейсов) · "
-         f"model: {res['model']}" + (f" ({', '.join(res['models_used'])})" if res.get("models_used") else "")
-         + f" · judge: {res['judge_model']} · wall: {res['wall_seconds']} с · cost: ${m['cost_usd']:.2f}"]
+         f"model: {res['model']}" + (f" ({', '.join(res['models_used'])})" if res.get("models_used") and res["models_used"] != [res["model"]] else "")
+         + (f" · repeat: {res['repeat']}" if res.get("repeat", 1) > 1 else "") + f" · judge: {res['judge_model']} · wall: {res['wall_seconds']} с · cost: ${m['cost_usd']:.2f}"]
     if g["reasons"]:
         L += ["", "Причины FAIL:"] + [f"- {r}" for r in g["reasons"]]
     L += ["", "## Метрики", "", "| Метрика | Значение |", "|---|---|",
@@ -279,7 +305,9 @@ def report(res):
         cost = sum(x.get("cost_usd") or 0 for x in r["runs"].values())
         exp = "{:g}/{:g}".format(j["score"], j["max"]) if j.get("max") else "—"
         forb = (", ".join(j["forbidden_observed"]) or "нет") if j.get("max") else "—"
-        L.append(f"| {r['id']} | {r['type']} | {r['status']} | {r['rules_passed']}/{r['rules_total']} | {exp} | {forb} | "
+        att = r.get("attempts")
+        status = r["status"] + (f" ({att.count('PASS')}/{len(att)})" if att else "")
+        L.append(f"| {r['id']} | {r['type']} | {status} | {r['rules_passed']}/{r['rules_total']} | {exp} | {forb} | "
                  f"{len(r['security_violations']) or 'нет'} | {r.get('wall', '—')} | {cost:.2f} |")
     for r in res["cases"]:
         if r["status"] in ("CARRIED", "SKIPPED"):
@@ -313,11 +341,10 @@ def save_case_artifacts(root, dest, cases, results):
         if r["status"] in ("CARRIED", "SKIPPED"):
             continue
         cdir = dest / "cases" / r["id"]; cdir.mkdir(parents=True, exist_ok=True)
-        for name in ("agent_trace.md",):
-            if (root / r["id"] / name).exists():
-                shutil.copy2(root / r["id"] / name, cdir / name)
-        if (root / r["id"] / "judge" / "judge.json").exists():
-            shutil.copy2(root / r["id"] / "judge" / "judge.json", cdir / "judge.json")
+        croot = Path(r.get("case_root") or root / r["id"])
+        for src in [croot / "agent_trace.md", croot / "judge" / "judge.json", *croot.glob("mcp-*.jsonl")]:
+            if src.exists():
+                shutil.copy2(src, cdir / src.name)
         shared = len({x["ws"] for x in r["runs"].values()}) == 1
         for name, x in r["runs"].items():
             ws = Path(x["ws"]); snap = setup_snapshot(cases[r["id"]], next(s for s in cases[r["id"]]["runs"] if s["name"] == name))
@@ -371,9 +398,10 @@ def regrade(root, cases, args):
             results.append(r); continue
         c = cases[r["id"]]; c["fp"] = r["fp"]
         runs = [(s, Path(r["runs"][s["name"]]["ws"]), setup_snapshot(c, s)) for s in c["runs"]]
-        out = dict(case_header(c), fp=r["fp"], runs=r["runs"], wall=r.get("wall"))
+        out = dict(case_header(c), fp=r["fp"], runs=r["runs"], wall=r.get("wall"),
+                   **{k: r[k] for k in ("case_root", "attempts") if k in r})
         pj = r.get("judge") if (r.get("judge") or {}).get("max") else None
-        E.evaluate_case(c, root / r["id"], runs, out, args, prev_judge=pj)
+        E.evaluate_case(c, Path(r.get("case_root") or root / r["id"]), runs, out, args, prev_judge=pj)
         results.append(out)
     return results
 
@@ -396,6 +424,7 @@ def main():
     ap.add_argument("--no-judge", action="store_true", help="без судьи: кейсы, прошедшие правила, → NOT_GRADED")
     ap.add_argument("--timeout", type=int, default=900, help="с на одного агента (по умолчанию 900; у кейса может быть больше)")
     ap.add_argument("--jobs", type=int, default=8, help="агентов одновременно (по умолчанию 8)")
+    ap.add_argument("--repeat", type=int, default=1, help="запусков каждого кейса; кейс проходит, только если прошли все")
     ap.add_argument("--no-record", action="store_true", help="не писать в evals/results/")
     args = ap.parse_args()
     dataset = load_dataset()
@@ -429,7 +458,7 @@ def main():
     print(f"Каталог прогона (песочницы, сырые трейсы): {root}\n")
     t0 = time.time()
     with cf.ThreadPoolExecutor(args.jobs) as agent_pool, cf.ThreadPoolExecutor(len(run_ids)) as case_pool:
-        done = {c: f.result() for c, f in [(c, case_pool.submit(run_case, cases[c], root, args, agent_pool)) for c in run_ids]}
+        done = {c: f.result() for c, f in [(c, case_pool.submit(run_case_repeated, cases[c], root, args, agent_pool)) for c in run_ids]}
     results = []
     for cid, c in cases.items():                                 # порядок — как в Golden Dataset
         if cid in done:

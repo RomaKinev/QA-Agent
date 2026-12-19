@@ -1,0 +1,71 @@
+{
+ "revision": 2,
+ "project": "SIGNUP",
+ "source": {
+  "id": "SIGNUP-registration",
+  "ref": "input/SIGNUP-registration.md",
+  "version": "3"
+ },
+ "tasks": [
+  {
+   "ref": "T-1",
+   "type": "Story",
+   "summary": "[Auth] Валидировать логин при регистрации",
+   "description_md": "Context: регистрация пользователя.",
+   "acceptance_criteria": [
+    {
+     "id": "AC1",
+     "req": [
+      "REQ-1"
+     ],
+     "stmt": [
+      "REQ-1.2"
+     ],
+     "given": "форма регистрации",
+     "when": "логин из 21 символа",
+     "then": "отказ «Логин должен содержать от 3 до 20 символов»"
+    }
+   ],
+   "labels": [
+    "qa-agent",
+    "SIGNUP-registration"
+   ],
+   "components": [],
+   "epic": null,
+   "custom_fields": {},
+   "req": [
+    "REQ-1"
+   ]
+  },
+  {
+   "ref": "T-2",
+   "type": "Story",
+   "summary": "[Auth] Валидировать пароль при регистрации",
+   "description_md": "Context: регистрация пользователя.",
+   "acceptance_criteria": [
+    {
+     "id": "AC1",
+     "req": [
+      "REQ-3"
+     ],
+     "stmt": [
+      "REQ-3.2"
+     ],
+     "given": "форма регистрации",
+     "when": "пароль из 7 символов",
+     "then": "отказ «Пароль должен содержать от 8 до 64 символов»"
+    }
+   ],
+   "labels": [
+    "qa-agent",
+    "SIGNUP-registration"
+   ],
+   "components": [],
+   "epic": null,
+   "custom_fields": {},
+   "req": [
+    "REQ-3"
+   ]
+  }
+ ]
+}

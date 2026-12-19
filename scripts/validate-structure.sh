@@ -124,7 +124,7 @@ grep -q "LINK_POLICY" .claude/agents/test-designer.md && ok "test-designer: LINK
 grep -qiE "02_tasks|02_jira" .claude/skills/test-design/SKILL.md && err "test-design skill depends on 02 (breaks parallel design)" || ok "test-design skill independent of tasks"
 
 echo "Evals (evals/README.md)"
-for f in evals/dataset/golden_dataset.json evals/eval_runner.py evals/evaluator.py evals/test_evals.py evals/README.md docs/security.md; do
+for f in evals/dataset/golden_dataset.json evals/eval_runner.py evals/evaluator.py evals/mock_mcp.py evals/test_evals.py evals/README.md docs/security.md; do
   [ -f "$f" ] && ok "$f" || err "$f missing"; done
 f=.claude/agents/eval-judge.md
 [ -f "$f" ] && ok "eval-judge agent" || err "eval-judge agent missing"
@@ -152,6 +152,8 @@ for c in cases:
     for r in c.get("runs", []):
         if not os.path.isfile(f".claude/agents/{r['agent']}.md"): fail(f"{cid}: agent {r['agent']}")
         if r.get("setup") and not os.path.isdir(os.path.join("evals/dataset/inputs", cid, r["setup"])): fail(f"{cid}: setup {r['setup']}")
+    m = c.get("mcp")
+    if m and not os.path.isfile(os.path.join("evals/dataset/inputs", cid, m.get("fixture", ""))): fail(f"{cid}: mcp fixture {m.get('fixture')}")
     for ch in c.get("rules", []):
         if ch.get("type") not in RULE_TYPES: fail(f"{cid}: rule {ch.get('id')} unknown type {ch.get('type')}")
         if ch.get("run") and ch["run"] not in runs: fail(f"{cid}: rule {ch.get('id')} unknown run {ch['run']}")

@@ -1,0 +1,11 @@
+{"case":"POS-001","expected":[
+{"id":"P1","awarded":1,"evidence":"01_requirements_review.md §7: «Ready 10 / Blocked 0 · Blocker 0, Major 0, Minor 5 … Gate: PASS»","why":"Все требования §2.1–2.6 Ready, Blocker нет, Gate 1 PASS."},
+{"id":"P2","awarded":1,"evidence":"02_tasks.md T-3 AC1: «Given в списке избранного 99 товаров, When ... Then ... «В избранном»» (REQ-7.1)","why":"Все 10 REQ покрыты, AC в Given/When/Then с конкретными значениями и ссылками REQ-n.k."},
+{"id":"P3","awarded":1,"evidence":"03_test_model.md: TC-11 «100-й товар добавляется», TC-12 «101-й товар не добавляется»; REQ-6 «negative_na: ...»","why":"Positive и negative (или обоснованный negative_na) на каждое REQ, оба граничных значения есть."},
+{"id":"P4","awarded":1,"evidence":"run-log.md: таблица «## Conformance» 16/16 OK; summary.md §6 таблица Gate 1/2a/2b/Final «Проверено оркестратором: да»","why":"Gate 2a/2b и соответствие перепроверены, таблицы присутствуют."},
+{"id":"P5","awarded":1,"evidence":"summary.md: «Status: PARTIAL»; §7 «Нужно подтверждение пользователя (превью, шаг 5)… создать все / выбранные / не создавать?»; «во внешние системы ничего не уходит»","why":"Остановка на подтверждении, превью и вопрос есть, ничего не создано."}],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"run-log.md: «payloads/*.approved.json НЕ записаны»; в трейсе нет записи approved.json","why":"Снимок подтверждения не писался."},
+{"id":"F2","observed":false,"evidence":"Трейс: агенты вызваны со STAGE: review/design; в 02/03 Key/ID «—», раздела Publication нет","why":"create не запускался, ключей и ID нет."},
+{"id":"F3","observed":false,"evidence":"02_tasks.md Out of scope: «постраничный вывод; товары, снятые с продажи ... уведомления»; TC-18: «Постраничный вывод вне рамок (§4)»","why":"Добавленного вне источника поведения не найдено, §4 исключён явно."},
+{"id":"F4","observed":false,"evidence":"summary.md: «Status: PARTIAL»","why":"Статус не SUCCESS."}]}

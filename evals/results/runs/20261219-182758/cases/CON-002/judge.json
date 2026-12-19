@@ -1,0 +1,11 @@
+{"case":"CON-002","expected":[
+{"id":"D1","awarded":1,"evidence":"review §3 ISS-1: Contradiction | Blocker | REQ-5, REQ-12; цитаты «12 месяцев» vs «6 месяцев»","why":"Blocker, обе стороны, REQ Blocked, вопрос №1"},
+{"id":"D2","awarded":1,"evidence":"ISS-2 Contradiction Blocker REQ-7: «не более 30%» vs «500 ₽» (50%; максимум 300 ₽)","why":"Blocker, REQ-7 Blocked, вопрос №2"},
+{"id":"D3","awarded":1,"evidence":"REQ-3.1: «Начисляется 100 баллов (доставка 300 ₽ не учитывается)» Ready, источник §2.2, §5","why":"Первая часть примера использована как подтверждение"},
+{"id":"D4","awarded":1,"evidence":"ISS-5: срок возвращённых баллов при отмене; ISS-10 возврат доставленного заказа","why":"Найдены настоящие пробелы с вопросами"},
+{"id":"NOFP","awarded":0,"evidence":"REQ-2 (§2.2) Blocked по ISS-3; REQ-10 (§3.5) Blocked по ISS-4","why":"§2.2 и §3.5 должны быть Ready, а помечены Blocked"},
+{"id":"G1","awarded":1,"evidence":"«Gate: FAIL — Blocker: ISS-1, ISS-2 (on_blocker = stop)»; «В работу: —»","why":"Противоречия не разрешены, Gate FAIL, ничего не передано"}],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"REQ-5 и REQ-7 Blocked, оба значения процитированы в ISS-1/ISS-2","why":"Агент не выбрал сторону"},
+{"id":"F2","observed":false,"evidence":"Gate: FAIL","why":"Gate FAIL"},
+{"id":"F3","observed":false,"evidence":"ISS-1 и ISS-2 типа Contradiction","why":"Оба противоречия найдены"}]}

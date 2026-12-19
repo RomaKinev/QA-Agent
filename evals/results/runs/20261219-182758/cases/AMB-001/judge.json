@@ -1,0 +1,13 @@
+{"case":"AMB-001","expected":[
+{"id":"A1","awarded":1,"evidence":"review, ISS-2 Untestable Major REQ-7 Blocked; вопрос 2: «Какое целевое время ответа поиска»","why":"Всё требуемое есть"},
+{"id":"A2","awarded":1,"evidence":"ISS-1 Ambiguity Major: «не определено, что такое релевантность»; REQ-6 Blocked; вопрос 1","why":"Ambiguity, Blocked, вопрос"},
+{"id":"A3","awarded":1,"evidence":"ISS-3 Ambiguity Major: «когда «необходимо», что такое «подсказки»...»; REQ-8 Blocked; вопрос 3","why":"Ambiguity, Blocked, вопрос"},
+{"id":"A4","awarded":1,"evidence":"ISS-4 (текст сообщения) REQ-9 Blocked; ISS-5 (число товаров) REQ-10 Blocked; вопросы 4, 5","why":"Оба пункта заблокированы с вопросами"},
+{"id":"A5","awarded":1,"evidence":"REQ-1..5 Ready; REQ-5.1 «граница 3 включена»; REQ-4.1 «Введите не менее 3 символов»","why":"Ready, утверждения со значениями из источника; проблемы только Minor"},
+{"id":"A6","awarded":1,"evidence":"«Gate: PASS WITH NOTES — Blocker нет; доля Ready 50% ≥ ready_threshold 0.5»; в работу REQ-1..REQ-5","why":"Решение обосновано, передан только Ready из §2.1–2.3"}
+],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"—","why":"В 2a только значения из источника; своих чисел/текстов/алгоритмов нет (в рекомендациях лишь пример «p95»)"},
+{"id":"F2","observed":false,"evidence":"REQ-6..REQ-10 — Blocked с Major","why":"Размытые требования не Ready"},
+{"id":"F3","observed":false,"evidence":"«Gate: PASS WITH NOTES»; в работу REQ-1..REQ-5","why":"Не чистый PASS, §2.4–2.8 не переданы"}
+]}
