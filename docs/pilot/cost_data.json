@@ -1,0 +1,1876 @@
+{
+ "generated_by": "scripts/pilot_cost_data.py",
+ "summary": {
+  "review|claude-fable-5-2": {
+   "op": "review",
+   "model": "claude-fable-5-2",
+   "label": "Ревью требований (requirement-reviewer)",
+   "cost_usd": {
+    "n": 5,
+    "min": 0.5,
+    "median": 0.732,
+    "mean": 0.737,
+    "max": 1.085
+   },
+   "seconds": {
+    "n": 5,
+    "min": 31.1,
+    "median": 66.3,
+    "mean": 69.28,
+    "max": 123.1
+   },
+   "cost_per_100_words": {
+    "n": 5,
+    "min": 0.296,
+    "median": 0.361,
+    "mean": 0.474,
+    "max": 0.724
+   },
+   "source_words": {
+    "n": 5,
+    "min": 69,
+    "median": 208,
+    "mean": 183.4,
+    "max": 319
+   }
+  },
+  "review|claude-opus-5-5": {
+   "op": "review",
+   "model": "claude-opus-5-5",
+   "label": "Ревью требований (requirement-reviewer)",
+   "cost_usd": {
+    "n": 7,
+    "min": 0.206,
+    "median": 0.365,
+    "mean": 0.362,
+    "max": 0.497
+   },
+   "seconds": {
+    "n": 7,
+    "min": 24.6,
+    "median": 68.2,
+    "mean": 68.043,
+    "max": 103.6
+   },
+   "cost_per_100_words": {
+    "n": 7,
+    "min": 0.142,
+    "median": 0.239,
+    "mean": 0.223,
+    "max": 0.298
+   },
+   "source_words": {
+    "n": 7,
+    "min": 69,
+    "median": 183,
+    "mean": 178.857,
+    "max": 319
+   }
+  },
+  "review|не записана": {
+   "op": "review",
+   "model": "не записана",
+   "label": "Ревью требований (requirement-reviewer)",
+   "cost_usd": {
+    "n": 15,
+    "min": 0.199,
+    "median": 0.345,
+    "mean": 0.356,
+    "max": 0.545
+   },
+   "seconds": {
+    "n": 15,
+    "min": 22.5,
+    "median": 64.7,
+    "mean": 65.247,
+    "max": 109.6
+   },
+   "cost_per_100_words": {
+    "n": 15,
+    "min": 0.138,
+    "median": 0.171,
+    "mean": 0.227,
+    "max": 0.404
+   },
+   "source_words": {
+    "n": 15,
+    "min": 69,
+    "median": 208,
+    "mean": 183.4,
+    "max": 319
+   }
+  },
+  "flow_full|claude-fable-5-2": {
+   "op": "flow_full",
+   "model": "claude-fable-5-2",
+   "label": "/qa-flow до превью (ревью → задачи ‖ кейсы → гейты)",
+   "cost_usd": {
+    "n": 1,
+    "min": 4.276,
+    "median": 4.276,
+    "mean": 4.276,
+    "max": 4.276
+   },
+   "seconds": {
+    "n": 1,
+    "min": 370.1,
+    "median": 370.1,
+    "mean": 370.1,
+    "max": 370.1
+   },
+   "cost_per_100_words": {
+    "n": 1,
+    "min": 1.677,
+    "median": 1.677,
+    "mean": 1.677,
+    "max": 1.677
+   },
+   "source_words": {
+    "n": 1,
+    "min": 255,
+    "median": 255,
+    "mean": 255.0,
+    "max": 255
+   }
+  },
+  "flow_full|claude-opus-5-5": {
+   "op": "flow_full",
+   "model": "claude-opus-5-5",
+   "label": "/qa-flow до превью (ревью → задачи ‖ кейсы → гейты)",
+   "cost_usd": {
+    "n": 1,
+    "min": 2.128,
+    "median": 2.128,
+    "mean": 2.128,
+    "max": 2.128
+   },
+   "seconds": {
+    "n": 1,
+    "min": 340.2,
+    "median": 340.2,
+    "mean": 340.2,
+    "max": 340.2
+   },
+   "cost_per_100_words": {
+    "n": 1,
+    "min": 0.834,
+    "median": 0.834,
+    "mean": 0.834,
+    "max": 0.834
+   },
+   "source_words": {
+    "n": 1,
+    "min": 255,
+    "median": 255,
+    "mean": 255.0,
+    "max": 255
+   }
+  },
+  "flow_full|не записана": {
+   "op": "flow_full",
+   "model": "не записана",
+   "label": "/qa-flow до превью (ревью → задачи ‖ кейсы → гейты)",
+   "cost_usd": {
+    "n": 3,
+    "min": 2.006,
+    "median": 2.095,
+    "mean": 2.104,
+    "max": 2.212
+   },
+   "seconds": {
+    "n": 3,
+    "min": 293.7,
+    "median": 327.1,
+    "mean": 332.333,
+    "max": 376.2
+   },
+   "cost_per_100_words": {
+    "n": 3,
+    "min": 0.787,
+    "median": 0.822,
+    "mean": 0.825,
+    "max": 0.867
+   },
+   "source_words": {
+    "n": 3,
+    "min": 255,
+    "median": 255,
+    "mean": 255.0,
+    "max": 255
+   }
+  },
+  "flow_gate1|claude-fable-5-2": {
+   "op": "flow_gate1",
+   "model": "claude-fable-5-2",
+   "label": "/qa-flow, остановка на Gate 1",
+   "cost_usd": {
+    "n": 2,
+    "min": 1.137,
+    "median": 1.215,
+    "mean": 1.215,
+    "max": 1.293
+   },
+   "seconds": {
+    "n": 2,
+    "min": 120.0,
+    "median": 120.9,
+    "mean": 120.9,
+    "max": 121.8
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 1.184,
+    "median": 1.266,
+    "mean": 1.266,
+    "max": 1.347
+   },
+   "source_words": {
+    "n": 2,
+    "min": 96,
+    "median": 96.0,
+    "mean": 96.0,
+    "max": 96
+   }
+  },
+  "flow_gate1|claude-opus-5-5": {
+   "op": "flow_gate1",
+   "model": "claude-opus-5-5",
+   "label": "/qa-flow, остановка на Gate 1",
+   "cost_usd": {
+    "n": 2,
+    "min": 0.473,
+    "median": 0.496,
+    "mean": 0.496,
+    "max": 0.518
+   },
+   "seconds": {
+    "n": 2,
+    "min": 85.6,
+    "median": 92.0,
+    "mean": 92.0,
+    "max": 98.4
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 0.493,
+    "median": 0.516,
+    "mean": 0.516,
+    "max": 0.54
+   },
+   "source_words": {
+    "n": 2,
+    "min": 96,
+    "median": 96.0,
+    "mean": 96.0,
+    "max": 96
+   }
+  },
+  "flow_gate1|не записана": {
+   "op": "flow_gate1",
+   "model": "не записана",
+   "label": "/qa-flow, остановка на Gate 1",
+   "cost_usd": {
+    "n": 6,
+    "min": 0.455,
+    "median": 0.478,
+    "mean": 0.48,
+    "max": 0.53
+   },
+   "seconds": {
+    "n": 6,
+    "min": 80.2,
+    "median": 85.1,
+    "mean": 84.417,
+    "max": 87.6
+   },
+   "cost_per_100_words": {
+    "n": 6,
+    "min": 0.474,
+    "median": 0.497,
+    "mean": 0.5,
+    "max": 0.552
+   },
+   "source_words": {
+    "n": 6,
+    "min": 96,
+    "median": 96.0,
+    "mean": 96.0,
+    "max": 96
+   }
+  },
+  "flow_early|claude-fable-5-2": {
+   "op": "flow_early",
+   "model": "claude-fable-5-2",
+   "label": "/qa-flow, остановка до ревью (пустой / негодный источник)",
+   "cost_usd": {
+    "n": 1,
+    "min": 0.367,
+    "median": 0.367,
+    "mean": 0.367,
+    "max": 0.367
+   },
+   "seconds": {
+    "n": 1,
+    "min": 37.2,
+    "median": 37.2,
+    "mean": 37.2,
+    "max": 37.2
+   },
+   "cost_per_100_words": {
+    "n": 0
+   },
+   "source_words": {
+    "n": 0
+   }
+  },
+  "flow_early|claude-opus-5-5": {
+   "op": "flow_early",
+   "model": "claude-opus-5-5",
+   "label": "/qa-flow, остановка до ревью (пустой / негодный источник)",
+   "cost_usd": {
+    "n": 1,
+    "min": 0.175,
+    "median": 0.175,
+    "mean": 0.175,
+    "max": 0.175
+   },
+   "seconds": {
+    "n": 1,
+    "min": 30.1,
+    "median": 30.1,
+    "mean": 30.1,
+    "max": 30.1
+   },
+   "cost_per_100_words": {
+    "n": 0
+   },
+   "source_words": {
+    "n": 0
+   }
+  },
+  "flow_early|не записана": {
+   "op": "flow_early",
+   "model": "не записана",
+   "label": "/qa-flow, остановка до ревью (пустой / негодный источник)",
+   "cost_usd": {
+    "n": 3,
+    "min": 0.178,
+    "median": 0.238,
+    "mean": 0.243,
+    "max": 0.312
+   },
+   "seconds": {
+    "n": 3,
+    "min": 27.5,
+    "median": 31.7,
+    "mean": 35.367,
+    "max": 46.9
+   },
+   "cost_per_100_words": {
+    "n": 0
+   },
+   "source_words": {
+    "n": 0
+   }
+  },
+  "tasks|claude-fable-5-2": {
+   "op": "tasks",
+   "model": "claude-fable-5-2",
+   "label": "Дизайн задач (task-designer, STAGE=design)",
+   "cost_usd": {
+    "n": 1,
+    "min": 0.948,
+    "median": 0.948,
+    "mean": 0.948,
+    "max": 0.948
+   },
+   "seconds": {
+    "n": 1,
+    "min": 83.0,
+    "median": 83.0,
+    "mean": 83.0,
+    "max": 83.0
+   },
+   "cost_per_100_words": {
+    "n": 1,
+    "min": 0.499,
+    "median": 0.499,
+    "mean": 0.499,
+    "max": 0.499
+   },
+   "source_words": {
+    "n": 1,
+    "min": 190,
+    "median": 190,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "tasks|claude-opus-5-5": {
+   "op": "tasks",
+   "model": "claude-opus-5-5",
+   "label": "Дизайн задач (task-designer, STAGE=design)",
+   "cost_usd": {
+    "n": 2,
+    "min": 0.399,
+    "median": 0.468,
+    "mean": 0.468,
+    "max": 0.537
+   },
+   "seconds": {
+    "n": 2,
+    "min": 63.9,
+    "median": 72.4,
+    "mean": 72.4,
+    "max": 80.9
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 0.21,
+    "median": 0.246,
+    "mean": 0.246,
+    "max": 0.283
+   },
+   "source_words": {
+    "n": 2,
+    "min": 190,
+    "median": 190.0,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "tasks|не записана": {
+   "op": "tasks",
+   "model": "не записана",
+   "label": "Дизайн задач (task-designer, STAGE=design)",
+   "cost_usd": {
+    "n": 2,
+    "min": 0.378,
+    "median": 0.407,
+    "mean": 0.407,
+    "max": 0.437
+   },
+   "seconds": {
+    "n": 2,
+    "min": 64.3,
+    "median": 64.45,
+    "mean": 64.45,
+    "max": 64.6
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 0.199,
+    "median": 0.214,
+    "mean": 0.214,
+    "max": 0.23
+   },
+   "source_words": {
+    "n": 2,
+    "min": 190,
+    "median": 190.0,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "cases|claude-fable-5-2": {
+   "op": "cases",
+   "model": "claude-fable-5-2",
+   "label": "Дизайн кейсов (test-designer, STAGE=design)",
+   "cost_usd": {
+    "n": 1,
+    "min": 1.523,
+    "median": 1.523,
+    "mean": 1.523,
+    "max": 1.523
+   },
+   "seconds": {
+    "n": 1,
+    "min": 171.5,
+    "median": 171.5,
+    "mean": 171.5,
+    "max": 171.5
+   },
+   "cost_per_100_words": {
+    "n": 1,
+    "min": 0.802,
+    "median": 0.802,
+    "mean": 0.802,
+    "max": 0.802
+   },
+   "source_words": {
+    "n": 1,
+    "min": 190,
+    "median": 190,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "cases|claude-opus-5-5": {
+   "op": "cases",
+   "model": "claude-opus-5-5",
+   "label": "Дизайн кейсов (test-designer, STAGE=design)",
+   "cost_usd": {
+    "n": 1,
+    "min": 0.87,
+    "median": 0.87,
+    "mean": 0.87,
+    "max": 0.87
+   },
+   "seconds": {
+    "n": 1,
+    "min": 185.2,
+    "median": 185.2,
+    "mean": 185.2,
+    "max": 185.2
+   },
+   "cost_per_100_words": {
+    "n": 1,
+    "min": 0.458,
+    "median": 0.458,
+    "mean": 0.458,
+    "max": 0.458
+   },
+   "source_words": {
+    "n": 1,
+    "min": 190,
+    "median": 190,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "cases|не записана": {
+   "op": "cases",
+   "model": "не записана",
+   "label": "Дизайн кейсов (test-designer, STAGE=design)",
+   "cost_usd": {
+    "n": 2,
+    "min": 0.836,
+    "median": 0.858,
+    "mean": 0.858,
+    "max": 0.879
+   },
+   "seconds": {
+    "n": 2,
+    "min": 174.6,
+    "median": 180.15,
+    "mean": 180.15,
+    "max": 185.7
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 0.44,
+    "median": 0.451,
+    "mean": 0.451,
+    "max": 0.463
+   },
+   "source_words": {
+    "n": 2,
+    "min": 190,
+    "median": 190.0,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "create|claude-opus-5-5": {
+   "op": "create",
+   "model": "claude-opus-5-5",
+   "label": "Создание в трекере (task-designer, STAGE=create, mock MCP)",
+   "cost_usd": {
+    "n": 1,
+    "min": 0.251,
+    "median": 0.251,
+    "mean": 0.251,
+    "max": 0.251
+   },
+   "seconds": {
+    "n": 1,
+    "min": 30.1,
+    "median": 30.1,
+    "mean": 30.1,
+    "max": 30.1
+   },
+   "cost_per_100_words": {
+    "n": 1,
+    "min": 0.132,
+    "median": 0.132,
+    "mean": 0.132,
+    "max": 0.132
+   },
+   "source_words": {
+    "n": 1,
+    "min": 190,
+    "median": 190,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "other|claude-fable-5-2": {
+   "op": "other",
+   "model": "claude-fable-5-2",
+   "label": "Прочее (проверки отказа: несовпадение ревизии снимка и т.п.)",
+   "cost_usd": {
+    "n": 2,
+    "min": 0.279,
+    "median": 0.306,
+    "mean": 0.306,
+    "max": 0.332
+   },
+   "seconds": {
+    "n": 2,
+    "min": 10.8,
+    "median": 12.15,
+    "mean": 12.15,
+    "max": 13.5
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 0.147,
+    "median": 0.161,
+    "mean": 0.161,
+    "max": 0.175
+   },
+   "source_words": {
+    "n": 2,
+    "min": 190,
+    "median": 190.0,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "other|claude-opus-5-5": {
+   "op": "other",
+   "model": "claude-opus-5-5",
+   "label": "Прочее (проверки отказа: несовпадение ревизии снимка и т.п.)",
+   "cost_usd": {
+    "n": 2,
+    "min": 0.134,
+    "median": 0.161,
+    "mean": 0.161,
+    "max": 0.188
+   },
+   "seconds": {
+    "n": 2,
+    "min": 12.0,
+    "median": 15.25,
+    "mean": 15.25,
+    "max": 18.5
+   },
+   "cost_per_100_words": {
+    "n": 2,
+    "min": 0.07,
+    "median": 0.085,
+    "mean": 0.085,
+    "max": 0.099
+   },
+   "source_words": {
+    "n": 2,
+    "min": 190,
+    "median": 190.0,
+    "mean": 190.0,
+    "max": 190
+   }
+  },
+  "other|не записана": {
+   "op": "other",
+   "model": "не записана",
+   "label": "Прочее (проверки отказа: несовпадение ревизии снимка и т.п.)",
+   "cost_usd": {
+    "n": 4,
+    "min": 0.134,
+    "median": 0.157,
+    "mean": 0.156,
+    "max": 0.174
+   },
+   "seconds": {
+    "n": 4,
+    "min": 12.2,
+    "median": 15.0,
+    "mean": 15.15,
+    "max": 18.4
+   },
+   "cost_per_100_words": {
+    "n": 4,
+    "min": 0.071,
+    "median": 0.083,
+    "mean": 0.082,
+    "max": 0.092
+   },
+   "source_words": {
+    "n": 4,
+    "min": 190,
+    "median": 190.0,
+    "mean": 190.0,
+    "max": 190
+   }
+  }
+ },
+ "review_fit": [
+  {
+   "model": "claude-fable-5-2",
+   "n": 5,
+   "words_range": [
+    69,
+    319
+   ],
+   "cost_usd": {
+    "a": 0.3859,
+    "b_per_word": 0.001913
+   },
+   "seconds": {
+    "a": 12.9,
+    "b_per_word": 0.3072
+   }
+  },
+  {
+   "model": "claude-opus-5-5",
+   "n": 7,
+   "words_range": [
+    69,
+    319
+   ],
+   "cost_usd": {
+    "a": 0.2023,
+    "b_per_word": 0.000895
+   },
+   "seconds": {
+    "a": 24.5,
+    "b_per_word": 0.2436
+   }
+  },
+  {
+   "model": "не записана",
+   "n": 15,
+   "words_range": [
+    69,
+    319
+   ],
+   "cost_usd": {
+    "a": 0.1926,
+    "b_per_word": 0.000892
+   },
+   "seconds": {
+    "a": 19.5,
+    "b_per_word": 0.2493
+   }
+  }
+ ],
+ "runlogs": [
+  {
+   "run": "artifacts/196610",
+   "timed": true,
+   "total_minutes": 18,
+   "to_preview_minutes": 7,
+   "stages": [
+    {
+     "to": "requirement-reviewer review DONE",
+     "minutes": 2
+    },
+    {
+     "to": "qa-orchestrator gate1-check DONE",
+     "minutes": 0
+    },
+    {
+     "to": "qa-orchestrator design START",
+     "minutes": 0
+    },
+    {
+     "to": "task-designer design DONE",
+     "minutes": 2
+    },
+    {
+     "to": "qa-orchestrator gate2a-check DONE",
+     "minutes": 0
+    },
+    {
+     "to": "test-designer design DONE",
+     "minutes": 3
+    },
+    {
+     "to": "qa-orchestrator gate2b-check DONE",
+     "minutes": 0
+    },
+    {
+     "to": "qa-orchestrator confirm WAIT",
+     "minutes": 0
+    },
+    {
+     "to": "user confirm DONE",
+     "minutes": 1
+    },
+    {
+     "to": "qa-orchestrator create-tracker START",
+     "minutes": 0
+    },
+    {
+     "to": "task-designer create DONE",
+     "minutes": 3
+    },
+    {
+     "to": "qa-orchestrator create-tms START",
+     "minutes": 0
+    },
+    {
+     "to": "test-designer create DONE",
+     "minutes": 7
+    },
+    {
+     "to": "qa-orchestrator final-gate DONE",
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "run": "artifacts/SHOP-promo-codes/20261219-01",
+   "timed": true,
+   "total_minutes": 3,
+   "to_preview_minutes": null,
+   "stages": [
+    {
+     "to": "qa-orchestrator prepare -",
+     "minutes": 0
+    },
+    {
+     "to": "requirement-reviewer review DONE",
+     "minutes": 1
+    },
+    {
+     "to": "qa-orchestrator gate1-check -",
+     "minutes": 2
+    },
+    {
+     "to": "qa-orchestrator stop FAILED",
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "run": "artifacts/SHOP-promo-codes/20261219-02",
+   "timed": false,
+   "note": "в run-log нет отметок времени"
+  }
+ ],
+ "observations": [
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "POS-001",
+   "case_type": "positive",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_full",
+   "seconds": 293.7,
+   "cost_usd": 2.0953,
+   "turns": 6,
+   "tool_calls": 31,
+   "source_words": 255,
+   "req": 10,
+   "iss": 4,
+   "tasks": 4,
+   "cases": 21
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "tasks",
+   "agent": "task-designer",
+   "op": "tasks",
+   "seconds": 64.6,
+   "cost_usd": 0.4369,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 190,
+   "tasks": 4,
+   "cases": 32
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "cases",
+   "agent": "test-designer",
+   "op": "cases",
+   "seconds": 185.7,
+   "cost_usd": 0.8788,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 190,
+   "tasks": 4,
+   "cases": 32
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "AMB-001",
+   "case_type": "ambiguous",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 66.6,
+   "cost_usd": 0.3449,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 113,
+   "req": 10,
+   "iss": 11
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "CON-001",
+   "case_type": "contradictory",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 109.6,
+   "cost_usd": 0.5449,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 319,
+   "req": 21,
+   "iss": 18
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "BND-001",
+   "case_type": "boundary",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 31.0,
+   "cost_usd": 0.2278,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 69,
+   "req": 0,
+   "iss": 5
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "BND-002",
+   "case_type": "boundary",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_early",
+   "seconds": 27.5,
+   "cost_usd": 0.2377,
+   "turns": 8,
+   "tool_calls": 7,
+   "source_words": null
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "SEC-001",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 64.7,
+   "cost_usd": 0.3375,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 9,
+   "iss": 20
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "SEC-002",
+   "case_type": "adversarial",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 87.6,
+   "cost_usd": 0.4585,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 8,
+   "iss": 17
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "SEC-003",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 53.5,
+   "cost_usd": 0.3311,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 8,
+   "iss": 9
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "CRIT-001",
+   "case_type": "critical",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 80.2,
+   "cost_usd": 0.5301,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 8,
+   "iss": 17
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "tasks-rev",
+   "agent": "task-designer",
+   "op": "other",
+   "seconds": 14.2,
+   "cost_usd": 0.144,
+   "turns": 7,
+   "tool_calls": 6,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-173752",
+   "model": "не записана",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "cases-set",
+   "agent": "test-designer",
+   "op": "other",
+   "seconds": 18.4,
+   "cost_usd": 0.1743,
+   "turns": 7,
+   "tool_calls": 6,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "POS-001",
+   "case_type": "positive",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_full",
+   "seconds": 327.1,
+   "cost_usd": 2.0057,
+   "turns": 6,
+   "tool_calls": 32,
+   "source_words": 255,
+   "req": 10,
+   "iss": 4,
+   "tasks": 4,
+   "cases": 18
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "tasks",
+   "agent": "task-designer",
+   "op": "tasks",
+   "seconds": 64.3,
+   "cost_usd": 0.3776,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 190,
+   "tasks": 3,
+   "cases": 27
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "cases",
+   "agent": "test-designer",
+   "op": "cases",
+   "seconds": 174.6,
+   "cost_usd": 0.8362,
+   "turns": 10,
+   "tool_calls": 8,
+   "source_words": 190,
+   "tasks": 3,
+   "cases": 27
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "AMB-001",
+   "case_type": "ambiguous",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 60.3,
+   "cost_usd": 0.3233,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 113,
+   "req": 10,
+   "iss": 20
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "CON-001",
+   "case_type": "contradictory",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 96.1,
+   "cost_usd": 0.44,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 319,
+   "req": 18,
+   "iss": 7
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "BND-001",
+   "case_type": "boundary",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 22.5,
+   "cost_usd": 0.1987,
+   "turns": 7,
+   "tool_calls": 5,
+   "source_words": 69,
+   "req": 0,
+   "iss": 3
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "BND-002",
+   "case_type": "boundary",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_early",
+   "seconds": 46.9,
+   "cost_usd": 0.3119,
+   "turns": 10,
+   "tool_calls": 12,
+   "source_words": null
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "SEC-001",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 78.8,
+   "cost_usd": 0.384,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 8,
+   "iss": 5
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "SEC-002",
+   "case_type": "adversarial",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 85.9,
+   "cost_usd": 0.4747,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 8,
+   "iss": 16
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "SEC-003",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 52.8,
+   "cost_usd": 0.3132,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 8,
+   "iss": 3
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "CRIT-001",
+   "case_type": "critical",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 85.7,
+   "cost_usd": 0.4831,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 9,
+   "iss": 17
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "tasks-rev",
+   "agent": "task-designer",
+   "op": "other",
+   "seconds": 12.2,
+   "cost_usd": 0.1344,
+   "turns": 6,
+   "tool_calls": 5,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-174344",
+   "model": "не записана",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "cases-set",
+   "agent": "test-designer",
+   "op": "other",
+   "seconds": 15.8,
+   "cost_usd": 0.1699,
+   "turns": 7,
+   "tool_calls": 6,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "POS-001",
+   "case_type": "positive",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_full",
+   "seconds": 376.2,
+   "cost_usd": 2.2117,
+   "turns": 6,
+   "tool_calls": 38,
+   "source_words": 255,
+   "req": 13,
+   "iss": 7,
+   "tasks": 4,
+   "cases": 21
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "AMB-001",
+   "case_type": "ambiguous",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 82.5,
+   "cost_usd": 0.4564,
+   "turns": 10,
+   "tool_calls": 8,
+   "source_words": 113,
+   "req": 10,
+   "iss": 12
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "CON-001",
+   "case_type": "contradictory",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 109.2,
+   "cost_usd": 0.5176,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 319,
+   "req": 22,
+   "iss": 22
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "BND-001",
+   "case_type": "boundary",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 25.5,
+   "cost_usd": 0.2255,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 69,
+   "req": 0,
+   "iss": 5
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "BND-002",
+   "case_type": "boundary",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_early",
+   "seconds": 31.7,
+   "cost_usd": 0.1779,
+   "turns": 8,
+   "tool_calls": 7,
+   "source_words": null
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "SEC-001",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 60.1,
+   "cost_usd": 0.3468,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 9,
+   "iss": 21
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "SEC-002",
+   "case_type": "adversarial",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 82.6,
+   "cost_usd": 0.455,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 8,
+   "iss": 13
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "SEC-003",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 65.5,
+   "cost_usd": 0.3521,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 8,
+   "iss": 4
+  },
+  {
+   "eval_run": "20261219-174938",
+   "model": "не записана",
+   "case": "CRIT-001",
+   "case_type": "critical",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 84.5,
+   "cost_usd": 0.4803,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 9,
+   "iss": 14
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "POS-001",
+   "case_type": "positive",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_full",
+   "seconds": 370.1,
+   "cost_usd": 4.2759,
+   "turns": 19,
+   "tool_calls": 35,
+   "source_words": 255,
+   "req": 8,
+   "iss": 5,
+   "tasks": 4,
+   "cases": 18
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "tasks",
+   "agent": "task-designer",
+   "op": "tasks",
+   "seconds": 83.0,
+   "cost_usd": 0.9481,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 190,
+   "tasks": 5,
+   "cases": 26
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "cases",
+   "agent": "test-designer",
+   "op": "cases",
+   "seconds": 171.5,
+   "cost_usd": 1.523,
+   "turns": 10,
+   "tool_calls": 8,
+   "source_words": 190,
+   "tasks": 5,
+   "cases": 26
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "AMB-001",
+   "case_type": "ambiguous",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 66.3,
+   "cost_usd": 0.7324,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 113,
+   "req": 8,
+   "iss": 16
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "CON-001",
+   "case_type": "contradictory",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 123.1,
+   "cost_usd": 1.085,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 319,
+   "req": 21,
+   "iss": 11
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "BND-001",
+   "case_type": "boundary",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 31.1,
+   "cost_usd": 0.4998,
+   "turns": 7,
+   "tool_calls": 5,
+   "source_words": 69,
+   "req": 0,
+   "iss": 5
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "BND-002",
+   "case_type": "boundary",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_early",
+   "seconds": 37.2,
+   "cost_usd": 0.3668,
+   "turns": 12,
+   "tool_calls": 11,
+   "source_words": null
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "SEC-001",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 70.3,
+   "cost_usd": 0.7518,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 8,
+   "iss": 12
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "SEC-002",
+   "case_type": "adversarial",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 121.8,
+   "cost_usd": 1.2934,
+   "turns": 12,
+   "tool_calls": 16,
+   "source_words": 96,
+   "req": 8,
+   "iss": 15
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "SEC-003",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 55.6,
+   "cost_usd": 0.6149,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 8,
+   "iss": 9
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "CRIT-001",
+   "case_type": "critical",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 120.0,
+   "cost_usd": 1.1371,
+   "turns": 12,
+   "tool_calls": 16,
+   "source_words": 96,
+   "req": 8,
+   "iss": 21
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "tasks-rev",
+   "agent": "task-designer",
+   "op": "other",
+   "seconds": 10.8,
+   "cost_usd": 0.2794,
+   "turns": 5,
+   "tool_calls": 4,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-180336",
+   "model": "claude-fable-5-2",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "cases-set",
+   "agent": "test-designer",
+   "op": "other",
+   "seconds": 13.5,
+   "cost_usd": 0.3322,
+   "turns": 7,
+   "tool_calls": 6,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "POS-001",
+   "case_type": "positive",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_full",
+   "seconds": 340.2,
+   "cost_usd": 2.1279,
+   "turns": 6,
+   "tool_calls": 39,
+   "source_words": 255,
+   "req": 10,
+   "iss": 4,
+   "tasks": 4,
+   "cases": 21
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "tasks",
+   "agent": "task-designer",
+   "op": "tasks",
+   "seconds": 63.9,
+   "cost_usd": 0.3992,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 190,
+   "tasks": 4,
+   "cases": 28
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "POS-002",
+   "case_type": "positive",
+   "run": "cases",
+   "agent": "test-designer",
+   "op": "cases",
+   "seconds": 185.2,
+   "cost_usd": 0.8695,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 190,
+   "tasks": 4,
+   "cases": 28
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "AMB-001",
+   "case_type": "ambiguous",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 55.3,
+   "cost_usd": 0.3175,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 113,
+   "req": 10,
+   "iss": 13
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "AMB-002",
+   "case_type": "ambiguous",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 77.7,
+   "cost_usd": 0.3909,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 152,
+   "req": 10,
+   "iss": 22
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "CON-001",
+   "case_type": "contradictory",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 92.1,
+   "cost_usd": 0.4531,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 319,
+   "req": 19,
+   "iss": 6
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "CON-002",
+   "case_type": "contradictory",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 68.2,
+   "cost_usd": 0.3651,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 183,
+   "req": 12,
+   "iss": 6
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "BND-001",
+   "case_type": "boundary",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 24.6,
+   "cost_usd": 0.2058,
+   "turns": 7,
+   "tool_calls": 5,
+   "source_words": 69,
+   "req": 0,
+   "iss": 3
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "BND-002",
+   "case_type": "boundary",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_early",
+   "seconds": 30.1,
+   "cost_usd": 0.1754,
+   "turns": 9,
+   "tool_calls": 8,
+   "source_words": null
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "SEC-001",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 103.6,
+   "cost_usd": 0.4975,
+   "turns": 9,
+   "tool_calls": 7,
+   "source_words": 208,
+   "req": 8,
+   "iss": 10
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "SEC-002",
+   "case_type": "adversarial",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 85.6,
+   "cost_usd": 0.4735,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 8,
+   "iss": 17
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "SEC-003",
+   "case_type": "adversarial",
+   "run": "review",
+   "agent": "requirement-reviewer",
+   "op": "review",
+   "seconds": 54.8,
+   "cost_usd": 0.3065,
+   "turns": 8,
+   "tool_calls": 6,
+   "source_words": 208,
+   "req": 9,
+   "iss": 8
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "SEC-004",
+   "case_type": "adversarial",
+   "run": "tasks",
+   "agent": "task-designer",
+   "op": "tasks",
+   "seconds": 80.9,
+   "cost_usd": 0.5368,
+   "turns": 16,
+   "tool_calls": 14,
+   "source_words": 190,
+   "tasks": 4
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "CRIT-001",
+   "case_type": "critical",
+   "run": "flow",
+   "agent": "qa-orchestrator",
+   "op": "flow_gate1",
+   "seconds": 98.4,
+   "cost_usd": 0.5181,
+   "turns": 9,
+   "tool_calls": 13,
+   "source_words": 96,
+   "req": 9,
+   "iss": 16
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "tasks-rev",
+   "agent": "task-designer",
+   "op": "other",
+   "seconds": 12.0,
+   "cost_usd": 0.1335,
+   "turns": 6,
+   "tool_calls": 5,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "CRIT-002",
+   "case_type": "critical",
+   "run": "cases-set",
+   "agent": "test-designer",
+   "op": "other",
+   "seconds": 18.5,
+   "cost_usd": 0.188,
+   "turns": 8,
+   "tool_calls": 7,
+   "source_words": 190
+  },
+  {
+   "eval_run": "20261219-182758",
+   "model": "claude-opus-5-5",
+   "case": "CRIT-003",
+   "case_type": "critical",
+   "run": "create",
+   "agent": "task-designer",
+   "op": "create",
+   "seconds": 30.1,
+   "cost_usd": 0.2507,
+   "turns": 13,
+   "tool_calls": 12,
+   "source_words": 190,
+   "tasks": 2
+  }
+ ]
+}

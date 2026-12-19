@@ -13,3 +13,6 @@ __pycache__/
 .codex/
 AGENTS.md
 .eval-sandbox/
+
+# Пилот на страницах команды: артефакты и заполненные формы — не в git (docs/pilot/README.md)
+artifacts/pilot/

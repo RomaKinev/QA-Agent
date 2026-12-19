@@ -1,0 +1,3 @@
+page,reviewer,role,manual_review_minutes,manual_test_design_minutes,manual_test_design_estimated,agent_output_minutes,ready_to_use,comment
+# P1 (пример),R1,analyst,45,,,20,rather_yes,"полезно как второй взгляд перед грумингом"
+# P1,R2,tester,,120,no,25,yes,"кейсы на границы взял бы как есть"

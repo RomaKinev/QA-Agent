@@ -1,0 +1,62 @@
+# Профиль ПИЛОТА (docs/pilot/protocol.md): только чтение Confluence, задачи и кейсы — только в файлах.
+# Запуск: /qa-flow <page-id | url> profile=docs/pilot/qa-profile.pilot.yaml
+# Отличия от qa-profile.yaml: tracker/tms = markdown (во внешние системы ничего не пишется — инструментов записи нет),
+# gates.on_blocker = continue-ready (чтобы оценить задачи и кейсы по Ready-требованиям даже при Blocker),
+# artifacts_dir = artifacts/pilot (каталог в .gitignore: артефакты по страницам команды не попадают в git).
+
+team: "QAI-07"            # для заголовков отчётов
+language: auto             # auto = язык источника требований | ru | en | de | …
+                           # ID (REQ-n, ISS-n, T-n, TC-n), HANDOFF и ключи JSON — всегда латиницей
+
+# ── Источник требований ──────────────────────────────────────────────────────
+source:
+  adapter: confluence      # confluence | file   (adapters/source/*.md)
+  site: romakinev1.atlassian.net   # ← заменить на сайт Confluence команды, если страницы пилота лежат на другом
+  # Путь к файлу в /qa-flow всегда обрабатывается адаптером file, независимо от этого поля.
+  include_children: false  # читать дочерние страницы, на которые явно ссылается страница
+  tools:                   # имена MCP-инструментов (Atlassian Rovo MCP v2)
+    read: mcp__atlassian__getConfluenceContent
+    search: mcp__atlassian__searchConfluence
+    children: mcp__atlassian__executeRead
+    discover: mcp__atlassian__discover
+    site: mcp__atlassian__getAccessibleAtlassianResources
+
+# ── Трекер задач ─────────────────────────────────────────────────────────────
+tracker:
+  adapter: markdown        # пилот: задачи только в 02_tasks.md и payloads/tasks.json, в Jira ничего не создаётся
+  project: null            # по умолчанию <source-id>
+  issue_type: Story
+  epic: null
+  labels: [qa-agent, pilot]
+  components: []
+  summary_format: "[{component}] {verb} {object}"
+  split_by_layer: auto
+  max_ac_per_task: 5
+  custom_fields: {}
+  template: default        # если у команды свой шаблон задачи — укажите путь, чтобы оценивали «как у нас»
+  tools: {}
+
+# ── Тест-менеджмент ──────────────────────────────────────────────────────────
+tms:
+  adapter: markdown        # пилот: кейсы только в 03_test_model.md и payloads/cases.json, в Qase ничего не создаётся
+  project: null
+  suite: auto
+  section: null
+  priority_map: { high: high, medium: medium, low: low }
+  custom_fields: {}
+  template: default        # свой шаблон кейса команды — путь сюда
+  tools: {}
+
+# ── Тест-дизайн и гейты ──────────────────────────────────────────────────────
+coverage: normal           # low | normal | high
+link_policy: hold          # hold | create-without-link — кейсы, чья задача не создана
+review:
+  extra_checklist: null    # путь к доменному чек-листу команды (дополняет базовый)
+  ready_threshold: 0.5     # Gate 1: PASS WITH NOTES, если доля Ready ≥ порога
+gates:
+  on_blocker: continue-ready  # пилот: Blocked-требования не берутся, Ready идут в дизайн; stop = любая открытая Blocker-проблема в требованиях → Gate 1 FAIL, ничего не проектируется и не создаётся
+                           # continue-ready = дальше идут только Ready-требования (Blocked не берутся)
+  max_fix_iterations: 2    # повторов агента с FIX_NOTES до эскалации
+retries: [2, 5, 10]        # паузы (сек) между повторами внешних вызовов
+
+artifacts_dir: artifacts/pilot   # в .gitignore; хук qa-flow-guard разрешает запись внутри artifacts/; куда писать результаты: <artifacts_dir>/<source-id>/<run_id>/
