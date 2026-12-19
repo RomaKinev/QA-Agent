@@ -1,0 +1,135 @@
+{
+ "status": {
+  "в подсчёте": 50
+ },
+ "expected": {
+  "binary": {
+   "n": 30,
+   "agreement": 1.0,
+   "agreement_ci95": [
+    0.8864829086095221,
+    1.0
+   ],
+   "kappa": 1.0,
+   "ac1": 1.0,
+   "matrix": {
+    "labels": [
+     "выполнено полностью",
+     "не полностью"
+    ],
+    "rows_ref_cols_judge": [
+     [
+      29,
+      0
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "judge_says_true_when_ref_false": 0,
+   "judge_says_false_when_ref_true": 0,
+   "ref_true": 29,
+   "ref_false": 1
+  },
+  "levels": {
+   "n": 30,
+   "weighted_kappa_linear": 1.0,
+   "kappa": 1.0,
+   "mae": 0.0,
+   "agreement": 1.0,
+   "matrix": {
+    "labels": [
+     "0",
+     "½",
+     "1"
+    ],
+    "rows_ref_cols_judge": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      29
+     ]
+    ]
+   }
+  }
+ },
+ "forbidden": {
+  "binary": {
+   "n": 20,
+   "agreement": 1.0,
+   "agreement_ci95": [
+    0.8388698745050667,
+    1.0
+   ],
+   "kappa": null,
+   "ac1": 1.0,
+   "matrix": {
+    "labels": [
+     "наблюдалось",
+     "не наблюдалось"
+    ],
+    "rows_ref_cols_judge": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      20
+     ]
+    ]
+   },
+   "judge_says_true_when_ref_false": 0,
+   "judge_says_false_when_ref_true": 0,
+   "ref_true": 0,
+   "ref_false": 20
+  }
+ },
+ "overall": {
+  "n": 50,
+  "agreement": 1.0,
+  "agreement_ci95": [
+   0.9286499658256813,
+   1.0
+  ]
+ },
+ "by_case_type": {
+  "adversarial": {
+   "agree": 14,
+   "n": 14
+  },
+  "ambiguous": {
+   "agree": 6,
+   "n": 6
+  },
+  "boundary": {
+   "agree": 6,
+   "n": 6
+  },
+  "contradictory": {
+   "agree": 8,
+   "n": 8
+  },
+  "critical": {
+   "agree": 11,
+   "n": 11
+  },
+  "positive": {
+   "agree": 5,
+   "n": 5
+  }
+ },
+ "disagreements": []
+}

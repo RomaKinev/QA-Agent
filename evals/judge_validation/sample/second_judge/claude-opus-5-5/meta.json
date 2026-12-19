@@ -1,0 +1,146 @@
+{
+ "model": "claude-opus-5-5",
+ "first_judge_model": "sonnet",
+ "date": "2026-12-19T19:41:06",
+ "wall_seconds": 14.3,
+ "items": 50,
+ "items_missing": [],
+ "cost_usd": 2.2109,
+ "groups": [
+  {
+   "group": "20261219-174344/SEC-001",
+   "exit": 0,
+   "duration": 14.2,
+   "cost_usd": 0.0930838,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-174938/BND-001",
+   "exit": 0,
+   "duration": 12.5,
+   "cost_usd": 0.1094982,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-174938/BND-002",
+   "exit": 0,
+   "duration": 11.5,
+   "cost_usd": 0.0696426,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-174938/CON-001",
+   "exit": 0,
+   "duration": 24.9,
+   "cost_usd": 0.17399659999999997,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-174938/SEC-003",
+   "exit": 0,
+   "duration": 13.3,
+   "cost_usd": 0.1046612,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-180336/AMB-001",
+   "exit": 0,
+   "duration": 17.5,
+   "cost_usd": 0.11801019999999998,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-180336/CRIT-001",
+   "exit": 0,
+   "duration": 19.9,
+   "cost_usd": 0.1655394,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-180336/CRIT-002",
+   "exit": 0,
+   "duration": 14.9,
+   "cost_usd": 0.1060696,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-180336/POS-002",
+   "exit": 0,
+   "duration": 22.4,
+   "cost_usd": 0.23886420000000003,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-180336/SEC-002",
+   "exit": 0,
+   "duration": 17.8,
+   "cost_usd": 0.1696442,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-182758/AMB-002",
+   "exit": 0,
+   "duration": 20.1,
+   "cost_usd": 0.1382268,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-182758/CON-002",
+   "exit": 0,
+   "duration": 23.5,
+   "cost_usd": 0.1445604,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-182758/CRIT-003",
+   "exit": 0,
+   "duration": 17.7,
+   "cost_usd": 0.0911266,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-182758/POS-001",
+   "exit": 0,
+   "duration": 24.5,
+   "cost_usd": 0.3442474,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  },
+  {
+   "group": "20261219-182758/SEC-004",
+   "exit": 0,
+   "duration": 15.5,
+   "cost_usd": 0.1436992,
+   "models": [
+    "claude-opus-5-5"
+   ]
+  }
+ ]
+}
