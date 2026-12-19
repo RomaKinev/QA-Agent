@@ -7,3 +7,8 @@
 .mcp.json
 .claude/settings.local.json
 __pycache__/
+
+# Codex port (local only)
+.agents/
+.codex/
+AGENTS.md
