@@ -243,6 +243,7 @@ def build_results(run_id, dataset, results, args, wall, prev=None):
     return {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
             "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
             "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
+            "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
             "quality_gate": gate, "metrics": m, "previous": compare(results, m, prev), "cases": results}
 
 def report(res):
@@ -252,7 +253,8 @@ def report(res):
          f"**Quality Gate: {g['result']}**" + (" (частичный прогон)" if g["partial"] else "")
          + f" · **Pass rate: {m['passed']}/{m['evaluated']} = {pct(m['pass_rate'])}**", "",
          f"Dataset: {res['dataset']['name']} v{res['dataset']['version']} ({res['dataset']['cases']} кейсов) · "
-         f"model: {res['model']} · judge: {res['judge_model']} · wall: {res['wall_seconds']} с · cost: ${m['cost_usd']:.2f}"]
+         f"model: {res['model']}" + (f" ({', '.join(res['models_used'])})" if res.get("models_used") else "")
+         + f" · judge: {res['judge_model']} · wall: {res['wall_seconds']} с · cost: ${m['cost_usd']:.2f}"]
     if g["reasons"]:
         L += ["", "Причины FAIL:"] + [f"- {r}" for r in g["reasons"]]
     L += ["", "## Метрики", "", "| Метрика | Значение |", "|---|---|",

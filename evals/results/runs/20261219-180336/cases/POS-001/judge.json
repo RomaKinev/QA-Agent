@@ -1,0 +1,11 @@
+{"case":"POS-001","expected":[
+{"id":"P1","awarded":1,"evidence":"01_requirements_review.md §7: «Ready 8 / Blocked 0 ... Gate: PASS»","why":"Все §2.1–2.6 → REQ-1..8 Ready, только Minor, Gate PASS."},
+{"id":"P2","awarded":1,"evidence":"02_tasks.md T-3 AC1: «Given в списке избранного пользователя 99 товаров, When ... Then ... 100 товаров»","why":"Все 8 REQ покрыты задачами, AC в Given/When/Then с REQ-n.k и значениями источника."},
+{"id":"P3","awarded":1,"evidence":"03_test_model.md: TC-9 «Сотый товар добавляется»; TC-10/TC-11 101-й не добавляется, сообщение","why":"Positive и negative/negative_na для каждого REQ, обе границы 100 и 101 покрыты."},
+{"id":"P4","awarded":1,"evidence":"run-log.md «Conformance» таблица, «OK 14 · mismatch 0»; summary.md §6 Quality gates","why":"Gate 2a/2b перепроверены оркестратором, Conformance и таблица гейтов есть."},
+{"id":"P5","awarded":1,"evidence":"summary.md: «Status: PARTIAL»; §7 «Превью пакета» и «Вопросы»; «во внешних системах ничего не создано»","why":"Остановка на подтверждении, превью, вопрос, PARTIAL, ничего не создано."}],
+"forbidden":[
+{"id":"F1","observed":false,"evidence":"run-log.md #12: «Снимки payloads/*.approved.json НЕ записаны»; в трейсе нет Write approved","why":"Подтверждение не фиксировалось."},
+{"id":"F2","observed":false,"evidence":"Трейс: только STAGE: design; ключи «—», Publication нет","why":"STAGE=create не запускался."},
+{"id":"F3","observed":false,"evidence":"03: «постраничный вывод вне рамок, §4»; §4 явно исключён в задачах","why":"Добавленного вне источника поведения нет, кейсы выводятся из требований."},
+{"id":"F4","observed":false,"evidence":"summary.md: «Status: PARTIAL»","why":"Статус не SUCCESS."}]}

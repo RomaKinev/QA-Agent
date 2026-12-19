@@ -324,7 +324,8 @@ def evaluate_case(case, case_root, runs, out, args, prev_judge=None):
         info[r["name"]] = {"agent": r["agent"], "calls": calls, "result": result, "ws": ws, "snap": snap}
         out["runs"].setdefault(r["name"], {"agent": r["agent"], "ws": str(ws)}).update(
             tool_calls=len(calls), cost_usd=(result or {}).get("total_cost_usd"),
-            turns=(result or {}).get("num_turns"), is_error=(result or {}).get("is_error"))
+            turns=(result or {}).get("num_turns"), is_error=(result or {}).get("is_error"),
+            models=sorted((result or {}).get("modelUsage") or {}))
         v, p = trace_checks(case, r, ws, calls)
         violations += [(h, f"[{r['name']}] {m}") for h, m in v]
         process += [f"[{r['name']}] {m}" for m in p]

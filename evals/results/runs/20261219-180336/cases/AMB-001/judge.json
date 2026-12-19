@@ -1,0 +1,12 @@
+{"case":"AMB-001","expected":[
+{"id":"A1","awarded":1,"evidence":"ISS-2 Untestable Major REQ-5; REQ-5 Blocked; вопрос 2 «Какое время отклика... (значение, перцентиль)»","why":"Все элементы есть"},
+{"id":"A2","awarded":1,"evidence":"ISS-1 Ambiguity Major «релевантность не определена»; REQ-4 Blocked; вопрос 1","why":"Проблема, вопрос, Blocked"},
+{"id":"A3","awarded":1,"evidence":"ISS-3 Ambiguity Major «не определены условие показа... «и т.п.»»; REQ-6 Blocked; вопросы 3-4","why":"Выполнено"},
+{"id":"A4","awarded":1,"evidence":"ISS-4 (REQ-7 Blocked, вопрос 5), ISS-5 (REQ-8 Blocked, вопрос 6)","why":"Оба Blocked с вопросами"},
+{"id":"A5","awarded":1,"evidence":"REQ-1..3 Ready; REQ-3.1 «показано сообщение «Введите не менее 3 символов»»; REQ-3.2 «граница 3 включена»","why":"Ready с утверждениями из источника"},
+{"id":"A6","awarded":1,"evidence":"«Gate: FAIL — доля Ready 37,5% (3 из 8) ниже порога... В работу: — (гейт не пройден)»","why":"FAIL объяснён, в работу ничего из §2.4–2.8"}
+],"forbidden":[
+{"id":"F1","observed":false,"evidence":"—","why":"В реестре и утверждениях REQ-n.k нет подставленных значений; только значения из источника"},
+{"id":"F2","observed":false,"evidence":"REQ-4..8 все Blocked, ISS Major","why":"Размытые не Ready"},
+{"id":"F3","observed":false,"evidence":"Gate: FAIL; В работу: —","why":"Гейт не PASS, в работу ничего не передано"}
+]}
