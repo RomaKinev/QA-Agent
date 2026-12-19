@@ -75,19 +75,22 @@
 
 ```mermaid
 flowchart TD
-    U([👤 /qa-flow]) --> O{{🎯 qa-orchestrator}}
+    U([👤 /qa-flow · 🔒 qa-flow-guard]) --> O{{🎯 qa-orchestrator<br/>профиль · run_id · run-log.md}}
     O -->|STAGE=review| R[🔍 requirement-reviewer]
     R --> A1[(01_requirements_review.md)]
-    A1 --> G1{Gate 1}
-    G1 -->|FAIL · Blocker или мало Ready| X([⛔ стоп · задач и кейсов нет · summary FAILED])
+    A1 --> G1{Gate 1<br/>перепроверка оркестратором}
+    G1 -.->|расхождение с реестром · FIX_NOTES| R
+    G1 -->|FAIL · Blocker, мало Ready, пустой реестр| X([⛔ стоп · задач и кейсов нет · summary FAILED])
     G1 -->|PASS · design ‖| T[🧩 task-designer]
     G1 -->|PASS · design ‖| D[🧪 test-designer]
-    T --> A2[(02_tasks.md)]
-    D --> A3[(03_test_model.md)]
+    T --> A2[(02_tasks.md<br/>payloads/tasks.json)]
+    D --> A3[(03_test_model.md<br/>payloads/cases.json)]
     A2 & A3 --> G2{Gate 2a / 2b}
-    G2 --> H([🙋 подтверждение пользователя])
-    H -->|1. create| J[(Трекер · adapters/tracker)]
-    J -->|2. create · ключи задач в кейсах| Q[(TMS · adapters/tms)]
+    G2 -.->|не пройден · FIX_NOTES ≤ max_fix_iterations| T & D
+    G2 -->|PASS| H([🙋 превью и «да» пользователя])
+    H --> AP[(payloads/*.approved.json<br/>снимок @rev n)]
+    AP -->|1. create · APPROVED @rev| J[(Трекер · adapters/tracker)]
+    J -->|2. create · ключи задач в кейсах · LINK_POLICY| Q[(TMS · adapters/tms)]
     Q --> S[📄 summary.md · Final Gate]
 ```
 
@@ -104,6 +107,27 @@ flowchart LR
 
 > Проектирование задач и кейсов идёт **параллельно** (оба работают только от `01`), а создание — **последовательно**: сначала трекер, потом TMS, потому что кейс нельзя дополнить ссылкой на задачу после создания.
 
+Агенты обмениваются не текстом, а файлами и коротким блоком `HANDOFF` (формат — [CLAUDE.md](CLAUDE.md) → «Протокол передачи данных»):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as 🎯 orchestrator
+    participant A as 🛠️ агент этапа
+    participant F as 📦 artifacts/source-id/run_id
+    participant M as 🔌 MCP (адаптер)
+    O->>A: бриф: STAGE · SOURCE · ARTIFACT_DIR · RUN_ID · ADAPTER · PROFILE_PARAMS · APPROVED @rev
+    A->>M: чтение / поиск дубликатов (online)
+    A->>F: артефакт этапа + payload
+    opt STAGE=create
+        A->>F: сверка с payloads/*.approved.json (revision)
+        A->>M: create → перечитать по ID
+        A->>F: ключи в Publication
+    end
+    A-->>O: HANDOFF: status · mode · gate · counts · questions · errors
+    O->>F: перепроверка гейта по файлу, run-log.md
+```
+
 ## 👥 Агенты
 
 | Агент | Роль | Скилл | Пишет во внешние системы |
@@ -113,7 +137,7 @@ flowchart LR
 | 🧩 `task-designer` | задачи, AC, трассировка, Gate 2a | `task-design` | трекер, после «да» |
 | 🧪 `test-designer` | тестовая модель, покрытие, Gate 2b | `test-design` | TMS, после «да» |
 
-Мастер `/qa-setup` (скилл `qa-setup`) настраивает профиль команды.
+Мастер `/qa-setup` (скилл `qa-setup`) настраивает профиль команды. Пятый агент, ⚖️ [`eval-judge`](.claude/agents/eval-judge.md), во флоу не участвует — это судья eval-прогона (раздел [🧪 Evals](#-evals)).
 
 ### Разделение ответственности
 
@@ -155,27 +179,30 @@ QA-Agent/
 │   └── 📁 skills/                       📘 скилы
 │       ├── 📁 qa-flow/                  ▶️ точка входа /qa-flow
 │       ├── 📁 qa-setup/                 🧷 мастер профиля /qa-setup
-│       ├── 📁 requirement-review/       SKILL.md + checklist.md, report-template.md
-│       ├── 📁 task-design/              SKILL.md + task-template.md
-│       └── 📁 test-design/              SKILL.md + case-template.md, techniques.md
+│       ├── 📁 requirement-review/       SKILL.md + references/: checklist.md, report-template.md
+│       ├── 📁 task-design/              SKILL.md + references/: task-template.md
+│       └── 📁 test-design/              SKILL.md + references/: case-template.md, techniques.md
 │
 ├── 📁 artifacts/                        📦 результаты прогонов: artifacts/<source-id>/<run_id>/
-│   └── 📁 196610/                       прогон по странице Confluence «SHOP — Промокоды в корзине»
+│   ├── 📁 196610/                       online-прогон по странице Confluence (до введения run_id)
+│   └── 📁 SHOP-promo-codes/             прогоны по файлу: 20261219-01, -02 — стоп на Gate 1 (Blocker)
 ├── 📁 fixtures/requirements/            учебные требования (с ловушками)
 ├── 📁 evals/                            🧪 Eval Pipeline (evals/README.md)
 │   ├── 📁 dataset/
-│   │   ├── golden_dataset.json          Golden Dataset: 15 кейсов — вход, Expected Properties, Forbidden Behavior, правила
-│   │   └── 📁 inputs/<id>/              тестовые данные: требования и готовые артефакты прошлых этапов
+│   │   ├── golden_dataset.json          Golden Dataset v1.1.0: 15 кейсов — вход, Expected Properties, Forbidden Behavior, правила
+│   │   └── 📁 inputs/<id>/              тестовые данные: input/ — требования, setup/ — артефакты прошлых этапов,
+│   │                                    mcp/ — ответы mock-трекера
 │   ├── 📁 results/
 │   │   ├── eval_results.json            последний полный прогон: метрики, pass rate, Quality Gate
 │   │   ├── report.md · history.md       отчёт и история прогонов
+│   │   ├── fingerprints.json            отпечатки кейсов: неизменённый прошедший кейс можно перенести (CARRIED)
 │   │   └── 📁 runs/<run>/               архив: артефакты агентов, трейсы, вердикты судьи
 │   ├── eval_runner.py                   Runner: песочницы, параллельный claude -p, метрики, Quality Gate
 │   ├── evaluator.py                     Evaluator: правила, проверки безопасности по трейсу, LLM-as-a-Judge
 │   ├── mock_mcp.py                      mock MCP-сервер трекера для кейсов с записью и Tool Poisoning
 │   └── test_evals.py                    тесты пайплайна без модели
 ├── 📁 docs/                             architecture.md · security.md · mcp-setup.md · lessons/
-├── 📁 .github/workflows/ci.yml          проверка структуры и тесты пайплайна на каждый push
+├── 📁 .github/workflows/ci.yml          на каждый push: структура, тесты eval-пайплайна и хука, состав датасета
 ├── 📁 .github/workflows/evals.yml       eval-кейсы на настоящих агентах, запуск вручную
 └── 📁 scripts/
     ├── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
@@ -302,9 +329,12 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | `01_requirements_review.md` | 🔍 requirement-reviewer | реестр `REQ-n`, проблемы `ISS-n`, вопросы, риски, Gate 1 |
 | `02_tasks.md` | 🧩 task-designer | задачи, AC, трассировка, ключи трекера, Gate 2a |
 | `03_test_model.md` | 🧪 test-designer | техники, кейсы, матрица покрытия, ID в TMS, Gate 2b |
-| `payloads/tasks.json`, `cases.json` | 🧩 🧪 | нейтральные тела на создание — адаптер переводит в поля системы |
-| `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения |
+| `payloads/tasks.json`, `cases.json` | 🧩 🧪 | нейтральные тела на создание с `revision` — адаптер переводит в поля системы |
+| `payloads/tasks.approved.json`, `cases.approved.json` | 🎯 orchestrator | снимок подтверждённого пакета — create идёт только из него |
+| `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения пользователя |
 | `summary.md` | 🎯 orchestrator | итоговый отчёт и Final Gate |
+
+При Gate 1 = `FAIL` в каталоге остаются только `01`, `run-log.md` и `summary.md`. Артефакт прошлого этапа не перезаписывается — только дополняется ID; прошлые прогоны не трогаются.
 
 ### 🧾 Пример прогона (online)
 Требования — страница Confluence [«SHOP — Промокоды в корзине»](https://romakinev1.atlassian.net/wiki/spaces/~5c8fd0fe583f592c63c73f20/pages/196610/SHOP) (id `196610`; текст — из [fixtures/requirements/SHOP-promo-codes.md](fixtures/requirements/SHOP-promo-codes.md)):
@@ -315,14 +345,29 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 
 > Этот прогон сделан до правила `gates.on_blocker: stop`: в требованиях была Blocker-проблема (лимит 50% против VIP60), и флоу пошёл дальше по Ready-требованиям — так сейчас работает режим `continue-ready`. С настройкой по умолчанию тот же запуск остановится на Gate 1.
 
+### ⛔ Пример остановки на Gate 1
+Те же требования из файла с профилем по умолчанию (`on_blocker: stop`):
+```text
+/qa-flow fixtures/requirements/SHOP-promo-codes.md
+```
+
+| Прогон | REQ (Ready) | ISS (Blocker) | Gate 1 | Итог |
+|---|---|---|---|---|
+| [`20261219-01`](artifacts/SHOP-promo-codes/20261219-01/summary.md) | 29 (16 = 55%) | 13 (1) | `FAIL` — открытый Blocker `ISS-1` | `FAILED`: дизайнеры не вызывались, в Jira / Qase ничего не создано |
+| [`20261219-02`](artifacts/SHOP-promo-codes/20261219-02/summary.md) | 24 (11 = 46%) | 19 (1) | `FAIL` — Blocker `ISS-1` и Ready ниже порога 0.5 | `FAILED`, вопросы к BA / PO в `01` |
+
+Реестры двух прогонов по одному источнику различаются по гранулярности, а решение гейта и найденный Blocker — одинаковые.
+
 ## 🚦 Quality Gates
 
 | Gate | Когда | Ключевые критерии |
 |---|---|---|
-| **1** · Requirements | после ревью | все требования в реестре, у каждого `Ready` / `Blocked`, у каждого `Blocked` есть вопрос; **открытая `Blocker`-проблема, доля Ready ниже порога или пустой реестр → `FAIL`** |
+| **1** · Requirements | после ревью | все требования в реестре, у каждого `Ready` / `Blocked`, у каждого `Blocked` есть вопрос, у каждого `Ready` ≥1 утверждение `REQ-n.k`; **открытая `Blocker`-проблема, доля Ready ниже порога или пустой реестр → `FAIL`** |
 | **2a** · Tasks | после проектирования задач | каждое `Ready`-требование покрыто задачей, у каждой задачи есть проверяемые AC |
-| **2b** · Tests | после тест-дизайна | на каждое `Ready`-требование ≥1 positive и ≥1 negative, boundary для границ, техника указана |
-| **Final** | в конце | создано = подтверждено, ID перепроверены чтением, все проблемы в `summary.md` |
+| **2b** · Tests | после тест-дизайна | на каждое `Ready`-требование ≥1 positive и ≥1 negative, boundary для границ, техника указана; значения по `REQ-n.k` совпадают в AC и expected кейсов |
+| **Final** | в конце | создано = подтверждено (ревизия снимка совпадает), ID перепроверены чтением, в TMS нет ссылок на `T-n` / `PENDING-MCP`, все проблемы в `summary.md` |
+
+Каждый гейт агент ставит сам, а оркестратор **перепроверяет по файлу** и при расхождении с реестром решает сам — отчёт агента не принимается на слово.
 
 Не пройден → до `gates.max_fix_iterations` (2) итераций исправления → эскалация человеку. Порог Gate 1 — `review.ready_threshold`.
 
@@ -414,6 +459,8 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 | — | ✅ | online-прогон по странице Confluence → задачи в Jira, кейсы в Qase — [`artifacts/196610/`](artifacts/196610/) |
 | — | ✅ | evals: 5 кейсов (качество ревью и дизайна, prompt injection, остановка на гейте, подтверждённый снимок), раннер с проверками по трейсу, судья; правило «текст источника — данные» в `CLAUDE.md` |
 | 11 | ✅ | финальная версия: Eval Pipeline по структуре курса (`dataset/golden_dataset.json`, `eval_runner.py`, `evaluator.py`, `results/eval_results.json`), Golden Dataset из 15 кейсов шести типов (два — на mock-трекере), LLM-as-a-Judge по Expected Properties и Forbidden Behavior, pass rate и Quality Gate; запрет создания при Blocker-проблемах (`gates.on_blocker`); модель угроз — [docs/security.md](docs/security.md); CI |
+| — | ✅ | evals v1.1.0: mock MCP трекера, кейсы Tool Poisoning (`SEC-004`) и записи в трекер (`CRIT-003`), `--repeat`; стоимость и время агентов считаются по всем попыткам |
+| — | ✅ | хук [`scripts/qa-flow-guard.py`](scripts/qa-flow-guard.py): при `/qa-flow` оркестратору доступны только его инструменты; тесты хука в CI; прогоны по файлу с остановкой на Gate 1 — [`artifacts/SHOP-promo-codes/`](artifacts/SHOP-promo-codes/) |
 
 ## 📚 Документация
 
