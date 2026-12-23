@@ -1,6 +1,6 @@
 {
   "project": "KAN",
-  "source": {"id": "196610", "ref": "https://romakinev1.atlassian.net (Confluence page 196610)", "version": "1"},
+  "source": {"id": "196610", "ref": "https://example.atlassian.net (Confluence page 196610)", "version": "1"},
   "tasks": [
     {
       "ref": "T-1",

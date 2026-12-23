@@ -346,13 +346,13 @@ Ready REQ covered: 16/16. Кейсов без REQ нет.
 Дубликатов не найдено (0), из модели ничего не исключено.
 
 ## Publication
-Qase (mode: online), проект QAI, 2026-12-10. Подтверждено пользователем: TC-1 … TC-32. `LINK_POLICY: hold`. Создание шло после create задач (`02_tasks.md` → `Publication`: T-1…T-7 = KAN-1…KAN-7, romakinev1.atlassian.net).
+Qase (mode: online), проект QAI, 2026-12-10. Подтверждено пользователем: TC-1 … TC-32. `LINK_POLICY: hold`. Создание шло после create задач (`02_tasks.md` → `Publication`: T-1…T-7 = KAN-1…KAN-7, example.atlassian.net).
 
 Повторная проверка дубликатов перед созданием: `qase_project_context` (QAI) — 0 сьютов, 0 кейсов, custom fields 0; `qase_list` case (limit 100) — 0; `qase_list` suite (search «Промокоды») — 0. Дубликатов нет.
 
 Сьют: создан `Промокоды в корзине — 196610`, suite_id = 1 (корневой).
 
-Связь кейс → задача: `REQ` кейса → `T-n` по `Traceability` в `02` → ключ по `Publication` в `02`. Если кейс трассируется к нескольким REQ / задачам, в него записаны все ключи. В проекте QAI нет custom fields, поэтому ссылки записаны (по `Mapping` адаптера) в `description` кейса, в раздел `Links:` (ключ и URL `https://romakinev1.atlassian.net/browse/KAN-n`), сразу при создании. Внешние ссылки Qase (external issues) не ставились: это отдельный вызов после создания, а он вне ролей адаптера и правила «кейс не редактируется». Поле `type` = functional; тип кейса — тег `positive` / `negative` / `boundary`; теги `REQ-n` и `196610`.
+Связь кейс → задача: `REQ` кейса → `T-n` по `Traceability` в `02` → ключ по `Publication` в `02`. Если кейс трассируется к нескольким REQ / задачам, в него записаны все ключи. В проекте QAI нет custom fields, поэтому ссылки записаны (по `Mapping` адаптера) в `description` кейса, в раздел `Links:` (ключ и URL `https://example.atlassian.net/browse/KAN-n`), сразу при создании. Внешние ссылки Qase (external issues) не ставились: это отдельный вызов после создания, а он вне ролей адаптера и правила «кейс не редактируется». Поле `type` = functional; тип кейса — тег `positive` / `negative` / `boundary`; теги `REQ-n` и `196610`.
 
 | TC | ID | Task | Created | Verified | Error |
 |---|---|---|---|---|---|

@@ -36,6 +36,7 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
+      "Read(./.mcp.json)",
       "mcp__jira-mcp",
       "mcp__confluence-mcp",
       "mcp__testrail-mcp",
@@ -101,6 +102,19 @@
       "mcp__qase__qase_review_update",
       "mcp__qase__qase_review_delete",
       "mcp__qase__qase_external_issue_link"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|mcp__(atlassian|qase|testrail.*)__.*(create|add_).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/privacy-guard.py\""
+          }
+        ]
+      }
     ]
   }
 }

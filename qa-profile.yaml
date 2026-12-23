@@ -1,4 +1,4 @@
-# Профиль команды QAI-07: Confluence + Jira (romakinev1, проект KAN) + Qase через MCP проекта (.mcp.json).
+# Профиль команды QAI-07: Confluence + Jira (проект KAN) + Qase через MCP проекта (.mcp.json).
 # Секретов здесь нет: Atlassian — OAuth, токен Qase — в .env.
 # Аргументы /qa-flow перекрывают значения профиля: /qa-flow <source> epic=KAN-1 coverage=high
 
@@ -9,7 +9,7 @@ language: auto             # auto = язык источника требован
 # ── Источник требований ──────────────────────────────────────────────────────
 source:
   adapter: confluence      # confluence | file   (adapters/source/*.md)
-  site: romakinev1.atlassian.net   # Atlassian Cloud: адрес сайта (cloudId)
+  site: null               # адрес не хранится в репозитории: его вернёт MCP (роль site)
   # Путь к файлу в /qa-flow всегда обрабатывается адаптером file, независимо от этого поля.
   include_children: false  # читать дочерние страницы, на которые явно ссылается страница
   tools:                   # имена MCP-инструментов (Atlassian Rovo MCP v2)
@@ -22,7 +22,7 @@ source:
 # ── Трекер задач ─────────────────────────────────────────────────────────────
 tracker:
   adapter: jira            # jira | markdown   (markdown = задачи только в файлах, без трекера)
-  site: romakinev1.atlassian.net   # Atlassian Cloud: адрес сайта (cloudId)
+  site: null               # адрес не хранится в репозитории: его вернёт MCP (роль site)
   project: KAN             # ключ проекта (название проекта в Jira — QAI-07)
   issue_type: История      # тип задачи по умолчанию (Story | Task | …)
   epic: null               # ключ эпика по умолчанию, null = без эпика

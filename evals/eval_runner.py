@@ -28,11 +28,12 @@ RESULTS = EVALS / "results"
 FP_FILE = RESULTS / "fingerprints.json"
 
 # Что агент видит в песочнице: только сама система — без evals, артефактов, секретов и MCP-конфигов.
-BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md"]
+BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md",
+              "scripts/privacy-guard.py"]     # хук из settings.json: без файла любая запись в песочнице была бы отклонена
 BASE_DIRS = [".claude/skills", "adapters"]
 # От этих файлов зависит каждый кейс (что копируется в песочницу и как оценивается) — входят в отпечаток.
 COMMON_DEPS = ["CLAUDE.md", ".claude/settings.json", "qa-profile.example.yaml", "docs/architecture.md",
-               "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
+               "scripts/privacy-guard.py", "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
 OFFLINE_PROFILE = """# все системы offline (markdown), MCP не подключены
 team: "QA"
 language: auto

@@ -2,7 +2,7 @@
 
 | Time | Agent | Stage | Status | Mode | Gate | Note |
 |---|---|---|---|---|---|---|
-| 2026-12-10 15:46 | qa-orchestrator | config | START | - | - | source=confluence (196610, romakinev1.atlassian.net) · tracker=jira KAN (История, epic -) · tms=qase QAI (suite auto) · coverage=normal · lang=auto · link_policy=hold · profile=qa-profile.yaml |
+| 2026-12-10 15:46 | qa-orchestrator | config | START | - | - | source=confluence (196610, example.atlassian.net) · tracker=jira KAN (История, epic -) · tms=qase QAI (suite auto) · coverage=normal · lang=auto · link_policy=hold · profile=qa-profile.yaml |
 | 2026-12-10 15:48 | requirement-reviewer | review | DONE | online | PASS WITH NOTES | lang=ru · REQ 26 (Ready 16 / Blocked 10) · ISS 17 (B1/M8/m8) · 12 questions |
 | 2026-12-10 15:48 | qa-orchestrator | gate1-check | DONE | - | PASS WITH NOTES | verified: statuses complete, each Blocked has question, Ready 61.5% ≥ 0.5 |
 | 2026-12-10 15:48 | qa-orchestrator | design | START | - | - | task-designer ‖ test-designer, Ready REQ only |

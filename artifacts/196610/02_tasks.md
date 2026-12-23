@@ -1,7 +1,7 @@
 # Tasks — SHOP — Промокоды в корзине
 
 ## Source
-- Source: Confluence page 196610, https://romakinev1.atlassian.net · version 1
+- Source: Confluence page 196610, https://example.atlassian.net · version 1
 - Review: 01_requirements_review.md (Gate: PASS WITH NOTES)
 - Tracker: jira (adapter `adapters/tracker/jira.md`) / KAN · mode: online
 - Language: ru · Тип задачи: История · Метки: qa-agent, 196610 · Epic: —
@@ -279,7 +279,7 @@
 | REQ-23 | ISS-9 — не заданы параметры лимита попыток |
 
 ## Duplicates
-Проверено в Jira (online), проект KAN, сайт romakinev1.atlassian.net, 2026-12-10:
+Проверено в Jira (online), проект KAN, сайт example.atlassian.net, 2026-12-10:
 | JQL | Найдено |
 |---|---|
 | `project = KAN AND labels = "196610"` | 0 |
@@ -292,7 +292,7 @@
 | T-1 … T-7 | дубликатов нет |
 
 ## Publication
-Jira (online), проект KAN, сайт romakinev1.atlassian.net, 2026-12-10. Повторная проверка дубликатов перед созданием (`project = KAN AND labels = "196610"`; `project = KAN AND (summary ~ "промокод" OR summary ~ "корзина" OR summary ~ "скидка" OR summary ~ "SALE10") AND statusCategory != Done`) — 0 совпадений. Подтверждено пользователем: T-1 … T-7.
+Jira (online), проект KAN, сайт example.atlassian.net, 2026-12-10. Повторная проверка дубликатов перед созданием (`project = KAN AND labels = "196610"`; `project = KAN AND (summary ~ "промокод" OR summary ~ "корзина" OR summary ~ "скидка" OR summary ~ "SALE10") AND statusCategory != Done`) — 0 совпадений. Подтверждено пользователем: T-1 … T-7.
 
 | T | Key | Created | Verified | Error |
 |---|---|---|---|---|

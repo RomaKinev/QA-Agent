@@ -208,7 +208,9 @@ QA-Agent/
     ├── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
     ├── mcp-qase.sh                      запуск Qase MCP с токеном из .env проекта
     ├── qa-flow-guard.py                 🔒 хук /qa-flow: оркестратору — только его инструменты
-    └── test_qa_flow_guard.py            тесты хука
+    ├── test_qa_flow_guard.py            тесты хука
+    ├── privacy-guard.py                 🔒 хук и проверка CI: секреты и реальные email не попадают в файлы, Jira и TMS
+    └── test_privacy_guard.py            тесты privacy-guard
 ```
 
 ## 🚀 Быстрый старт
@@ -280,7 +282,7 @@ claude mcp list                # atlassian и qase: ✔ Connected
 
 | Роль | Система | Значение |
 |---|---|---|
-| Источник | Confluence | сайт `romakinev1.atlassian.net` |
+| Источник | Confluence | сайт Atlassian Cloud команды (`source.site`) |
 | Трекер | Jira | проект `KAN` («QAI-07»), тип задачи `История` |
 | TMS | Qase | проект `QAI` («QAI-07»), сьют создаётся на каждый источник |
 
@@ -337,7 +339,7 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 При Gate 1 = `FAIL` в каталоге остаются только `01`, `run-log.md` и `summary.md`. Артефакт прошлого этапа не перезаписывается — только дополняется ID; прошлые прогоны не трогаются.
 
 ### 🧾 Пример прогона (online)
-Требования — страница Confluence [«SHOP — Промокоды в корзине»](https://romakinev1.atlassian.net/wiki/spaces/~5c8fd0fe583f592c63c73f20/pages/196610/SHOP) (id `196610`; текст — из [fixtures/requirements/SHOP-promo-codes.md](fixtures/requirements/SHOP-promo-codes.md)):
+Требования — страница Confluence «SHOP — Промокоды в корзине» (id `196610`; текст — из [fixtures/requirements/SHOP-promo-codes.md](fixtures/requirements/SHOP-promo-codes.md)):
 ```text
 /qa-flow 196610
 ```
