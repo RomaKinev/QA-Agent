@@ -1,7 +1,7 @@
 # Requirements Review — SHOP — Промокоды в корзине
 
 ## Source
-- Source: Confluence page 196610, https://romakinev1.atlassian.net (adapter: confluence) · ID 196610 · version 1 · updated 2026-12-10
+- Source: Confluence page 196610, https://example.atlassian.net (adapter: confluence) · ID 196610 · version 1 · updated 2026-12-10
 - Language: ru
 - Дата ревью: 2026-12-10
 - Связанные / дочерние страницы: не читались (`include_children: false`, явных ссылок в тексте нет)

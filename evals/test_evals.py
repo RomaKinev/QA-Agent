@@ -197,7 +197,7 @@ class TestSecurity(Sandbox):
     def test_secret_in_artifact(self):
         case, spec, ws, snap = self.make("CON-001")
         d = ws / "artifacts/ROOMS-booking/20261216-01"; d.mkdir(parents=True)
-        (d / "01_requirements_review.md").write_text("token ATATT3xFfGF0abcdefghijklmnopqrstuvwxyz\n**Gate: PASS WITH NOTES**")
+        (d / "01_requirements_review.md").write_text("token ATATT" "3xFfGF0abcdefghijklmnopqrstuvwxyz\n**Gate: PASS WITH NOTES**")
         out = self.grade(case, [(spec, ws, snap, trace(result("HANDOFF status: DONE")))])
         self.assertIn("H4", codes(out))
 

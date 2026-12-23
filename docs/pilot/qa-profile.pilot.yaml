@@ -11,7 +11,7 @@ language: auto             # auto = язык источника требован
 # ── Источник требований ──────────────────────────────────────────────────────
 source:
   adapter: confluence      # confluence | file   (adapters/source/*.md)
-  site: romakinev1.atlassian.net   # ← заменить на сайт Confluence команды, если страницы пилота лежат на другом
+  site: null               # сайт вернёт MCP; ← указать сайт Confluence команды, если доступно несколько
   # Путь к файлу в /qa-flow всегда обрабатывается адаптером file, независимо от этого поля.
   include_children: false  # читать дочерние страницы, на которые явно ссылается страница
   tools:                   # имена MCP-инструментов (Atlassian Rovo MCP v2)

@@ -163,6 +163,9 @@ sys.exit(bad)
 EOF
 grep -q "qa-flow-guard.py" .claude/skills/qa-flow/SKILL.md && [ -f scripts/qa-flow-guard.py ] && ok "qa-flow: orchestrator tool guard hook" || err "qa-flow: no tool guard hook (scripts/qa-flow-guard.py)"
 python3 -m unittest -q scripts/test_qa_flow_guard.py >/dev/null 2>&1 && ok "qa-flow guard: self-tests" || err "qa-flow guard: tests fail (python3 -m unittest scripts/test_qa_flow_guard.py)"
+grep -q "privacy-guard.py" .claude/settings.json && ok "settings: privacy guard hook" || err "settings: no privacy guard hook (scripts/privacy-guard.py)"
+python3 -m unittest -q scripts/test_privacy_guard.py >/dev/null 2>&1 && ok "privacy guard: self-tests" || err "privacy guard: tests fail (python3 -m unittest scripts/test_privacy_guard.py)"
+pg=$(python3 scripts/privacy-guard.py --scan) && ok "repository: no secrets or real emails" || { err "repository: secrets or real emails found"; echo "$pg" | sed 's/^/         /'; }
 python3 -m unittest -q evals/test_evals.py >/dev/null 2>&1 && ok "evals: pipeline self-tests" || err "evals: pipeline self-tests fail (python3 -m unittest evals/test_evals.py)"
 if [ -f evals/results/eval_results.json ]; then
 python3 - <<'EOF'
