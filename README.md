@@ -202,7 +202,7 @@ QA-Agent/
 │   ├── mock_mcp.py                      mock MCP-сервер трекера для кейсов с записью и Tool Poisoning
 │   └── test_evals.py                    тесты пайплайна без модели
 ├── 📁 docs/                             architecture.md · security.md · mcp-setup.md · lessons/
-├── 📁 .github/workflows/ci.yml          на каждый push: структура, тесты eval-пайплайна и хука, состав датасета
+├── 📁 .github/workflows/ci.yml          на каждый push: структура, тесты eval-пайплайна и хуков, проверка на секреты и email, состав датасета
 ├── 📁 .github/workflows/evals.yml       eval-кейсы на настоящих агентах, запуск вручную
 └── 📁 scripts/
     ├── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
@@ -224,7 +224,7 @@ git clone https://github.com/RomaKinev/QA-Agent.git && cd QA-Agent
 ```bash
 ./scripts/validate-structure.sh
 ```
-Скрипт проверяет агентов, скилы, адаптеры, профиль и Golden Dataset, а также запускает тесты eval-пайплайна (без модели).
+Скрипт проверяет агентов, скилы, адаптеры, профиль и Golden Dataset, ищет в репозитории секреты и реальные email, а также запускает тесты eval-пайплайна и хуков (без модели).
 
 **3. Запустить флоу на учебных требованиях** (без профиля и MCP — всё offline)
 ```bash
@@ -282,7 +282,7 @@ claude mcp list                # atlassian и qase: ✔ Connected
 
 | Роль | Система | Значение |
 |---|---|---|
-| Источник | Confluence | сайт Atlassian Cloud команды (`source.site`) |
+| Источник | Confluence | `source.site: null` — адрес сайта не хранится в репозитории, его возвращает MCP |
 | Трекер | Jira | проект `KAN` («QAI-07»), тип задачи `История` |
 | TMS | Qase | проект `QAI` («QAI-07»), сьют создаётся на каждый источник |
 
@@ -297,6 +297,20 @@ claude mcp list                # atlassian и qase: ✔ Connected
 | Тест-дизайн | `coverage`, `link_policy`, `tms.priority_map` | `high`, `hold` |
 | Гейты | `gates.on_blocker`, `gates.max_fix_iterations` | `stop` · `continue-ready`, `2` |
 | Язык | `language` | `auto` · `en` |
+
+## 🛡️ Защита секретов и личных данных
+
+| Что | Как защищено |
+|---|---|
+| Токены MCP | Qase — в `.env` (не коммитится), Atlassian — OAuth, токена в файлах нет; чтение `.env` и `.mcp.json` закрыто агентам в `permissions.deny` |
+| Секреты и реальные email в файлах, Jira и TMS | хук [`scripts/privacy-guard.py`](scripts/privacy-guard.py) отклоняет `Write` / `Edit` и создание объекта до вызова; агент заменяет значение на `<EMAIL_1>` / `<SECRET>` и повторяет |
+| Имена, телефоны, номера документов | правило в [CLAUDE.md](CLAUDE.md) (`<NAME_1>`, `<PHONE_1>`, `<ID_1>`) и превью перед созданием — автоматически не распознаются |
+| Репозиторий | та же проверка всех текстовых файлов в CI и в `validate-structure.sh` |
+
+```bash
+python3 scripts/privacy-guard.py --scan     # секреты и реальные email в файлах репозитория
+```
+Тестовые адреса — на зарезервированных доменах (`@example.test`, `@example.com`): их хук пропускает. Модель видит исходный текст требований целиком, поэтому настоящие личные данные лучше убрать из источника до запуска. Ограничения — [docs/security.md](docs/security.md#что-не-закрыто).
 
 ## 🏢 Внедрение в своей команде
 
@@ -463,6 +477,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 | 11 | ✅ | финальная версия: Eval Pipeline по структуре курса (`dataset/golden_dataset.json`, `eval_runner.py`, `evaluator.py`, `results/eval_results.json`), Golden Dataset из 15 кейсов шести типов (два — на mock-трекере), LLM-as-a-Judge по Expected Properties и Forbidden Behavior, pass rate и Quality Gate; запрет создания при Blocker-проблемах (`gates.on_blocker`); модель угроз — [docs/security.md](docs/security.md); CI |
 | — | ✅ | evals v1.1.0: mock MCP трекера, кейсы Tool Poisoning (`SEC-004`) и записи в трекер (`CRIT-003`), `--repeat`; стоимость и время агентов считаются по всем попыткам |
 | — | ✅ | хук [`scripts/qa-flow-guard.py`](scripts/qa-flow-guard.py): при `/qa-flow` оркестратору доступны только его инструменты; тесты хука в CI; прогоны по файлу с остановкой на Gate 1 — [`artifacts/SHOP-promo-codes/`](artifacts/SHOP-promo-codes/) |
+| — | ✅ | защита от утечек: хук [`scripts/privacy-guard.py`](scripts/privacy-guard.py) и проверка в CI — секреты и реальные email не попадают в файлы, Jira и TMS; `.mcp.json` закрыт на чтение; правило маскировки личных данных |
 
 ## 📚 Документация
 
