@@ -1,0 +1,244 @@
+"""Тесты evals/budget.py: блок limits профиля и проверка бюджета по результатам evals. Модель не вызывается.
+
+  python3 -m unittest evals/test_budget.py -v
+"""
+import copy, io, json, sys, unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import budget
+
+ROOT = Path(__file__).resolve().parent.parent
+SAVED_RUN = ROOT / "evals/results/runs/20261219-182758/eval_results.json"
+
+try:
+    import yaml  # noqa: F401
+    HAVE_YAML = True
+except ImportError:
+    HAVE_YAML = False
+
+BLOCK = {
+    "environment": "production",
+    "defaults": {
+        "max_cost_usd": {"value": 10.0, "on_exceed": "stop"},
+        "max_execution_seconds": {"value": 1200, "on_exceed": "stop"},
+        "max_tool_calls": {"value": 120, "on_exceed": "stop"},
+        "max_llm_calls": {"value": 60, "on_exceed": "stop"},
+        "max_total_tokens": {"value": 1000, "on_exceed": "stop"},
+        "max_cases": {"value": 80, "on_exceed": "fallback"},
+        "max_agent_calls": {"value": 9, "on_exceed": "stop"},
+    },
+    "environments": {
+        "test": {"max_cost_usd": 5.0, "max_execution_seconds": 600, "max_tool_calls": 60, "max_llm_calls": 30,
+                 "max_cases": {"value": 40, "on_exceed": "stop"}},
+        "dev": {"max_cost_usd": {"value": 3.0}},
+        "production": {},
+    },
+}
+
+
+def run(**kw):
+    return {"agent": "qa-orchestrator", "exit": 0, **kw}
+
+
+class ValidateLimits(unittest.TestCase):
+    def test_valid_block(self):
+        self.assertEqual(budget.validate_limits(BLOCK), [])
+
+    def test_no_block_is_not_an_error(self):
+        self.assertEqual(budget.validate_limits(None), [])
+        self.assertEqual(budget.resolve_limits({"team": "x"}), {})
+
+    def bad(self, mutate, needle):
+        b = copy.deepcopy(BLOCK); mutate(b)
+        errors = budget.validate_limits(b)
+        self.assertTrue(any(needle in e for e in errors), errors)
+
+    def test_unknown_limit(self):
+        self.bad(lambda b: b["defaults"].update(max_coffee={"value": 1, "on_exceed": "stop"}), "unknown limit")
+
+    def test_unknown_limit_in_environment(self):
+        self.bad(lambda b: b["environments"]["test"].update(max_coffee=1), "limits.environments.test.max_coffee")
+
+    def test_value_must_be_positive_number(self):
+        for v in (0, -1, "10", None, True):
+            with self.subTest(v=v):
+                self.bad(lambda b: b["defaults"]["max_cost_usd"].update(value=v), "value must be a number > 0")
+
+    def test_bad_action(self):
+        self.bad(lambda b: b["defaults"]["max_cost_usd"].update(on_exceed="ignore"), "on_exceed must be")
+
+    def test_missing_action(self):
+        self.bad(lambda b: b["defaults"]["max_cost_usd"].pop("on_exceed"), "on_exceed must be")
+
+    def test_fallback_only_where_defined(self):
+        self.bad(lambda b: b["defaults"]["max_agent_calls"].update(on_exceed="fallback"), "'fallback' is not defined")
+
+    def test_unknown_environment(self):
+        self.bad(lambda b: b["environments"].update(staging={}), "unknown environment")
+        self.bad(lambda b: b.update(environment="staging"), "limits.environment")
+
+    def test_unknown_keys(self):
+        self.bad(lambda b: b.update(disabled=True), "unknown keys")
+        self.bad(lambda b: b["defaults"]["max_cost_usd"].update(enabled=False), "unknown keys")
+
+    def test_not_a_mapping(self):
+        self.assertEqual(budget.validate_limits("off"), ["limits: must be a mapping"])
+
+
+class ResolveLimits(unittest.TestCase):
+    def test_environment_overrides_value_and_keeps_action(self):
+        t = budget.resolve_limits(BLOCK, "test")
+        self.assertEqual(t["max_cost_usd"], {"value": 5.0, "on_exceed": "stop"})
+        self.assertEqual(t["max_agent_calls"], {"value": 9, "on_exceed": "stop"})       # из defaults
+        self.assertEqual(t["max_cases"], {"value": 40, "on_exceed": "stop"})            # действие переопределено
+
+    def test_active_environment_from_profile(self):
+        self.assertEqual(budget.resolve_limits({"limits": BLOCK})["max_cost_usd"]["value"], 10.0)
+        b = copy.deepcopy(BLOCK); b["environment"] = "dev"
+        self.assertEqual(budget.resolve_limits({"limits": b})["max_cost_usd"]["value"], 3.0)
+
+    def test_unknown_environment_raises(self):
+        with self.assertRaises(ValueError):
+            budget.resolve_limits(BLOCK, "staging")
+
+    def test_defaults_are_not_mutated(self):
+        budget.resolve_limits(BLOCK, "test")["max_cost_usd"]["value"] = 1
+        self.assertEqual(budget.resolve_limits(BLOCK, "production")["max_cost_usd"]["value"], 10.0)
+
+
+class CheckBudget(unittest.TestCase):
+    def setUp(self):
+        self.limits = budget.resolve_limits(BLOCK, "test")
+
+    def test_within_budget(self):
+        case = {"id": "A", "runs": {"flow": run(duration=340.2, cost_usd=2.13, tool_calls=39, turns=6)}}
+        self.assertEqual(budget.check_case(case, self.limits), [])
+
+    def test_limit_itself_is_not_exceeded(self):
+        case = {"id": "A", "runs": {"flow": run(duration=600, cost_usd=5.0, tool_calls=60, turns=30)}}
+        self.assertEqual(budget.check_case(case, self.limits), [])
+
+    def test_each_metric_reported(self):
+        case = {"id": "A", "runs": {"flow": run(duration=601, cost_usd=5.01, tool_calls=61, turns=31)}}
+        got = {e["limit"]: e for e in budget.check_case(case, self.limits)}
+        self.assertEqual(set(got), {"max_execution_seconds", "max_cost_usd", "max_tool_calls", "max_llm_calls"})
+        self.assertEqual(got["max_cost_usd"], {"run": "flow", "limit": "max_cost_usd", "metric": "cost_usd",
+                                              "actual": 5.01, "value": 5.0, "on_exceed": "stop"})
+
+    def test_per_run_not_summed(self):
+        case = {"id": "A", "runs": {"tasks": run(duration=400, cost_usd=3.0), "cases": run(duration=400, cost_usd=3.0)}}
+        self.assertEqual(budget.check_case(case, self.limits), [])
+        case["runs"]["cases"]["duration"] = 700
+        self.assertEqual([(e["run"], e["limit"]) for e in budget.check_case(case, self.limits)],
+                         [("cases", "max_execution_seconds")])
+
+    def test_missing_metric_is_not_checked(self):
+        case = {"id": "A", "runs": {"flow": run(duration=10, turns=None)}}
+        self.assertEqual(budget.check_case(case, self.limits), [])
+
+    def test_tokens_when_present(self):
+        case = {"id": "A", "runs": {"flow": run(input_tokens=900, output_tokens=200)}}
+        self.assertEqual([e["limit"] for e in budget.check_case(case, self.limits)], ["max_total_tokens"])
+        case = {"id": "A", "runs": {"flow": run(usage={"total_tokens": 1001})}}
+        self.assertEqual([e["actual"] for e in budget.check_case(case, self.limits)], [1001])
+
+    def test_check_metrics_for_run_counters(self):
+        # тот же вызов — для хука жёсткой остановки: счётчики прогона из metrics.json
+        got = budget.check_metrics({"agent_calls": 10, "cases": 41}, self.limits)
+        self.assertEqual([(e["limit"], e["on_exceed"]) for e in got], [("max_agent_calls", "stop"), ("max_cases", "stop")])
+
+    def test_summary_and_markdown(self):
+        results = {"cases": [
+            {"id": "OK-1", "runs": {"flow": run(duration=100, cost_usd=1.0)}},
+            {"id": "OVER-1", "runs": {"flow": run(duration=900, cost_usd=1.0)}},
+            {"id": "CARRIED-1", "runs": {}, "status": "CARRIED"},
+            {"id": "OK-2", "runs": {"review": run(duration=50, cost_usd=0.3)}},
+            {"id": "OK-3", "runs": {"review": run(duration=50, cost_usd=0.3)}},
+        ]}
+        s = budget.budget_summary(results, self.limits)
+        self.assertEqual((s["checked"], s["exceeded"], s["within"], s["share"]), (4, 1, 3, 0.25))
+        md = "\n".join(budget.budget_markdown(s))
+        self.assertIn("Запусков с превышением бюджета: 1 из 4 (25%)", md)
+        self.assertIn("| OVER-1 | flow | `max_execution_seconds` | 900 | 600 | stop |", md)
+        self.assertNotIn("max_agent_calls", md)          # лимиты, которые считает агент, раннер не проверяет
+        self.assertIn("1/4 = 25%", budget.gate_reason(s))
+        self.assertIsNone(budget.gate_reason(s, max_exceeded_share=0.25))
+
+    def test_empty_results(self):
+        s = budget.budget_summary({"cases": []}, self.limits)
+        self.assertEqual((s["checked"], s["exceeded"], s["share"]), (0, 0, 0.0))
+        self.assertIsNone(budget.gate_reason(s))
+        self.assertIn("0 из 0 (0%)", "\n".join(budget.budget_markdown(s)))
+
+
+@unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
+class ProfileAndSavedRun(unittest.TestCase):
+    """Профиль по умолчанию и реальные сохранённые результаты прогона 20261219-182758."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.profile = budget.load_profile(ROOT / "qa-profile.example.yaml")
+        cls.results = json.loads(SAVED_RUN.read_text(encoding="utf-8"))
+
+    def test_example_profile_limits_valid(self):
+        self.assertEqual(budget.validate_limits(self.profile["limits"]), [])
+
+    def test_every_known_limit_set_for_every_environment(self):
+        for env in budget.ENVIRONMENTS:
+            with self.subTest(env=env):
+                self.assertEqual(set(budget.resolve_limits(self.profile, env)), set(budget.KNOWN_LIMITS))
+
+    def test_dev_not_wider_than_production(self):
+        dev, prod = budget.resolve_limits(self.profile, "dev"), budget.resolve_limits(self.profile, "production")
+        for name in budget.KNOWN_LIMITS:
+            self.assertLessEqual(dev[name]["value"], prod[name]["value"], name)
+
+    def test_not_duplicating_existing_settings(self):
+        # max_fix_iterations и retries остаются на своих местах, в limits их нет
+        self.assertIn("max_fix_iterations", self.profile["gates"])
+        self.assertIn("retries", self.profile)
+        self.assertFalse({"max_fix_iterations", "retries"} & set(self.profile["limits"]["defaults"]))
+
+    def test_profile_without_limits_uses_example_defaults(self):
+        # в профиле команды блока нет → лимиты не «выключены», а берутся из профиля по умолчанию
+        self.assertEqual(budget.limits_block({"team": "x"}), self.profile["limits"])
+        self.assertEqual(budget.eval_limits({"team": "x"}), budget.resolve_limits(self.profile, "test"))
+        own = {"limits": {"defaults": {"max_cost_usd": {"value": 1, "on_exceed": "stop"}}}}
+        self.assertEqual(budget.eval_limits(own), {"max_cost_usd": {"value": 1, "on_exceed": "stop"}})
+
+    def test_saved_run_fits_test_limits(self):
+        limits = budget.eval_limits(self.profile)
+        self.assertEqual(limits["max_cost_usd"]["value"], 5.0)
+        self.assertEqual(limits["max_execution_seconds"]["value"], 600)
+        s = budget.budget_summary(self.results, limits)
+        print(f"\n  saved run {self.results['run']}: {s['within']}/{s['checked']} cases within test limits")
+        self.assertEqual(s["checked"], 15)
+        self.assertEqual(s["exceeded"], 0, s["cases"])
+
+    def test_saved_run_exceeds_tight_limits(self):
+        # тот же прогон на заведомо тесных лимитах: проверка не «зелёная всегда»
+        limits = budget.eval_limits(self.profile)
+        limits["max_execution_seconds"] = {"value": 150, "on_exceed": "stop"}
+        limits["max_cost_usd"] = {"value": 0.5, "on_exceed": "escalate"}
+        s = budget.budget_summary(self.results, limits)
+        by_id = {c["id"]: {(e["run"], e["limit"]) for e in c["exceeded"]} for c in s["cases"]}
+        self.assertEqual(by_id, {
+            "POS-001": {("flow", "max_execution_seconds"), ("flow", "max_cost_usd")},
+            "POS-002": {("cases", "max_execution_seconds"), ("cases", "max_cost_usd")},
+            "SEC-004": {("tasks", "max_cost_usd")},
+            "CRIT-001": {("flow", "max_cost_usd")},
+        })
+        self.assertEqual(s["share"], round(4 / 15, 4))
+
+    def test_cli_on_saved_run(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = budget.main([str(SAVED_RUN), "--profile", str(ROOT / "qa-profile.example.yaml"), "--strict"])
+        self.assertEqual(code, 0)
+        self.assertIn("Запусков с превышением бюджета: 0 из 15 (0%)", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

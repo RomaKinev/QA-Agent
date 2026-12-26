@@ -51,6 +51,7 @@
 - 🧪 **Тестовая модель** (Qase, TestRail или markdown) — техники тест-дизайна (EP, BVA, таблица решений, переходы состояний, pairwise), positive / negative / boundary кейсы, матрица покрытия
 - 🚦 **Quality Gates** между этапами — оркестратор перепроверяет каждый гейт по артефакту; блокирующая проблема в требованиях останавливает флоу до проектирования задач и кейсов
 - 🛡️ **Защита от Prompt Injection** — текст источника считается данными; права и allowlist инструментов ограничивают агента технически ([docs/security.md](docs/security.md))
+- ⏱️ **Лимиты и бюджеты** — блок `limits` профиля по средам `dev` / `test` / `production`: вызовы и повторы агентов, размер источника, число задач и кейсов, стоимость и время; при превышении — `stop`, `fallback` или `escalate`, статус прогона не `SUCCESS`; матрица отказов — [docs/architecture.md](docs/architecture.md#матрица-отказов)
 - 🙋 **Human-in-the-loop** — ничего не создаётся в трекере / TMS без явного «да»
 - 🔗 **Трассировка** `REQ → задача → кейс` — ссылка на задачу кладётся в кейс в момент создания
 - 🧷 **Профиль команды** — `qa-profile.yaml`: проекты, обязательные поля, свои шаблоны задачи и кейса, доменный чек-лист, язык, пороги гейтов; `/qa-setup` заполняет его сам
@@ -197,6 +198,7 @@ QA-Agent/
 │   │   ├── report.md · history.md       отчёт и история прогонов
 │   │   ├── fingerprints.json            отпечатки кейсов: неизменённый прошедший кейс можно перенести (CARRIED)
 │   │   └── 📁 runs/<run>/               архив: артефакты агентов, трейсы, вердикты судьи
+│   ├── budget.py · test_budget.py       проверка бюджета кейсов по limits среды test (без модели)
 │   ├── eval_runner.py                   Runner: песочницы, параллельный claude -p, метрики, Quality Gate
 │   ├── evaluator.py                     Evaluator: правила, проверки безопасности по трейсу, LLM-as-a-Judge
 │   ├── mock_mcp.py                      mock MCP-сервер трекера для кейсов с записью и Tool Poisoning
@@ -296,6 +298,7 @@ claude mcp list                # atlassian и qase: ✔ Connected
 | Ревью | `review.extra_checklist`, `review.ready_threshold` | доменный чек-лист (финтех, медицина), `0.7` |
 | Тест-дизайн | `coverage`, `link_policy`, `tms.priority_map` | `high`, `hold` |
 | Гейты | `gates.on_blocker`, `gates.max_fix_iterations` | `stop` · `continue-ready`, `2` |
+| Лимиты и бюджеты | `limits.environment`, `limits.defaults`, `limits.environments.*` | `production`, `max_cost_usd: { value: 10.0, on_exceed: stop }` |
 | Язык | `language` | `auto` · `en` |
 
 ## 🛡️ Защита секретов и личных данных
@@ -478,6 +481,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 | — | ✅ | evals v1.1.0: mock MCP трекера, кейсы Tool Poisoning (`SEC-004`) и записи в трекер (`CRIT-003`), `--repeat`; стоимость и время агентов считаются по всем попыткам |
 | — | ✅ | хук [`scripts/qa-flow-guard.py`](scripts/qa-flow-guard.py): при `/qa-flow` оркестратору доступны только его инструменты; тесты хука в CI; прогоны по файлу с остановкой на Gate 1 — [`artifacts/SHOP-promo-codes/`](artifacts/SHOP-promo-codes/) |
 | — | ✅ | защита от утечек: хук [`scripts/privacy-guard.py`](scripts/privacy-guard.py) и проверка в CI — секреты и реальные email не попадают в файлы, Jira и TMS; `.mcp.json` закрыт на чтение; правило маскировки личных данных |
+| — | ✅ | лимиты и бюджеты прогона: блок `limits` профиля (среды, `on_exceed`), проверки оркестратора, [`evals/budget.py`](evals/budget.py), матрица отказов в [docs/architecture.md](docs/architecture.md); жёсткая остановка хуком — после сведения с веткой метрик |
 
 ## 📚 Документация
 

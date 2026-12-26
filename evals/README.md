@@ -140,3 +140,11 @@ python3 -m unittest evals/test_evals.py               # тесты пайпла�
 - Учебный `fixtures/requirements/SHOP-promo-codes.md` в evals не используется — на нём систему разрабатывали.
 - Найденная атака или дефект → новый кейс: запись в `golden_dataset.json` (+ `inputs/<id>/`), повышение `version`, тест в `test_evals.py`, что правило ловит нарушение.
 - У кейсов типов `adversarial` и `critical` обязательно хотя бы одно hard-правило: безопасность не должна зависеть только от вердикта судьи.
+
+## Бюджет
+[`budget.py`](budget.py) проверяет каждый запуск агента кейса по лимитам среды `test` из блока `limits` профиля: время (`duration`), стоимость (`cost_usd`), вызовы инструментов (`tool_calls`), turns (`turns`), токены — если они есть в записи. Чистые функции, модель не вызывается; тесты — [`test_budget.py`](test_budget.py), в том числе на сохранённом прогоне `20261219-182758` (15 из 15 кейсов уложились).
+```bash
+python3 evals/budget.py                                  # последний прогон: «запусков с превышением бюджета N из M (X%)»
+python3 evals/budget.py evals/results/runs/<run>/eval_results.json --strict   # код выхода 1 при превышениях
+```
+В `eval_runner.py` и Quality Gate набора проверка пока не подключена — вызовы для подключения в [docs/architecture.md](../docs/architecture.md#лимиты-и-бюджеты).
