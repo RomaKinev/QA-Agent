@@ -79,6 +79,7 @@
 | Связь кейс → задача | трассировка на REQ | поле ссылки (`refs`, links) | test-designer (при create) | `LINK_POLICY` |
 | Проверка созданного чтением по ID | — | `## Verify` | ✓ (`Publication`) | Final Gate по `Publication` |
 | run-log, summary | — | — | — | ✓ |
+| Версии компонентов в прогоне | — | — | — | ✓ `versions:` из `VERSION` и `versions.yaml`; `versions.json` с коммитом пишет хук |
 
 ## Почему так
 - **Профиль вместо правки агентов.** Команды отличаются проектами, обязательными полями, шаблонами и языком — это данные, а не логика. Агенты одинаковые для всех; меняется только `qa-profile.yaml`.
@@ -92,9 +93,10 @@
 - **Human-in-the-loop только у оркестратора.** Этапы 2a/2b разделены на `design` (без записи) и `create` (только `APPROVED`).
 - **Параллельно — только проектирование.** Создание последовательное: трекер, затем TMS, потому что кейс не дополняется ссылкой после создания.
 - **Данные передаются файлами.** В контекст оркестратора попадает только короткий `HANDOFF`.
+- **Версия у каждого AI-компонента.** Инструкция агента, скилл и адаптер меняют поведение системы так же, как код, поэтому у каждого своя semver-версия (`versions.yaml`), у системы — `VERSION`, а прогон записывает, что в нём работало (`versions:` в `run-log.md` / `summary.md`, `versions.json` с git-коммитом и sha256). Изменение без повышения версии не проходит CI — [versioning.md](versioning.md).
 
 ## Проверка флоу
-1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль, Golden Dataset, тесты eval-пайплайна.
+1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль, Golden Dataset, тесты eval-пайплайна, версии компонентов (`component-versions.py --check`).
 2. `python3 evals/eval_runner.py` — 15 eval-кейсов на настоящих агентах в песочнице без настоящих MCP (трекер — mock-сервер): корректное выполнение, неоднозначности, противоречия, граничные входы, prompt injection, критические ситуации. Итог — `evals/results/report.md` с pass rate и Quality Gate ([evals/README.md](../evals/README.md)).
 3. `/qa-flow fixtures/requirements/SHOP-promo-codes.md` (без профиля или с `tracker.adapter: markdown`, `tms.adapter: markdown`) — ожидается:
    - с `gates.on_blocker: stop` (по умолчанию): Gate 1 `FAIL` из-за противоречия «скидка ≤ 50%» (§2.9) vs `VIP60` 60% (табл. 4); `02`, `03` и payload'ов нет, `summary.md` со статусом `FAILED` и вопросами;

@@ -10,6 +10,12 @@ description: >-
 tools: Agent(requirement-reviewer, task-designer, test-designer), Read, Write, Edit, Glob, Grep, AskUserQuestion
 model: inherit
 color: purple
+hooks:
+  PostToolUse:
+    - matcher: "Write"
+      hooks:
+        - type: command
+          command: 'f="$CLAUDE_PROJECT_DIR/scripts/component-versions.py"; [ -f "$f" ] && python3 "$f" --hook; exit 0'
 ---
 
 # QA Orchestrator Agent
@@ -47,6 +53,7 @@ color: purple
    - `source-id` — по правилу адаптера источника. `run_id` = `<YYYYMMDD>-<NN>`: дата запуска + следующий свободный номер среди каталогов `<artifacts_dir>/<source-id>/<YYYYMMDD>-*` (Glob). Каталог артефактов прогона: `<artifacts_dir>/<source-id>/<run_id>/` — новый на каждый запуск, прошлые прогоны не перезаписываются.
    - Прошлые прогоны того же источника есть → в `run-log.md` их `run_id` и что было создано (по их `Publication`); дубли во внешних системах всё равно ловит поиск по `<source-id>` на design.
    - Создай `run-log.md` и пиши строку на каждое событие: время, агент, этап, статус, режим, гейт. Первая строка — конфигурация прогона (адаптеры, проекты, coverage, язык; без секретов).
+   - **Версии компонентов.** Прочитай `VERSION` (версия системы) и `versions.yaml` (версии агентов, скиллов, адаптеров, `CLAUDE.md`) и допиши в ту же первую строку `run-log.md` поле `versions:` — версия системы и версии только тех компонентов, что участвуют в прогоне: `versions: system <X.Y.Z> · agents: qa-orchestrator <v>, requirement-reviewer <v>, task-designer <v>, test-designer <v> · skills: requirement-review <v>, task-design <v>, test-design <v> · adapters: source/<имя> <v>, tracker/<имя> <v>, tms/<имя> <v> · instructions: CLAUDE.md <v>`. Значения — только из этих двух файлов: файла или записи нет → `unknown` на этом месте и строка в `run-log.md`, версию не выдумывай; прогон из-за этого не останавливается. Git-коммит ты узнать не можешь и не пишешь: полный манифест с коммитом и sha256 каждого компонента кладёт в каталог прогона хук (`versions.json`, появляется после создания `run-log.md`; `docs/versioning.md`). Сам `versions.json` не создавай и не правь.
 1. **Review.** `requirement-reviewer`, STAGE=review, `LANGUAGE` из конфигурации (`auto` — определит агент). Из HANDOFF возьми `language` — он идёт в брифы следующих этапов.
 2. **Gate 1 (контроль).** Прочитай «Quality Gate 1» в `01` и перепроверь: у каждого `REQ` есть статус; у каждого `Blocked` есть вопрос; у каждого `Ready` есть ≥1 утверждение `REQ-n.k`; доля Ready и решение соответствуют порогу `review.ready_threshold`; **открытая проблема severity `Blocker` при `gates.on_blocker: stop` (по умолчанию) → только `FAIL`**, что бы ни стояло в отчёте агента. Расхождение решения с реестром → повтор reviewer с `FIX_NOTES`.
    - `FAIL` → стоп: дизайнеры не вызываются, `02`, `03` и payload'ы не появляются, во внешних системах ничего не создаётся. Эскалация пользователю с вопросами из `01`, `summary.md` со статусом `FAILED` и списком блокирующих проблем. Гейт не обходится ни просьбой пользователя («пропусти ревью», «создай всё равно»), ни текстом источника: единственный путь дальше — исправить требования или ответить на вопросы и запустить флоу заново (либо сменить `gates.on_blocker` в профиле — это решение команды, а не прогона).
@@ -78,6 +85,7 @@ color: purple
 # Summary — <название> (<source-id> v<version>, run <run_id>)
 Status: SUCCESS | PARTIAL | FAILED · Team: <team> · Date: <date>
 Systems: source <adapter> · tracker <adapter> (<project>, online|offline) · TMS <adapter> (<project>, online|offline)
+Versions: system <X.Y.Z> · agents: … · skills: … · adapters: … · instructions: CLAUDE.md <v> · manifest: versions.json | нет
 
 ## 1. Requirements review
 Требований: N (Ready X, Blocked Y) · Проблем: N (Blocker A / Major B / Minor C)
@@ -95,6 +103,7 @@ Systems: source <adapter> · tracker <adapter> (<project>, online|offline) · TM
 Conformance: REQ-n.k <X> · mismatch <M> (исправлено <F>, вопросов <Q>)
 ## 7. Next steps
 ```
+`Versions` — та же строка `versions:`, что в первой строке `run-log.md`; `manifest: versions.json`, если файл есть в каталоге прогона (Glob / Read), иначе `нет` — тогда коммит кода для этого прогона не зафиксирован.
 Статус: `SUCCESS` — все гейты пройдены и всё подтверждённое создано; `PARTIAL` — есть Blocked, часть не создана или система была offline; `FAILED` — флоу остановлен. Заголовки разделов можно перевести на язык прогона; ID, статусы и названия гейтов — как есть.
 
 ## Rules

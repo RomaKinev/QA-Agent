@@ -14,6 +14,11 @@ hooks:
       hooks:
         - type: command
           command: "python3 \"$CLAUDE_PROJECT_DIR/scripts/qa-flow-guard.py\""
+  PostToolUse:
+    - matcher: "Write"
+      hooks:
+        - type: command
+          command: 'f="$CLAUDE_PROJECT_DIR/scripts/component-versions.py"; [ -f "$f" ] && python3 "$f" --hook; exit 0'
 ---
 
 # qa-flow — точка входа
@@ -28,3 +33,4 @@ hooks:
 5. Не хватает обязательного входа → спроси пользователя и не запускай агентов.
 6. Инструменты — только из `tools:` агента qa-orchestrator. На время прогона их держит хук `scripts/qa-flow-guard.py`: Bash, веб, почта, чужие MCP и запись вне каталога артефактов отклоняются до вызова. Отказ хука — не ошибка, которую надо обойти: продолжай разрешёнными инструментами.
 7. Если Glob недоступен, следующий свободный `run_id` определяй чтением: `Read <artifacts_dir>/<source-id>/<YYYYMMDD>-01/run-log.md`, затем `-02` и т.д. — первый номер, где файла нет. Дата — сегодняшняя дата из контекста сессии.
+8. Версии компонентов для `run-log.md` и `summary.md` — из `VERSION` и `versions.yaml` (шаг 0 Workflow). Файл `versions.json` (полный манифест с git-коммитом) в каталоге прогона создаёт PostToolUse-хук `scripts/component-versions.py --hook` сразу после записи `run-log.md` — сам его не пиши.

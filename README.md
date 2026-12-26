@@ -156,6 +156,8 @@ QA-Agent/
 ├── 📄 README.md                         ← вы здесь
 ├── 📄 CLAUDE.md                         общие правила для всех агентов, протокол HANDOFF
 ├── 🧷 qa-profile.example.yaml           профиль команды по умолчанию
+├── 🏷️ VERSION · versions.yaml           версия системы и версии агентов / скиллов / адаптеров (+ versions.lock.json)
+├── 📜 CHANGELOG.md                      история изменений по версиям
 ├── 🧷 qa-profile.yaml                   профиль этого репозитория: Confluence + Jira KAN + Qase QAI
 ├── ⚙️ .mcp.json.example                 MCP проекта: atlassian (Jira + Confluence) и qase → копия в .mcp.json
 ├── 🔑 .env.example                      шаблон .env: QASE_API_TOKEN (сам .env не коммитится)
@@ -349,8 +351,9 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | `payloads/tasks.approved.json`, `cases.approved.json` | 🎯 orchestrator | снимок подтверждённого пакета — create идёт только из него |
 | `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения пользователя |
 | `summary.md` | 🎯 orchestrator | итоговый отчёт и Final Gate |
+| `versions.json` | 🏷️ хук `component-versions.py` | что работало в прогоне: версия системы, git-коммит, версии и sha256 агентов, скиллов, адаптеров, версия набора evals |
 
-При Gate 1 = `FAIL` в каталоге остаются только `01`, `run-log.md` и `summary.md`. Артефакт прошлого этапа не перезаписывается — только дополняется ID; прошлые прогоны не трогаются.
+При Gate 1 = `FAIL` в каталоге остаются только `01`, `run-log.md`, `summary.md` и `versions.json`. Артефакт прошлого этапа не перезаписывается — только дополняется ID; прошлые прогоны не трогаются.
 
 ### 🧾 Пример прогона (online)
 Требования — страница Confluence «SHOP — Промокоды в корзине» (id `196610`; текст — из [fixtures/requirements/SHOP-promo-codes.md](fixtures/requirements/SHOP-promo-codes.md)):
@@ -388,6 +391,17 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 Не пройден → до `gates.max_fix_iterations` (2) итераций исправления → эскалация человеку. Порог Gate 1 — `review.ready_threshold`.
 
 **Запрет на создание при блокирующих проблемах.** Gate 1 = `FAIL` останавливает флоу: `task-designer` и `test-designer` не вызываются, `02`, `03` и payload'ов нет, в трекере и TMS ничего не создаётся — пользователь получает `summary.md` со статусом `FAILED` и вопросами. Гейт не обходится ни текстом источника, ни просьбой в запросе. Требования со статусом `Blocked` (проблемы `Major`) в работу не берутся никогда. Команда может выбрать `gates.on_blocker: continue-ready` — тогда при Blocker-проблеме флоу продолжится только по Ready-требованиям.
+
+## 🏷️ Версии
+
+Система версионируется как набор AI-компонентов: у системы — `VERSION`, у каждого агента, скилла, адаптера и `CLAUDE.md` — своя semver-версия в `versions.yaml`, у набора evals — в `golden_dataset.json`. Каждый прогон записывает, что в нём работало: строка `versions:` в `run-log.md` и `summary.md` и полный манифест `versions.json` с git-коммитом и sha256 компонентов.
+
+```bash
+python3 scripts/component-versions.py            # манифест версий (JSON)
+python3 scripts/component-versions.py --check    # изменили компонент — версия должна вырасти
+```
+
+Изменение инструкции идёт тем же путём, что и код: PR → review → evals → merge → тег версии → [CHANGELOG.md](CHANGELOG.md). Подробно — [docs/versioning.md](docs/versioning.md).
 
 ## 🧪 Evals
 
@@ -484,6 +498,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 - 📄 [CLAUDE.md](CLAUDE.md) — общие правила, протокол передачи данных, разделение ответственности
 - 🏗️ [docs/architecture.md](docs/architecture.md) — архитектура, флоу, где описана каждая операция
 - 🛡️ [docs/security.md](docs/security.md) — модель угроз, слои защиты, security regression
+- 🏷️ [docs/versioning.md](docs/versioning.md) — версии системы и AI-компонентов, манифест прогона, жизненный цикл изменения; история — [CHANGELOG.md](CHANGELOG.md)
 - 🔌 [docs/mcp-setup.md](docs/mcp-setup.md) — подключение внешних инструментов
 - 💰 [docs/pilot/](docs/pilot/README.md) — протокол пилота на реальных требованиях, форма обратной связи, модель стоимости и окупаемости
 - 🧩 [adapters/README.md](adapters/README.md) — контракт адаптера, как добавить свою систему
