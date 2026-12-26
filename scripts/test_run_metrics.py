@@ -47,6 +47,21 @@ class Sandbox(unittest.TestCase):
         self.ev("PostToolUse", tool_name="Write", tool_use_id=tid, tool_input={"file_path": str(p), "content": SECRET_TEXT},
                 tool_response={"filePath": str(p)})
 
+    def transcript(self):
+        """Транскрипт сессии в формате Claude Code: главный файл + subagents/; один ответ модели — несколько строк."""
+        import datetime as dt
+        ts = lambda ms: dt.datetime.fromtimestamp(ms / 1000, tz=dt.timezone.utc).isoformat().replace("+00:00", "Z")
+        row = lambda mid, t, i, o, block="text": json.dumps({"type": "assistant", "timestamp": ts(t), "message": {
+            "id": mid, "model": "claude-test-1", "content": [{"type": block, "text": SECRET_TEXT}],
+            "usage": {"input_tokens": i, "output_tokens": o, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 10}}})
+        main = self.tmp / "transcript.jsonl"
+        main.write_text("\n".join([row("m0", T0 - 3_600_000, 999, 999),            # до прогона — не считается
+                                   row("m1", T0 + 5000, 5, 50), row("m1", T0 + 5000, 5, 70, "tool_use"),   # один ответ, две строки
+                                   "not json", json.dumps({"type": "user", "message": {"usage": {}}}),
+                                   row("m2", T0 + 9000, 7, 30)]) + "\n")
+        sub = self.tmp / "transcript" / "subagents"; sub.mkdir(parents=True)
+        (sub / "agent-ag-1.jsonl").write_text(row("s1", T0 + 12000, 3, 20, "tool_use") + "\n")
+
     def journal(self):
         return [json.loads(l) for l in (self.run_dir / "metrics.jsonl").read_text().splitlines()]
 
@@ -128,25 +143,55 @@ class TestHook(Sandbox):
         self.assertEqual((s["cost_usd"], s["cost_status"]), (None, "not_available"))
 
     def test_tokens_from_transcript(self):
-        ts = lambda ms: __import__("datetime").datetime.fromtimestamp(ms / 1000, tz=__import__("datetime").timezone.utc).isoformat().replace("+00:00", "Z")
-        row = lambda mid, t, i, o, block="text": json.dumps({"type": "assistant", "timestamp": ts(t), "message": {
-            "id": mid, "model": "claude-test-1", "content": [{"type": block, "text": SECRET_TEXT}],
-            "usage": {"input_tokens": i, "output_tokens": o, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 10}}})
-        main = self.tmp / "transcript.jsonl"
-        main.write_text("\n".join([row("m0", T0 - 3_600_000, 999, 999),            # до прогона — не считается
-                                   row("m1", T0 + 5000, 5, 50), row("m1", T0 + 5000, 5, 70, "tool_use"),   # один ответ, две строки
-                                   "not json", json.dumps({"type": "user", "message": {"usage": {}}}),
-                                   row("m2", T0 + 9000, 7, 30)]) + "\n")
-        sub = self.tmp / "transcript" / "subagents"; sub.mkdir(parents=True)
-        (sub / "agent-ag-1.jsonl").write_text(row("s1", T0 + 12000, 3, 20, "tool_use") + "\n")
+        self.transcript()
         self.flow()
         s = self.summary()
+        by_model = s["tokens"].pop("by_model")
         self.assertEqual(s["tokens"], {"input_tokens": 15, "output_tokens": 120, "cache_read_input_tokens": 300,
                                        "cache_creation_input_tokens": 30, "status": "ok", "source": "transcript"})
+        self.assertEqual(by_model, {"claude-test-1": {"input_tokens": 15, "output_tokens": 120, "cache_read_input_tokens": 300,
+                                                      "cache_creation_input_tokens": 30, "llm_calls": 3}})
         self.assertEqual((s["llm"]["calls"], s["llm"]["agent_iterations"], s["llm"]["models"]), (3, 2, ["claude-test-1"]),
                          "итерация = ответ модели с вызовом инструмента; финальный ответ — LLM-вызов, но не итерация")
-        self.assertEqual(s["cost_status"], "not_available", "стоимость не выдумывается даже при известных токенах")
+        self.assertEqual((s["cost_usd"], s["cost_status"]), (None, "not_available"), "нет цен в профиле — стоимость не выдумывается")
         self.assertNotIn(SECRET_TEXT, (self.run_dir / "metrics.jsonl").read_text())
+
+    def test_cost_from_profile_pricing(self):
+        (self.ws / "qa-profile.yaml").write_text(
+            "team: QA\nartifacts_dir: artifacts\n"
+            "pricing:                 # цены команды\n  currency: USD\n  per_tokens: 1000\n  models:\n"
+            "    claude-test: { input: 3, output: 15, cache_read: 0.3, cache_write: 3.75 }   # префикс имени модели\n"
+            "    default:\n      input: 100\n      output: 100\n"
+            "limits:\n  models: 5\n")
+        self.transcript()
+        self.flow()
+        s = self.summary()
+        # Cost = Input × Price_in + Output × Price_out (+ кэш по своим ценам): (15×3 + 120×15 + 300×0.3 + 30×3.75) / 1000
+        self.assertEqual((s["cost_usd"], s["cost_status"], s["cost_by_model"], s["cost_unpriced"]),
+                         (2.0475, "ok", {"claude-test-1": 2.0475}, []))
+        self.assertIn("qa-profile.yaml", s["cost_source"])
+        agg = json.loads(self.cli("--report", str(self.ws / "artifacts"), "--json").stdout)["aggregate"]
+        self.assertEqual((agg["cost_usd"], agg["cost_avg_per_run_usd"], agg["runs_with_cost"], agg["cost_status"]), (2.0475, 2.0475, 1, "ok"))
+        self.assertIn("2.0475", self.cli("--report", str(self.ws / "artifacts")).stdout)
+
+    def test_cost_is_recomputed_from_journal_and_partial_without_some_prices(self):
+        self.transcript()
+        self.flow()
+        self.assertEqual(self.summary()["cost_status"], "not_available")
+        prof = self.ws / "qa-profile.yaml"
+        prof.write_text("pricing:\n  per_tokens: 1000\n  models:\n    claude-test-1: { input: 3, output: 15 }\n")
+        self.assertEqual(self.cli("--summarize", str(self.run_dir)).returncode, 0)        # цены появились позже прогона
+        s = self.summary()
+        self.assertEqual((s["cost_usd"], s["cost_status"]), (1.845, "partial"), "токены кэша без цены не оцениваются молча")
+        self.assertEqual(s["cost_unpriced"], ["claude-test-1:cache_read", "claude-test-1:cache_write"])
+        prof.write_text("pricing:\n  models:\n    other-model: { input: 3, output: 15 }\n")
+        self.cli("--summarize", str(self.run_dir))
+        s = self.summary()
+        self.assertEqual((s["cost_usd"], s["cost_status"], s["cost_unpriced"]), (None, "not_available", ["claude-test-1"]))
+        for broken in ("pricing: 5\n", "pricing:\n  models: [1, 2]\n", "pricing:\n  models:\n    m: { input: abc, output: -1 }\n", "pricing:\n\t{{{\n"):
+            prof.write_text(broken)
+            self.assertEqual(self.cli("--summarize", str(self.run_dir)).returncode, 0, broken)
+            self.assertEqual(self.summary()["cost_status"], "not_available", broken)
 
     def test_bind_by_agent_brief_and_never_creates_run_dir(self):
         self.ev("UserPromptSubmit", prompt="go")

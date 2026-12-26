@@ -24,7 +24,9 @@
 Ограничения (подробнее — docs/architecture.md → «Наблюдаемость и метрики»):
   - Bash и запись в обход Write / Edit каталог прогона не определяют; прогоны без `run_id` не учитываются;
   - токены и число LLM-вызовов берутся из транскрипта сессии, формат которого не документирован: не удалось
-    прочитать → `null` и `not_available`; стоимость в данных хука отсутствует → всегда `not_available`;
+    прочитать → `null` и `not_available`;
+  - стоимость — оценка: токены × цены модели из блока `pricing` профиля (Cost = Input × Price_in + Output ×
+    Price_out, плюс токены кэша по своим ценам). Нет блока, цен или токенов → `not_available`; цены в коде нет;
   - длительность инструмента без `duration_ms` в событии считается по часам хука (включает работу хуков).
 Только стандартная библиотека, Python 3.9+.
 """
@@ -252,7 +254,7 @@ def transcript_usage(path, t_from, t_to):
     try:
         main = Path(path)
         files = [main] + sorted((main.with_suffix("") / "subagents").glob("*.jsonl"))
-        seen, models, with_tools = {}, set(), set()
+        seen, models, with_tools, model_of = {}, set(), set(), {}
         for f in files:
             if not f.is_file() or f.stat().st_size > 300 * 1024 * 1024:
                 continue
@@ -272,6 +274,7 @@ def transcript_usage(path, t_from, t_to):
                     cur = {k: num(u.get(k)) or 0 for k in TOKEN_KEYS}
                     old = seen.get(key)
                     seen[key] = cur if not old else {k: max(cur[k], old[k]) for k in TOKEN_KEYS}
+                    model_of[key] = safe(msg.get("model")) or model_of.get(key) or "unknown"
                     content = msg.get("content")
                     if isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "tool_use" for c in content):
                         with_tools.add(key)                                  # ответ с вызовом инструмента = цикл LLM → Tools → LLM
@@ -280,10 +283,112 @@ def transcript_usage(path, t_from, t_to):
         if not seen:
             return None
         out = {k: sum(v[k] for v in seen.values()) for k in TOKEN_KEYS}
-        out.update(llm_calls=len(seen), agent_iterations=len(with_tools), models=sorted(models))
+        by_model = {}
+        for key, v in seen.items():
+            b = by_model.setdefault(model_of[key], dict({k: 0 for k in TOKEN_KEYS}, llm_calls=0))
+            b["llm_calls"] += 1
+            for k in TOKEN_KEYS:
+                b[k] += v[k]
+        out.update(llm_calls=len(seen), agent_iterations=len(with_tools), models=sorted(models), by_model=by_model)
         return out
     except Exception:
         return None
+
+
+# ── стоимость: токены × цены модели из профиля ───────────────────────────────
+PRICE_KEYS = {"input": "input_tokens", "output": "output_tokens",
+              "cache_read": "cache_read_input_tokens", "cache_write": "cache_creation_input_tokens"}
+
+def _scalar(text):
+    text = text.split(" #")[0].strip().strip("\"'")
+    try:
+        return float(text)
+    except ValueError:
+        return text or None
+
+def parse_block(text, key):
+    """Блок `key:` верхнего уровня из YAML-профиля → вложенный dict. Понимает отступы и `{ a: 1, b: 2 }`;
+    этого достаточно для блока pricing, а PyYAML хуку не нужен."""
+    lines, inside, root = text.splitlines(), False, {}
+    stack = [(-1, root)]
+    for raw in lines:
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        if indent == 0:
+            if inside:
+                break
+            inside = bool(re.match(rf"{re.escape(key)}\s*:\s*(#.*)?$", raw))
+            continue
+        if not inside or ":" not in raw:
+            continue
+        name, _, value = raw.strip().partition(":")
+        name, value = name.strip().strip("\"'"), value.strip()
+        while stack[-1][0] >= indent:
+            stack.pop()
+        node = stack[-1][1]
+        if value.startswith("{"):
+            node[name] = {k.strip().strip("\"'"): _scalar(v) for k, _, v in
+                          (item.partition(":") for item in value[1:value.rfind("}")].split(",")) if k.strip()}
+        elif value and not value.startswith("#"):
+            node[name] = _scalar(value)
+        else:
+            node[name] = {}
+            stack.append((indent, node[name]))
+    return root
+
+def load_pricing(root):
+    """`pricing` из qa-profile.yaml (или из qa-profile.example.yaml). Нет блока или цен → {} (стоимость not_available)."""
+    for name in ("qa-profile.yaml", "qa-profile.example.yaml"):
+        try:
+            p = parse_block((Path(root) / name).read_text(encoding="utf-8", errors="replace"), "pricing")
+        except OSError:
+            continue
+        models = {m: {k: v for k, v in (pr or {}).items() if k in PRICE_KEYS and num(v) is not None}
+                  for m, pr in (p.get("models") or {}).items() if isinstance(pr, dict)} if isinstance(p.get("models"), dict) else {}
+        models = {m: pr for m, pr in models.items() if pr}
+        if models:
+            unit = p.get("per_tokens")
+            return {"models": models, "per_tokens": unit if num(unit) else 1000000,
+                    "currency": p.get("currency") if isinstance(p.get("currency"), str) else "USD", "profile": name}
+    return {}
+
+def price_for(model, pricing):
+    """Цены модели: точное имя → самый длинный ключ-префикс (`claude-opus` для `claude-opus-5-5`) → `default`."""
+    models = pricing.get("models") or {}
+    if model in models:
+        return models[model]
+    prefix = max((k for k in models if k != "default" and model.startswith(k)), key=len, default=None)
+    return models.get(prefix) if prefix else models.get("default")
+
+def estimate_cost(by_model, pricing):
+    """Cost = Σ по моделям (Input × Price_in + Output × Price_out + кэш × его цены). Без цен — not_available;
+    нет цены у модели или у вида токенов, который был использован, — partial (сумма только по известным ценам)."""
+    out = {"cost_usd": None, "cost_status": NOT_AVAILABLE, "cost_source": None, "cost_by_model": {}, "cost_unpriced": []}
+    if not pricing:
+        return dict(out, cost_note="в профиле нет блока pricing с ценами модели; в событиях хуков и в транскрипте стоимости нет")
+    if not by_model:
+        return dict(out, cost_note="нет токенов по моделям: транскрипт сессии не прочитан")
+    total, per = 0.0, pricing["per_tokens"]
+    for model, tok in sorted(by_model.items()):
+        price = price_for(model, pricing)
+        if not price:
+            out["cost_unpriced"].append(model)
+            continue
+        cost = 0.0
+        for pk, tk in PRICE_KEYS.items():
+            n = num(tok.get(tk)) or 0
+            if pk in price:
+                cost += n * price[pk] / per
+            elif n:
+                out["cost_unpriced"].append(f"{model}:{pk}")
+        out["cost_by_model"][model] = round(cost, 4)
+        total += cost
+    if not out["cost_by_model"]:
+        return dict(out, cost_note="для моделей прогона в pricing нет цен")
+    return dict(out, cost_usd=round(total, 4), cost_status="partial" if out["cost_unpriced"] else "ok",
+                cost_source=f"оценка: токены из транскрипта × pricing из {pricing['profile']} ({pricing['currency']} за {per:g} токенов)",
+                cost_note="не всё оценено — см. cost_unpriced" if out["cost_unpriced"] else None)
 
 
 # ── сводка ───────────────────────────────────────────────────────────────────
@@ -319,8 +424,10 @@ def flow_status(run_dir):
     except OSError:
         return None
 
-def summarize(events, run_dir=None):
-    """Журнал → сводка. Чистая функция, кроме чтения строки `Status:` из summary.md каталога прогона."""
+def summarize(events, run_dir=None, pricing=None):
+    """Журнал → сводка. Читает только строку `Status:` из summary.md каталога прогона и цены из профиля
+    (pricing=None → `load_pricing(project_dir())`, pricing={} → без стоимости)."""
+    pricing = load_pricing(project_dir()) if pricing is None else pricing
     events = sorted((e for e in events if isinstance(e, dict) and num(e.get("t")) is not None), key=lambda e: e["t"])
     real = [e for e in events if e.get("event") != "usage"]
     starts = {e.get("tool_use_id"): e for e in real if e.get("event") == "tool_start" and e.get("tool_use_id")}
@@ -403,6 +510,14 @@ def summarize(events, run_dir=None):
                       note="транскрипт сессии не прочитан (нет файла, запуск без сохранения сессии или другой формат)")
         llm = {"calls": None, "agent_iterations": None, "latency_avg_ms": None, "latency_status": NOT_AVAILABLE,
                "status": NOT_AVAILABLE, "source": None, "models": []}
+    by_model = {}
+    if usage:
+        raw = usage.get("by_model")
+        if isinstance(raw, dict):
+            by_model = {safe(m): {k: num(v.get(k)) or 0 for k in TOKEN_KEYS + ("llm_calls",)} for m, v in raw.items() if isinstance(v, dict) and safe(m)}
+        elif len(llm["models"]) == 1:                       # журнал без разбивки: одна модель — все токены её
+            by_model = {llm["models"][0]: {k: tokens[k] or 0 for k in TOKEN_KEYS}}
+        tokens["by_model"] = by_model
     rd = Path(run_dir) if run_dir else None
     return {
         "schema": SCHEMA,
@@ -429,8 +544,7 @@ def summarize(events, run_dir=None):
         # LLM Latency хуки не отдают: время запроса к модели событиями не размечено
         "llm": llm,
         "tokens": tokens,
-        "cost_usd": None, "cost_status": NOT_AVAILABLE,
-        "cost_note": "в событиях хуков и в транскрипте стоимости нет; по прайсу она здесь не оценивается",
+        **estimate_cost(by_model, pricing),
     }
 
 def write_summary(run_dir, events=None):
@@ -460,6 +574,7 @@ def aggregate(runs):
     for r in runs:
         flows[r["flow_status"] or "unknown"] = flows.get(r["flow_status"] or "unknown", 0) + 1
     tok = [r["tokens"] for r in runs if r["tokens"]["status"] == "ok"]
+    costs = [r["cost_usd"] for r in runs if r["cost_usd"] is not None]
     return {
         "runs": n, "runs_ok": sum(r["status"] == "ok" for r in runs), "runs_error": sum(r["status"] == "error" for r in runs),
         "runs_incomplete": sum(r["status"] == "incomplete" for r in runs),
@@ -482,7 +597,9 @@ def aggregate(runs):
         "agent_iterations_avg": mean(r["llm"]["agent_iterations"] for r in runs),
         "tokens": ({k: sum(t[k] or 0 for t in tok) for k in TOKEN_KEYS} if tok else {k: None for k in TOKEN_KEYS}),
         "tokens_status": "ok" if tok and len(tok) == n else ("partial" if tok else NOT_AVAILABLE), "runs_with_tokens": len(tok),
-        "cost_usd": None, "cost_status": NOT_AVAILABLE,
+        "cost_usd": round(sum(costs), 4) if costs else None, "runs_with_cost": len(costs),
+        "cost_avg_per_run_usd": round(sum(costs) / len(costs), 4) if costs else None,
+        "cost_status": NOT_AVAILABLE if not costs else ("ok" if len(costs) == n and all(r["cost_status"] == "ok" for r in runs) else "partial"),
     }
 
 def render_report(runs, agg, art):
@@ -509,7 +626,9 @@ def render_report(runs, agg, art):
     L.append(f"  tokens: {NOT_AVAILABLE}" if agg["tokens_status"] == NOT_AVAILABLE else
              f"  input {t['input_tokens']} · output {t['output_tokens']} · cache read {t['cache_read_input_tokens']} · "
              f"cache write {t['cache_creation_input_tokens']} (есть у {agg['runs_with_tokens']} из {agg['runs']} прогонов)")
-    L += [f"  cost: {NOT_AVAILABLE}", "",
+    L += [f"  cost: {NOT_AVAILABLE} (нет блока pricing в профиле или токенов)" if agg["cost_usd"] is None else
+          f"  cost: {agg['cost_usd']:.4f} всего · {agg['cost_avg_per_run_usd']:.4f} на прогон (оценка по pricing профиля; "
+          f"есть у {agg['runs_with_cost']} из {agg['runs']} прогонов, статус {agg['cost_status']})", "",
           "source-id/run_id | status | flow | E2E, с | агенты (сбои) | tools (fail / retry / timeout)"]
     for r in runs:
         tl = r["tools"]

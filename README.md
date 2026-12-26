@@ -57,7 +57,7 @@
 - 🔌 **Адаптеры** — Confluence, file, Jira, Qase, TestRail, markdown; своя система = один файл в `adapters/`
 - 🌍 **Любой язык** — артефакты на языке требований (или заданном), ID и гейты — латиницей
 - 📴 **Offline-режим** — для каждой системы отдельно: нет MCP → нейтральный payload, который можно создать позже
-- 📈 **Наблюдаемость** — хук [`scripts/run-metrics.py`](scripts/run-metrics.py) пишет в каталог прогона `metrics.json`: End-to-End Latency, длительность агентов и инструментов, ошибки, повторы, таймауты, токены; `python3 scripts/run-metrics.py --report artifacts` — Success / Error / Retry / Tool Failure / Timeout Rate за период ([docs/architecture.md](docs/architecture.md#наблюдаемость-и-метрики))
+- 📈 **Наблюдаемость** — хук [`scripts/run-metrics.py`](scripts/run-metrics.py) пишет в каталог прогона `metrics.json`: End-to-End Latency, длительность агентов и инструментов, ошибки, повторы, таймауты, токены и стоимость по ценам модели из профиля; `python3 scripts/run-metrics.py --report artifacts` — Success / Error / Retry / Tool Failure / Timeout Rate за период ([docs/architecture.md](docs/architecture.md#наблюдаемость-и-метрики))
 - 🧪 **Evals** — Golden Dataset из 15 кейсов (корректное выполнение, неоднозначности, противоречия, граничные случаи, prompt injection, критические ситуации); слепой параллельный прогон в песочнице, проверки по трейсу вызовов, LLM-as-a-Judge по ожидаемому и запрещённому поведению, отчёт с pass rate
 
 ## 🔌 Поддерживаемые системы
@@ -353,7 +353,7 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | `payloads/tasks.approved.json`, `cases.approved.json` | 🎯 orchestrator | снимок подтверждённого пакета — create идёт только из него |
 | `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения пользователя |
 | `summary.md` | 🎯 orchestrator | итоговый отчёт и Final Gate |
-| `metrics.jsonl`, `metrics.json` | 📈 хук `run-metrics.py` | журнал событий и сводка прогона: End-to-End Latency, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены (стоимость — `not_available`) |
+| `metrics.jsonl`, `metrics.json` | 📈 хук `run-metrics.py` | журнал событий и сводка прогона: End-to-End Latency, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены, стоимость по ценам `pricing` из профиля (нет цен — `not_available`) |
 
 При Gate 1 = `FAIL` в каталоге остаются только `01`, `run-log.md` и `summary.md`. Артефакт прошлого этапа не перезаписывается — только дополняется ID; прошлые прогоны не трогаются.
 
