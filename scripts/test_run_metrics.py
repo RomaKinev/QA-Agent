@@ -9,6 +9,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOOK = ROOT / "scripts/run-metrics.py"
 T0 = 1_800_000_000_000
+LEVELS = ("INFO", "WARN", "ERROR")
+HEX = set("0123456789abcdef")
+
+def load_hook():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("qa_run_metrics_under_test", HOOK)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+MESSAGES = set(load_hook().MESSAGES.values())
 SECRET_TEXT = "TOP-SECRET-PROMPT-TEXT"          # маркер: не должен попасть в журнал ни из какого поля
 
 
@@ -103,7 +114,7 @@ class TestHook(Sandbox):
         j, s = self.journal(), self.summary()
         self.assertEqual(j[0]["event"], "prompt", "журнал начинается с запроса, который привёл к прогону")
         self.assertEqual(j[-1]["event"], "stop")
-        self.assertEqual((s["schema"], s["run_id"], s["source_id"]), ("qa-agent-run-metrics/1", "20261226-01", "SHOP-promo"))
+        self.assertEqual((s["schema"], s["run_id"], s["source_id"]), ("qa-agent-run-metrics/2", "20261226-01", "SHOP-promo"))
         self.assertEqual((s["status"], s["flow_status"]), ("error", "PARTIAL"), "сбой агента → error; итог флоу — из summary.md")
         self.assertEqual(s["duration_ms"], j[-1]["t"] - j[0]["t"])
         self.assertEqual(s["user_wait_ms"], 60000)
@@ -130,9 +141,16 @@ class TestHook(Sandbox):
         for leak in (SECRET_TEXT, "196610", "qa-profile.yaml", "transcript", str(self.tmp), "boom", "crashed", "timed out"):
             self.assertNotIn(leak, raw, leak)
         allowed = {"ts", "t", "event", "session", "actor", "agent_id", "tool", "tool_use_id", "ok", "duration_ms", "error_kind",
-                   "subagent", "stage", "handoff_status", "gate", "mode", "total_tokens", "tool_uses", "source", "reason", "background"}
+                   "subagent", "stage", "handoff_status", "gate", "mode", "total_tokens", "tool_uses", "source", "reason", "background",
+                   "level", "trace_id", "span_id", "parent_span_id", "step", "message", "artifact", "retry", "attempt", "status",
+                   "gate_name", "agent", "limit", "on_exceed"}
         for e in self.journal():
             self.assertLessEqual(set(e), allowed, e)
+            self.assertIn(e["message"], MESSAGES, "сообщение — только из фиксированного набора шаблонов")
+        for fmt in ("text", "log"):
+            out = self.cli("--trace", str(self.run_dir), "--format", fmt).stdout
+            for leak in (SECRET_TEXT, "196610", "qa-profile.yaml", str(self.tmp), "boom", "crashed", "timed out"):
+                self.assertNotIn(leak, out, (fmt, leak))
 
     def test_tokens_and_cost_not_available_without_transcript(self):
         self.flow()
@@ -202,7 +220,7 @@ class TestHook(Sandbox):
         run.mkdir(parents=True)
         self.ev("PreToolUse", tool_name="Read", tool_use_id="t1", tool_input={"file_path": "x"}, agent_type="requirement-reviewer", agent_id="ag")
         self.assertEqual([e["event"] for e in map(json.loads, (run / "metrics.jsonl").read_text().splitlines())],
-                         ["prompt", "tool_start", "tool_start"])
+                         ["prompt", "step_start", "tool_start", "tool_start"])
 
     def test_requests_without_a_run_leave_no_files(self):
         self.ev("SessionStart", source="startup")
@@ -254,8 +272,314 @@ class TestHook(Sandbox):
     def test_writes_only_inside_run_dir(self):
         self.flow()
         created = sorted(str(p.relative_to(self.ws)) for p in self.ws.rglob("*") if p.is_file())
+        self.cli("--trace", str(self.run_dir))                       # просмотр трассы файлов не создаёт
+        created = sorted(str(p.relative_to(self.ws)) for p in self.ws.rglob("*") if p.is_file())
         self.assertEqual(created, ["artifacts/SHOP-promo/20261226-01/metrics.json", "artifacts/SHOP-promo/20261226-01/metrics.jsonl",
                                    "artifacts/SHOP-promo/20261226-01/run-log.md", "artifacts/SHOP-promo/20261226-01/summary.md"])
+
+
+class TestTrace(Sandbox):
+    """Структурированный лог и трассировка: уровни, trace / span, этапы, гейты, просмотр и экспорт."""
+    DIR = "artifacts/SHOP-promo/20261226-01"
+
+    def agent(self, tid, name, stage, handoff, inner=(), aid=None, extra=""):
+        """Вызов агента целиком: Pre Agent → SubagentStart → его инструменты → SubagentStop → Post Agent с HANDOFF."""
+        brief = f"STAGE: {stage}\nARTIFACT_DIR: {self.DIR}/\n{SECRET_TEXT}"
+        sub = {"agent_id": aid or f"ag-{tid}", "agent_type": name}
+        self.ev("PreToolUse", tool_name="Agent", tool_use_id=tid, tool_input={"subagent_type": name, "prompt": brief})
+        self.ev("SubagentStart", **sub)
+        for i, tool in enumerate(inner):
+            self.tool(tool, f"{tid}-{i}", {"q": SECRET_TEXT}, **sub)
+        self.ev("SubagentStop", **sub)
+        self.agent_end(tid, name, brief, handoff, extra)
+
+    def agent_end(self, tid, name, brief, handoff, extra=""):
+        status, gate = handoff
+        text = f"HANDOFF\nagent: {name}  status: {status}  mode: offline\ngate: {gate}\nerrors: {extra or '-'}\n{SECRET_TEXT}"
+        self.ev("PostToolUse", tool_name="Agent", tool_use_id=tid, tool_input={"subagent_type": name, "prompt": brief},
+                tool_response={"status": "completed", "content": [{"type": "text", "text": text}]})
+
+    def full_flow(self):
+        """review → Gate 1 → design 2a ‖ 2b → create tracker → create TMS → summary с таблицей гейтов."""
+        self.ev("UserPromptSubmit", prompt=f"/qa-flow x {SECRET_TEXT}")
+        self.write(f"{self.DIR}/run-log.md", "w1")
+        self.agent("a1", "requirement-reviewer", "review", ("DONE", "PASS WITH NOTES"), ["Read", "Write"])
+        brief = f"STAGE: design\nARTIFACT_DIR: {self.DIR}/\n"
+        for tid, name in (("a2", "task-designer"), ("a3", "test-designer")):                    # параллельно: оба Pre, затем оба Post
+            self.ev("PreToolUse", tool_name="Agent", tool_use_id=tid, tool_input={"subagent_type": name, "prompt": brief})
+        for aid, name in (("ag-t", "task-designer"), ("ag-c", "test-designer")):
+            self.ev("SubagentStart", agent_id=aid, agent_type=name)
+        self.tool("Write", "d1", {"file_path": str(self.ws / self.DIR / "03_test_model.md")}, agent_id="ag-c", agent_type="test-designer")
+        self.tool("Write", "d2", {"file_path": str(self.ws / self.DIR / "02_tasks.md")}, agent_id="ag-t", agent_type="task-designer")
+        self.agent_end("a3", "test-designer", brief, ("DONE", "PASS"))
+        self.agent_end("a2", "task-designer", brief, ("DONE", "PASS"))
+        self.tool("AskUserQuestion", "q1", {"questions": [SECRET_TEXT]}, dt=30000)
+        self.agent("a4", "task-designer", "create", ("DONE", "PASS"), ["mcp__atlassian__createJiraIssue"])
+        self.agent("a5", "test-designer", "create", ("DONE", "PASS"), ["mcp__qase__qase_case_create"])
+        self.write(f"{self.DIR}/summary.md", "w2", "# Summary\nStatus: SUCCESS · Team: QA\n## 6. Quality gates\n"
+                   "| Gate | Result | Проверено оркестратором | Комментарий |\n|---|---|---|---|\n"
+                   f"| Gate 1 | PASS WITH NOTES | да | {SECRET_TEXT} |\n| Gate 2a | PASS | да | ok |\n| Gate 2b | PASS | да | ok |\n"
+                   f"| Final Gate | PASS | да | {SECRET_TEXT} |\n")
+        self.ev("Stop")
+
+    def gate1_stop(self):
+        self.ev("UserPromptSubmit", prompt="/qa-flow x")
+        self.write(f"{self.DIR}/run-log.md", "w1")
+        self.agent("a1", "requirement-reviewer", "review", ("DONE", "FAIL"), ["Read", "Write"])
+        self.write(f"{self.DIR}/summary.md", "w2", "# Summary\nStatus: FAILED · Team: QA\n| Gate | Result | x | y |\n|---|---|---|---|\n"
+                   f"| Gate 1 | FAIL | да | Blocker ISS-1 {SECRET_TEXT} |\n| Gate 2a | — | — | не выполнялся |\n| Final Gate | — | — | — |\n")
+        self.ev("Stop")
+
+    def test_every_record_has_level_trace_span_and_message(self):
+        self.flow()
+        j, hook = self.journal(), load_hook()
+        tid = hook.trace_id_of(self.run_dir)
+        self.assertEqual((len(tid), set(tid) <= HEX), (32, True))
+        for e in j:
+            self.assertIn(e["level"], LEVELS, e)
+            self.assertEqual(e["trace_id"], tid, "один Trace ID на прогон, выводится из source-id и run_id")
+            self.assertTrue(len(e["span_id"]) == 16 and set(e["span_id"]) <= HEX, e)
+            self.assertIn(e["message"], MESSAGES)
+        self.assertNotEqual(tid, hook.trace_id_of(self.ws / "artifacts/SHOP-promo/20261226-02"))
+
+    def test_levels_by_event_kind(self):
+        self.flow()
+        self.ev("StopFailure", error="rate_limit")
+        lv = lambda **want: [e["level"] for e in self.journal() if all(e.get(k) == v for k, v in want.items())]
+        self.assertEqual(lv(event="prompt"), ["INFO"])
+        self.assertEqual(lv(event="tool_end", tool_use_id="t1"), ["INFO"], "штатный вызов")
+        self.assertEqual(lv(event="tool_end", tool_use_id="t3"), ["WARN"], "таймаут")
+        self.assertEqual(lv(event="tool_start", tool_use_id="t4"), ["WARN"], "повтор после ошибки того же инструмента")
+        self.assertEqual(lv(event="tool_end", tool_use_id="t4"), ["INFO"])
+        self.assertEqual(lv(event="tool_end", tool_use_id="t5"), ["ERROR"], "сбой инструмента")
+        self.assertEqual(lv(event="tool_end", tool_use_id="a1"), ["INFO"])
+        self.assertEqual(lv(event="tool_end", tool_use_id="a2"), ["ERROR"], "сбой агента")
+        self.assertEqual(lv(event="step_finish", stage="review"), ["INFO"])
+        self.assertEqual(lv(event="step_finish", stage="design"), ["ERROR"])
+        self.assertEqual(lv(event="tool_unfinished", tool_use_id="t7"), ["WARN"], "вызов, отклонённый хуком: нет события завершения")
+        self.assertEqual(lv(event="stop"), ["INFO"])
+        self.assertEqual(lv(event="stop_failure"), ["ERROR"])
+        self.assertTrue(all(e.get("retry") for e in self.journal() if e.get("tool_use_id") == "t4"))
+        s = self.summary()
+        self.assertEqual(s["log_levels"], {lvl: sum(e["level"] == lvl for e in self.journal()) for lvl in LEVELS})
+        self.assertEqual([(a["level"], a["event"], a.get("tool"), a.get("error_kind")) for a in s["alerts"]][:3],
+                         [("WARN", "tool_end", "mcp__atlassian__getConfluenceContent", "timeout"),
+                          ("WARN", "tool_start", "mcp__atlassian__getConfluenceContent", None), ("ERROR", "tool_end", "Grep", "error")])
+        self.assertEqual(s["alerts"][-1]["event"], "stop_failure")
+
+    def test_failed_and_blocked_handoff_levels(self):
+        self.ev("UserPromptSubmit", prompt="x")
+        self.write(f"{self.DIR}/run-log.md", "w1")
+        self.agent("a1", "requirement-reviewer", "review", ("BLOCKED", "FAIL"))
+        self.agent("a2", "requirement-reviewer", "review", ("FAILED", "FAIL"))
+        self.ev("Stop")
+        ends = [e for e in self.journal() if e["event"] == "tool_end" and e["tool"] == "Agent"]
+        self.assertEqual([(e["level"], e["handoff_status"]) for e in ends], [("WARN", "BLOCKED"), ("ERROR", "FAILED")])
+        fin = [e for e in self.journal() if e["event"] == "step_finish"]
+        self.assertEqual([(e["attempt"], e["status"], e["gate"], e["level"]) for e in fin], [(1, "BLOCKED", "FAIL", "WARN"), (2, "FAILED", "FAIL", "ERROR")])
+
+    def test_span_tree_is_connected(self):
+        self.full_flow()
+        j, s = self.journal(), self.summary()
+        spans = {sp["span_id"]: sp for sp in s["spans"]}
+        roots = [sp for sp in s["spans"] if sp["parent_span_id"] is None]
+        self.assertEqual([r["kind"] for r in roots], ["run"], "родителя нет только у корня")
+        for sp in s["spans"]:
+            if sp["parent_span_id"] is not None:
+                self.assertIn(sp["parent_span_id"], spans, sp)
+        for e in j:                                             # записи журнала ссылаются на те же spans
+            self.assertIn(e["span_id"], spans, e)
+            if e["span_id"] != roots[0]["span_id"]:
+                self.assertEqual(e["parent_span_id"], spans[e["span_id"]]["parent_span_id"], e)
+        kind = lambda sid: spans[sid]["kind"]
+        for sp in s["spans"]:
+            parent = sp["parent_span_id"]
+            if sp["kind"] == "agent":
+                self.assertEqual((kind(parent), spans[parent]["name"]), ("step", sp["step"]), "вызов агента лежит в span своего этапа")
+            if sp["kind"] == "tool" and sp["actor"] != "main":
+                self.assertEqual((kind(parent), spans[parent]["name"]), ("agent", sp["actor"]), "инструмент субагента вложен в его span")
+            if sp["kind"] == "tool" and sp["actor"] == "main":
+                self.assertEqual(kind(parent), "run")
+            if sp["kind"] == "step":
+                self.assertEqual(kind(parent), "run")
+        by_artifact = {sp["artifact"]: spans[sp["parent_span_id"]]["name"] for sp in s["spans"] if sp.get("artifact", "").startswith("0")}
+        self.assertEqual(by_artifact, {"02_tasks": "task-designer", "03_test_model": "test-designer"}, "параллельные агенты не перепутаны")
+
+    def test_steps_and_gates_of_full_flow(self):
+        self.full_flow()
+        j, s = self.journal(), self.summary()
+        marks = [(e["event"], e["stage"]) for e in j if e["event"] in ("step_start", "step_finish")]
+        self.assertEqual(marks, [("step_start", "review"), ("step_finish", "review"), ("step_start", "design"), ("step_finish", "design"),
+                                 ("step_start", "create"), ("step_finish", "create"), ("step_start", "create"), ("step_finish", "create")])
+        self.assertEqual([(x["step"], x["attempt"], x["status"], x["gate"], x["agents"]) for x in s["steps"]],
+                         [("review", 1, "DONE", "PASS WITH NOTES", ["requirement-reviewer"]),
+                          ("design", 1, "DONE", "PASS", ["task-designer", "test-designer"]),
+                          ("create", 1, "DONE", "PASS", ["task-designer"]), ("create", 2, "DONE", "PASS", ["test-designer"])])
+        for e in j:
+            if e["event"] == "step_finish":
+                self.assertGreater(e["duration_ms"], 0)
+        design = next(x for x in s["steps"] if x["step"] == "design")
+        self.assertEqual(design["duration_ms"], 9000, "этап — от первого вызова агента до завершения последнего")
+        handoff = [(g["gate_name"], g["gate"], g["agent"]) for g in s["gates"] if g["source"] == "handoff"]
+        self.assertEqual(handoff, [("Gate 1", "PASS WITH NOTES", "requirement-reviewer"), ("Gate 2b", "PASS", "test-designer"),
+                                   ("Gate 2a", "PASS", "task-designer"), (None, "PASS", "task-designer"), (None, "PASS", "test-designer")])
+        final = [(g["gate_name"], g["gate"], g["agent"]) for g in s["gates"] if g["source"] == "summary"]
+        self.assertEqual(final, [("Gate 1", "PASS WITH NOTES", "main"), ("Gate 2a", "PASS", "main"), ("Gate 2b", "PASS", "main"), ("Final Gate", "PASS", "main")])
+        for e in j:
+            if e["event"] == "quality_gate":
+                self.assertEqual((e["step"], e["reason"]), ("gate", None), "причины гейта в событиях нет — поле null")
+        self.assertEqual((s["status"], s["flow_status"], s["log_levels"]["ERROR"], s["log_levels"]["WARN"]), ("ok", "SUCCESS", 0, 0))
+        self.assertEqual({e.get("step") for e in j if e.get("agent_id")}, {"review", "design", "create"}, "step субагента — STAGE из брифа")
+
+    def test_stop_on_gate_1(self):
+        self.gate1_stop()
+        j, s = self.journal(), self.summary()
+        self.assertEqual([(x["step"], x["status"], x["gate"], x["level"]) for x in s["steps"]], [("review", "DONE", "FAIL", "WARN")])
+        self.assertEqual([(g["gate_name"], g["gate"], g["source"]) for g in s["gates"]], [("Gate 1", "FAIL", "handoff"), ("Gate 1", "FAIL", "summary")])
+        self.assertEqual({e["level"] for e in j if e["event"] == "quality_gate"}, {"WARN"}, "FAIL гейта — WARN: система отработала как задумано")
+        self.assertEqual((s["status"], s["flow_status"], s["log_levels"]["ERROR"]), ("ok", "FAILED", 0))
+        self.assertFalse([e for e in j if e.get("stage") in ("design", "create")], "после FAIL на Gate 1 этапов design / create нет")
+        text = self.cli("--trace", str(self.run_dir)).stdout
+        self.assertIn("Quality Gate Gate 1: FAIL", text)
+        self.assertNotIn("Design", text)
+
+    def test_summary_is_rewritten_without_duplicate_gates(self):
+        self.gate1_stop()
+        self.ev("UserPromptSubmit", prompt="поправь summary")
+        p = self.ws / self.DIR / "summary.md"
+        self.ev("PreToolUse", tool_name="Edit", tool_use_id="w3", tool_input={"file_path": str(p), "old_string": "a", "new_string": "b"})
+        self.ev("PostToolUse", tool_name="Edit", tool_use_id="w3", tool_input={"file_path": str(p)}, tool_response={})
+        self.ev("Stop")
+        j = self.journal()
+        self.assertEqual(len([e for e in j if e["event"] == "quality_gate" and e["source"] == "summary"]), 1, "тот же гейт дважды не пишется")
+        self.assertEqual(len({e["trace_id"] for e in j}), 1, "следующий запрос того же прогона — та же трасса")
+
+    def test_step_attempt_continues_in_next_request(self):
+        self.gate1_stop()
+        self.ev("UserPromptSubmit", prompt="ещё раз")
+        self.agent("b1", "requirement-reviewer", "review", ("DONE", "PASS"))
+        self.ev("Stop")
+        starts = [e for e in self.journal() if e["event"] == "step_start"]
+        self.assertEqual([e["attempt"] for e in starts], [1, 2])
+        self.assertEqual(len({e["span_id"] for e in starts}), 2)
+
+    def test_limit_events(self):
+        self.ev("UserPromptSubmit", prompt="x")
+        self.write(f"{self.DIR}/run-log.md", "w1")
+        self.agent("a1", "test-designer", "design", ("BLOCKED", "FAIL"), extra="limit exceeded: max_cases 80 > 60")
+        self.tool("mcp__qase__qase_case_create", "m1", fail={"error": "LIMIT EXCEEDED: max_tool_calls 41 > 40; on_exceed=stop\nВызовы остановлены"})
+        self.write(f"{self.DIR}/summary.md", "w2", "Status: PARTIAL\n## Limits and budget\n| Limit | Value | Actual | Checked by | Result |\n|---|---|---|---|---|\n"
+                   "| max_agent_calls | 9 | 4 | agent | ok |\n| max_cases | 60 | 80 | agent | exceeded → fallback |\n| `max_execution_seconds` | 900 | 950 | external | exceeded → escalate |\n")
+        self.ev("Stop")
+        got = [(e["limit"], e.get("on_exceed"), e["source"], e["level"]) for e in self.journal() if e["event"] == "limit_exceeded"]
+        self.assertEqual(got, [("max_cases", None, "handoff", "WARN"), ("max_tool_calls", "stop", "tool_error", "ERROR"),
+                               ("max_cases", "fallback", "summary", "WARN"), ("max_execution_seconds", "escalate", "summary", "WARN")])
+        self.assertNotIn("80 > 60", (self.run_dir / "metrics.jsonl").read_text())
+        self.assertIn("max_execution_seconds → escalate", self.cli("--trace", str(self.run_dir)).stdout)
+
+    def test_old_format_journal_is_read(self):
+        """Журнал схемы /1 (без level / trace_id / span_id) читается: поля достраиваются при чтении, файл не меняется."""
+        self.full_flow()
+        new = self.summary()
+        derived = ("step_start", "step_finish", "quality_gate", "limit_exceeded", "tool_unfinished")
+        drop = ("level", "trace_id", "span_id", "parent_span_id", "step", "message", "artifact", "retry")
+        old = [{k: v for k, v in e.items() if k not in drop} for e in self.journal() if e["event"] not in derived]
+        raw = "\n".join(map(json.dumps, old)) + "\n"
+        (self.run_dir / "metrics.jsonl").write_text(raw)
+        self.assertEqual(self.cli("--summarize", str(self.run_dir)).returncode, 0)
+        s = self.summary()
+        self.assertEqual((self.run_dir / "metrics.jsonl").read_text(), raw, "старый журнал не переписывается")
+        for key in ("status", "duration_ms", "active_ms", "agents", "tools", "operations", "tokens", "trace_id"):
+            self.assertEqual(s[key], new[key], key)
+        self.assertEqual([(x["step"], x["status"], x["gate"]) for x in s["steps"]], [(x["step"], x["status"], x["gate"]) for x in new["steps"]])
+        self.assertEqual([g["gate_name"] for g in s["gates"]], ["Gate 1", "Gate 2b", "Gate 2a", None, None], "гейты из HANDOFF; таблицу summary.md старый журнал не хранил")
+        ids = {sp["span_id"] for sp in s["spans"]}
+        self.assertTrue(all(sp["parent_span_id"] in ids for sp in s["spans"] if sp["kind"] != "run"))
+        self.assertIn("S2 Review", self.cli("--trace", str(self.run_dir)).stdout)
+        self.assertEqual(self.cli("--report", str(self.ws / "artifacts"), "--json").returncode, 0)
+
+    def test_trace_text_output(self):
+        self.flow()
+        p = self.cli("--trace", str(self.run_dir))
+        self.assertEqual(p.returncode, 0, p.stderr)
+        text = p.stdout
+        self.assertIn(f"Trace {self.summary()['trace_id']} · SHOP-promo/20261226-01", text)
+        self.assertIn("S1 Старт → S2 Review (10.5 с) → S3 Quality Gate Gate 1: PASS WITH NOTES → S4 Design (1.0 с) → S5 Конец (PARTIAL)", text)
+        lines = text.splitlines()
+        row = lambda needle: next(l for l in lines if needle in l)
+        self.assertTrue(row("Review (10.5 с) — DONE").startswith("S2"))
+        self.assertIn("requirement-reviewer (42.0 с) — DONE · offline", text)
+        self.assertIn("[WARN timeout]", row("mcp__atlassian__getConfluenceContent (1.0 с)"))
+        self.assertIn("[WARN retry]", row("mcp__atlassian__getConfluenceContent (2.5 с)"))
+        self.assertIn("[ERROR error]", row("Grep (1.0 с)"))
+        self.assertIn("[WARN unfinished]", row("Bash"))
+        self.assertIn("Write → summary", text)
+        self.assertGreater(row("Grep (1.0 с)").index("Grep"), row("requirement-reviewer (42.0 с)").index("requirement-reviewer"), "инструменты вложены в агента")
+        self.assertGreater(row("requirement-reviewer (42.0 с)").index("requirement-reviewer"), row("Review (10.5 с) — DONE").index("Review"))
+        self.assertEqual(self.cli("--trace", str(self.ws)).returncode, 1)
+        self.assertEqual(self.cli("--trace", str(self.run_dir), "--format", "xml").returncode, 1)
+
+    def test_trace_log_output(self):
+        self.flow()
+        lines = self.cli("--trace", str(self.run_dir), "--format", "log").stdout.splitlines()
+        self.assertEqual(len(lines), len(self.journal()))
+        cells = [[c.strip() for c in l.split(" | ")] for l in lines]
+        self.assertIn(["INFO", "step_start", "review"], [c[1:4] for c in cells], "строка как на слайде: INFO | step_start | review")
+        self.assertIn(["ERROR", "tool_end", "review", "requirement-reviewer", "Grep", "error"], [c[1:7] for c in cells])
+        self.assertTrue(all(len(c) == 9 for c in cells))
+
+    def test_otlp_export(self):
+        self.full_flow()
+        before = sorted(p.name for p in self.run_dir.iterdir())
+        p = self.cli("--trace", str(self.run_dir), "--format", "otlp-json")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(sorted(x.name for x in self.run_dir.iterdir()), sorted(before + ["trace.otlp.json"]), "экспорт — один файл в каталоге прогона")
+        raw = (self.run_dir / "trace.otlp.json").read_text()
+        self.assertEqual(raw.count("\n"), 1, "один объект TracesData на строку (подходит и как JSON Lines)")
+        data = json.loads(raw)
+        self.assertEqual(list(data), ["resourceSpans"])
+        rs = data["resourceSpans"][0]
+        self.assertIn({"key": "service.name", "value": {"stringValue": "qa-agent"}}, rs["resource"]["attributes"])
+        scope = rs["scopeSpans"][0]
+        self.assertEqual(set(scope["scope"]), {"name", "version"})
+        spans, s = scope["spans"], self.summary()
+        self.assertEqual(len(spans), len(s["spans"]))
+        ids = {sp["spanId"] for sp in spans}
+        self.assertEqual(len(ids), len(spans))
+        for sp in spans:
+            self.assertLessEqual(set(sp), {"traceId", "spanId", "parentSpanId", "name", "kind", "startTimeUnixNano", "endTimeUnixNano",
+                                           "attributes", "events", "status"}, "только поля Span из trace.proto, lowerCamelCase")
+            self.assertEqual(sp["traceId"], s["trace_id"])
+            self.assertTrue(len(sp["traceId"]) == 32 and set(sp["traceId"]) <= HEX and set(sp["traceId"]) != {"0"}, "hex, 16 байт, не нули")
+            self.assertTrue(len(sp["spanId"]) == 16 and set(sp["spanId"]) <= HEX and set(sp["spanId"]) != {"0"})
+            self.assertIn(sp["kind"], (1, 3), "enum — числом")
+            self.assertIn(sp["status"]["code"], (0, 1, 2))
+            for key in ("startTimeUnixNano", "endTimeUnixNano"):
+                self.assertTrue(isinstance(sp[key], str) and sp[key].isdigit() and len(sp[key]) == 19, "64-битное число — десятичной строкой, наносекунды")
+            self.assertLessEqual(int(sp["startTimeUnixNano"]), int(sp["endTimeUnixNano"]))
+            for a in sp["attributes"] + [a for ev in sp["events"] for a in ev["attributes"]]:
+                self.assertEqual(set(a), {"key", "value"})
+                (kind, value), = a["value"].items()
+                self.assertIn(kind, ("stringValue", "intValue", "boolValue"))
+                self.assertIsInstance(value, bool if kind == "boolValue" else str)
+            if "parentSpanId" in sp:
+                self.assertIn(sp["parentSpanId"], ids)
+        self.assertEqual([sp["name"] for sp in spans if "parentSpanId" not in sp], ["qa-flow"], "у корня нет parentSpanId")
+        self.assertEqual(int(spans[0]["startTimeUnixNano"]), self.journal()[0]["t"] * 1_000_000)
+        self.assertNotIn(SECRET_TEXT, raw)
+        out = self.tmp / "export" / "t.json"
+        out.parent.mkdir()
+        self.assertEqual(self.cli("--trace", str(self.run_dir), "--format", "otlp-json", "--out", str(out)).returncode, 0)
+        self.assertEqual(out.read_text(), raw)
+
+    def test_otlp_marks_errors(self):
+        self.flow()
+        self.cli("--trace", str(self.run_dir), "--format", "otlp-json")
+        spans = json.loads((self.run_dir / "trace.otlp.json").read_text())["resourceSpans"][0]["scopeSpans"][0]["spans"]
+        code = {sp["name"]: sp["status"]["code"] for sp in spans}
+        self.assertEqual((code["Grep"], code["task-designer"], code["Bash"], code["Read"]), (2, 2, 0, 1), "2 ERROR · 0 UNSET (нет завершения) · 1 OK")
+        bash = next(sp for sp in spans if sp["name"] == "Bash")
+        self.assertEqual([ev["name"] for ev in bash["events"]], ["tool_unfinished"])
 
 
 class TestCli(Sandbox):

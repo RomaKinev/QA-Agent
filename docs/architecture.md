@@ -169,7 +169,8 @@
 ```
 события Claude Code ──► run-metrics.py ──► <run>/metrics.jsonl ──(Stop / SessionEnd)──► <run>/metrics.json
 UserPromptSubmit · PreToolUse · PostToolUse · PostToolUseFailure            │
-SubagentStart / SubagentStop · Stop · StopFailure · SessionStart / End      └─► --report <artifacts_dir>: метрики за период
+SubagentStart / SubagentStop · Stop · StopFailure · SessionStart / End      ├─► --report <artifacts_dir>: метрики за период
+                                                                            └─► --trace <run>: трасса, лог, экспорт OTLP/JSON
 ```
 
 | Метрика (слайд) | Откуда | Поле `metrics.json` |
@@ -215,6 +216,74 @@ pricing:
 - Без `duration_ms` в событии длительность считается по часам хука и включает работу других хуков. Отклонённый хуком или правами вызов остаётся без завершения — `tools.unfinished`.
 - Прогон без `run_id` в пути (старый формат каталога) и файлы, записанные через Bash, каталог не определяют. Два прогона в одном запросе пользователя разделяются по моменту первой записи во второй каталог. Субагент, запущенный в фоне, учитывается только по своим вызовам инструментов.
 - Формулы метрик за период взяты со слайда «Метрики стабильности» (лекция 13) и повторены в выводе `--report`; для eval-прогонов те же метрики считает `evals/metrics.py` по `eval_results.json`.
+
+### Логи и трассировка
+Журнал `metrics.jsonl` — это и есть структурированный лог прогона (слайды «Логирование действий агента», «Tracing и отслеживание Workflow»): одна запись JSON на событие, отдельного `agent.log` нет.
+
+**Структура записи.** Соответствие полям со слайда: `timestamp` → `ts` (+ `t`, мс), `agent` → `actor` (кто выполнил действие; у вызова агента вызываемый — `subagent`), остальные имена совпадают.
+
+| Поле | Значение |
+|---|---|
+| `ts`, `t` | время события (UTC и мс по часам хука) |
+| `level` | `INFO` — штатное событие; `WARN` — повтор, таймаут, прерванный вызов, вызов без завершения (отклонён хуком / правами), `BLOCKED` в HANDOFF, `FAIL` гейта, превышение лимита с `escalate` / `fallback`; `ERROR` — сбой инструмента или агента, `FAILED` в HANDOFF, `StopFailure`, превышение лимита с `stop` |
+| `event` | `prompt`, `tool_start`, `tool_end`, `agent_start`, `agent_stop`, `stop`, `stop_failure`, `session_start`, `session_end`, `usage` и выведенные хуком `step_start`, `step_finish`, `quality_gate`, `limit_exceeded`, `tool_unfinished` |
+| `trace_id` | один на прогон: `sha256("qa-agent-run/<source-id>/<run_id>")[:32]` |
+| `span_id`, `parent_span_id` | шаг трассы и его родитель: `sha256(trace_id + "/" + ключ)[:16]`, ключ — `run`, `step/<этап>/<попытка>`, `agent/<tool_use_id>`, `tool/<tool_use_id>`, `gate/…` |
+| `step` | этап Workflow: `review` / `design` / `create` (из `STAGE:` брифа; у событий субагента — этап его вызова), `gate` у `quality_gate`, `summary` у записи `summary.md`; у остальных действий оркестратора поля нет |
+| `tool`, `subagent`, `artifact` | имя инструмента; вызываемый агент; имя записанного артефакта из закрытого списка (`01_requirements_review`, `02_tasks`, `03_test_model`, `summary`, `run-log`, `payloads/…`) — не путь |
+| `status`, `gate`, `duration_ms` | итог шага (`DONE` / `BLOCKED` / `FAILED` из HANDOFF, `ERROR` — вызов агента упал), значение гейта, длительность |
+| `message` | короткая строка из фиксированного набора шаблонов (`MESSAGES` в хуке), без подстановок из данных |
+
+Пример записи:
+```json
+{"ts":"2027-01-15T08:00:10.000Z","t":1800000010000,"event":"tool_end","session":"sess-1","actor":"requirement-reviewer","agent_id":"ag-1","tool":"mcp__atlassian__getConfluenceContent","tool_use_id":"t3","ok":false,"error_kind":"timeout","level":"WARN","trace_id":"810a95ecce8325c88205af1b103a69cc","span_id":"2058b8578219af97","message":"tool call timeout","parent_span_id":"e7cdf9df3e237678","step":"review"}
+```
+
+**Trace и span.** Цепочка «Workflow → агент → Tool»: span прогона → span этапа → span вызова агента → span вызова инструмента внутри субагента; инструменты самого оркестратора и гейты из `summary.md` лежат прямо в span прогона. Идентификаторы не случайные, а вычисляются из `source-id`, `run_id` и `tool_use_id`. Причины: следующий запрос того же прогона («да, создавай») и другая сессия попадают в ту же трассу без общего состояния; журнал старого формата достраивается при чтении теми же правилами; повторный экспорт даёт те же ID. Цена — два прогона с одинаковыми `source-id` и `run_id` на разных машинах получат один `trace_id`.
+
+**Этапы и гейты — только из того, что видит хук.**
+- `step_start` / `step_finish` — этап открыт, пока работает хотя бы один вызов агента с этим `STAGE` (параллельные 2a ‖ 2b — один этап `design`); у `step_finish` — `status`, худший `gate` и `duration_ms`. Повтор этапа — новая попытка (`attempt`).
+- `quality_gate` с `source: handoff` — строка `gate:` из HANDOFF агента (`gate_name`: `Gate 1` для `review`, `Gate 2a` / `Gate 2b` для `design`; для `create` имени нет — `null`); с `source: summary` — строки таблицы «Quality gates» в `summary.md` (решение оркестратора, включая `Final Gate`). Поле `reason` всегда `null`: причина гейта — свободный текст артефакта, хук его не разбирает и в журнал не переносит.
+- `limit_exceeded` — имя лимита (`max_…`) и действие из таблицы «Limits and budget» в `summary.md`, из строки `errors: limit exceeded: …` в HANDOFF или из текста отказа `LIMIT EXCEEDED: …`; числа «факт > значение» не пишутся.
+- `tool_unfinished` — у начатого вызова нет события завершения к концу хода: его отклонил хук (лимиты, privacy guard, guard инструментов) или права, либо ход прервали. Какой именно хук отклонил — событие не сообщает.
+
+**Сводка** (`metrics.json`, схема `qa-agent-run-metrics/2`; все поля схемы `/1` сохранены без изменений): `trace_id`, `log_levels` (число записей по уровням), `alerts` (WARN / ERROR: вид, место, `span_id` — без текстов ошибок), `steps`, `gates`, `spans` (плоский список с `parent_span_id`, видом `run` / `step` / `agent` / `tool` / `gate`, длительностью и уровнем).
+
+```bash
+python3 scripts/run-metrics.py --trace artifacts/<source-id>/<run_id>                      # трасса: S1 Старт → S2 Review (…) → S3 Quality Gate → …
+python3 scripts/run-metrics.py --trace artifacts/<source-id>/<run_id> --format log         # лог строками: время | INFO | step_start | review | …
+python3 scripts/run-metrics.py --trace artifacts/<source-id>/<run_id> --format otlp-json   # экспорт: <run>/trace.otlp.json (или --out <файл>)
+```
+```
+S1 Старт → S2 Review (10.5 с) → S3 Quality Gate Gate 1: PASS WITH NOTES → S4 Design (1.0 с) → S5 Конец (PARTIAL)
+
+S1  Старт
+    ├─ Write → run-log (1.0 с)
+S2  ├─ Review (10.5 с) — DONE · gate PASS WITH NOTES
+    │  ├─ requirement-reviewer (42.0 с) — DONE · offline
+    │  │  ├─ mcp__atlassian__getConfluenceContent (1.0 с)  [WARN timeout]
+    │  │  ├─ mcp__atlassian__getConfluenceContent (2.5 с)  [WARN retry]
+    │  │  └─ Grep (1.0 с)  [ERROR error]
+S3  │  └─ Quality Gate · Gate 1: PASS WITH NOTES (requirement-reviewer)
+S4  ├─ Design (1.0 с) — ERROR  [ERROR]
+    │  └─ task-designer (1.0 с)  [ERROR error]
+    ├─ Bash (—)  [WARN unfinished]
+    └─ Write → summary (1.0 с)
+S5  Конец (PARTIAL)
+```
+
+**Экспорт OTLP/JSON.** Файл — один объект `TracesData` (`resourceSpans → scopeSpans → spans`) в одну строку, по разделу «JSON Protobuf Encoding» спецификации OTLP: ключи lowerCamelCase, `traceId` / `spanId` — hex (16 и 8 байт), enum (`kind`, `status.code`) — числом, наносекунды — десятичной строкой, у корня нет `parentSpanId`. Вызов инструмента — `SPAN_KIND_CLIENT`, остальное — `INTERNAL`; `status.code` = 2 у span уровня ERROR, 0 у вызова без завершения; собственные поля — атрибуты `qa.*`, события без своего span (`tool_unfinished`, `limit_exceeded`) — `events`. Экспорт выполняется вручную, сети и зависимостей нет. Структура проверена тестами по спецификации; в Jaeger и другие приёмники файл **не загружался** — принимает ли конкретная версия UI такой JSON напрямую или нужен OpenTelemetry Collector, не проверено.
+
+**Почему нет `agent.log`.** Такой файл повторял бы `metrics.jsonl` строка в строку: вторая запись на каждое событие в хуке, второй файл для проверки на утечки и возможность расхождения двух журналов. Читаемый вид строится из того же журнала командой `--trace … --format log`. Общего каталога `artifacts/logs/` тоже нет: прогон пишет только в свой каталог.
+
+**Чего в логе и трассе нет.**
+- LLM-запросов как отдельных spans: хуки не отмечают отправку запроса модели, поэтому время «думания» агента — разница между span агента и его инструментами.
+- Причин гейтов и решений оркестратора по перепроверке, пока они не записаны в таблицу `summary.md`; гейт из HANDOFF — заявление агента, а не итог проверки.
+- Действий оркестратора как этапов: чтение профиля, превью, подтверждение пользователя — обычные вызовы инструментов в span прогона, без `step`.
+- Точной привязки субагента к вызову при двух одновременных вызовах одного и того же агента: сопоставление идёт по типу агента в порядке запуска. Субагент, запущенный в фоне, после возврата вызова пишется в span прогона.
+- Длительность этапа считается по часам хука, а длительность вызова агента — по `totalDurationMs` из ответа: они могут расходиться. Вызов агента, отклонённый хуком, держит этап открытым до конца хода.
+- Событий отказа других хуков напрямую: виден только вызов без завершения (`tool_unfinished`).
+- Журналы схемы `/1` не переписываются: уровни и span достраиваются при чтении; гейты из `summary.md` и `limit_exceeded` для них недоступны (их пишет только хук в момент события).
 
 ## Проверка флоу
 1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль (включая блок `limits`), Golden Dataset, тесты eval-пайплайна и бюджета (`evals/test_budget.py`), версии компонентов (`component-versions.py --check`).
