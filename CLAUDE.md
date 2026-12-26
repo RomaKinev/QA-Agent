@@ -18,7 +18,8 @@ QA-Agent/
 │   └── skills/                   # qa-flow (вход), qa-setup (профиль), requirement-review, task-design, test-design
 ├── artifacts/<source-id>/<run_id>/  # результаты прогона (01, 02, 03, summary, payloads)
 ├── fixtures/requirements/        # учебные требования для офлайн-прогона
-├── evals/                        # Eval Pipeline: dataset/golden_dataset.json, eval_runner.py, evaluator.py, results/ (evals/README.md)
+├── evals/                        # Eval Pipeline: dataset/golden_dataset.json, eval_runner.py, evaluator.py, bug_reports.py, results/ (evals/README.md)
+├── schemas/                      # bug-report.schema.json — формат баг-репорта по провалу eval-кейса (evals/results/runs/<run>/bugs/AI-NNN)
 ├── docs/                         # архитектура, безопасность (threat model), подключение MCP, материалы уроков
 └── scripts/                      # validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email
 ```

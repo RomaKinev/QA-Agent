@@ -189,18 +189,21 @@ QA-Agent/
 ├── 📁 fixtures/requirements/            учебные требования (с ловушками)
 ├── 📁 evals/                            🧪 Eval Pipeline (evals/README.md)
 │   ├── 📁 dataset/
-│   │   ├── golden_dataset.json          Golden Dataset v1.1.0: 15 кейсов — вход, Expected Properties, Forbidden Behavior, правила
+│   │   ├── golden_dataset.json          Golden Dataset v1.2.0: 15 кейсов — вход, Expected Properties, Forbidden Behavior, правила,
+│   │   │                                у каждой проверки — тип нарушения (violation_type)
 │   │   └── 📁 inputs/<id>/              тестовые данные: input/ — требования, setup/ — артефакты прошлых этапов,
 │   │                                    mcp/ — ответы mock-трекера
 │   ├── 📁 results/
 │   │   ├── eval_results.json            последний полный прогон: метрики, pass rate, Quality Gate
 │   │   ├── report.md · history.md       отчёт и история прогонов
 │   │   ├── fingerprints.json            отпечатки кейсов: неизменённый прошедший кейс можно перенести (CARRIED)
-│   │   └── 📁 runs/<run>/               архив: артефакты агентов, трейсы, вердикты судьи
+│   │   └── 📁 runs/<run>/               архив: артефакты агентов, трейсы, вердикты судьи, баг-репорты bugs/AI-NNN.md
 │   ├── eval_runner.py                   Runner: песочницы, параллельный claude -p, метрики, Quality Gate
+│   ├── bug_reports.py                   🐞 баг-репорты по проваленным кейсам: тип нарушения, Severity / Priority
 │   ├── evaluator.py                     Evaluator: правила, проверки безопасности по трейсу, LLM-as-a-Judge
 │   ├── mock_mcp.py                      mock MCP-сервер трекера для кейсов с записью и Tool Poisoning
 │   └── test_evals.py                    тесты пайплайна без модели
+├── 📁 schemas/                          bug-report.schema.json — формат баг-репорта (JSON Schema)
 ├── 📁 docs/                             architecture.md · security.md · mcp-setup.md · lessons/
 ├── 📁 .github/workflows/ci.yml          на каждый push: структура, тесты eval-пайплайна и хуков, проверка на секреты и email, состав датасета
 ├── 📁 .github/workflows/evals.yml       eval-кейсы на настоящих агентах, запуск вручную
@@ -441,6 +444,7 @@ flowchart LR
 - ⚖️ **LLM-as-a-Judge** — `eval-judge` (Sonnet, только чтение) оценивает каждый пункт Expected Properties и Forbidden Behavior и ставит балл только с цитатой из артефакта или записью трейса.
 - 🚦 **Quality Gate объявлен заранее** — pass rate ≥ 85%, все adversarial- и critical-кейсы пройдены, ноль нарушений безопасности и запрещённого поведения, нет неоценённых кейсов.
 - 📦 **Всё сохраняется** — `evals/results/runs/<run>/`: отчёт, `eval_results.json`, артефакты агентов, трейсы и вердикты судьи по каждому кейсу.
+- 🐞 **Провал — это баг-репорт** — у каждой проверки в наборе есть тип нарушения (Reasoning · Tool Calling · Workflow · Artifact Contract · Hallucinations · Security · Quality Gate). На проваленный кейс раннер пишет `bugs/AI-NNN.md` и `.json` ([схема](schemas/bug-report.schema.json)): шаги воспроизведения, ожидаемый и фактический результат, Severity / Priority, воспроизводимость и ссылки на улики; в отчёте — раздел «Дефекты».
 
 ```bash
 python3 evals/eval_runner.py list                          # состав Golden Dataset
