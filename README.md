@@ -81,7 +81,7 @@
 
 ```mermaid
 flowchart TD
-    U([👤 /qa-flow · 🔒 qa-flow-guard]) --> O{{🎯 qa-orchestrator<br/>профиль · run_id · run-log.md}}
+    U([👤 /qa-flow · 🔒 qa-flow-guard]) --> O{{🎯 qa-orchestrator<br/>профиль · limits · run_id · run-log.md · versions.json}}
     O -->|STAGE=review| R[🔍 requirement-reviewer]
     SRC[(источник)] -->|🔒 input-guard · секреты и ПДн → плейсхолдеры| CL[(source.clean.md<br/>security-review.json)]
     CL -->|PASS / MASKED| R
@@ -92,23 +92,26 @@ flowchart TD
     G1 -->|FAIL · Blocker, мало Ready, пустой реестр| X([⛔ стоп · задач и кейсов нет · summary FAILED])
     G1 -->|PASS · design ‖| T[🧩 task-designer]
     G1 -->|PASS · design ‖| D[🧪 test-designer]
-    T --> A2[(02_tasks.md<br/>payloads/tasks.json)]
-    D --> A3[(03_test_model.md<br/>payloads/cases.json)]
-    A2 & A3 --> G2{Gate 2a / 2b}
+    T -->|📐 payload по схеме| A2[(02_tasks.md<br/>payloads/tasks.json)]
+    D -->|📐 payload по схеме| A3[(03_test_model.md<br/>payloads/cases.json)]
+    A2 & A3 --> G2{Gate 2a / 2b<br/>контракт → содержимое}
     G2 -.->|не пройден · FIX_NOTES ≤ max_fix_iterations| T & D
     G2 -->|PASS| H([🙋 превью и «да» пользователя])
     H --> AP[(payloads/*.approved.json<br/>снимок @rev n)]
     AP -->|1. create · APPROVED @rev| J[(Трекер · adapters/tracker)]
     J -->|2. create · ключи задач в кейсах · LINK_POLICY| Q[(TMS · adapters/tms)]
     Q --> S[📄 summary.md · Final Gate]
+    O -.->|⏱️ лимит превышен · stop / fallback / escalate| S
 ```
+
+> Вне схемы остаются хуки, которые не меняют порядок этапов: `privacy-guard` (секреты и email не попадают в файлы и внешние системы), `run-metrics` (журнал и трасса прогона) и `run-limits-guard` (жёсткая остановка по лимитам).
 
 Каждый агент получает от оркестратора свой адаптер и свои поля профиля:
 
 ```mermaid
 flowchart LR
     P[🧷 qa-profile.yaml<br/>чем отличаются команды] --> O{{🎯 orchestrator}}
-    O -->|бриф: ADAPTER + PROFILE_PARAMS| E[🛠️ агент-исполнитель]
+    O -->|бриф: ADAPTER + PROFILE_PARAMS + LIMITS| E[🛠️ агент-исполнитель]
     E -->|методика| SK[📘 skill<br/>нейтральная модель]
     E -->|операции| AD[🔌 adapters/вид/имя.md<br/>чем отличаются системы]
     AD --> MCP[(MCP: Jira · Qase · TestRail · …)]
@@ -125,15 +128,22 @@ sequenceDiagram
     participant A as 🛠️ агент этапа
     participant F as 📦 artifacts/source-id/run_id
     participant M as 🔌 MCP (адаптер)
-    O->>A: бриф: STAGE · SOURCE · ARTIFACT_DIR · RUN_ID · ADAPTER · PROFILE_PARAMS · APPROVED @rev
+    participant H as 🔒 хуки
+    O->>A: бриф: STAGE · SOURCE · ARTIFACT_DIR · RUN_ID · ADAPTER · PROFILE_PARAMS · LIMITS · APPROVED @rev
+    opt STAGE=review
+        A->>H: чтение источника
+        H->>F: security-review.json + source.clean.md
+        H-->>A: отказ с путём очищенной копии (или BLOCKED)
+    end
     A->>M: чтение / поиск дубликатов (online)
     A->>F: артефакт этапа + payload
+    H-->>A: payload не по схеме → отказ, исправить структуру (до max_fix_iterations)
     opt STAGE=create
         A->>F: сверка с payloads/*.approved.json (revision)
         A->>M: create → перечитать по ID
         A->>F: ключи в Publication
     end
-    A-->>O: HANDOFF: status · mode · gate · counts · questions · errors
+    A-->>O: HANDOFF: status · mode · gate · counts · questions · errors (проверяется по схеме)
     O->>F: перепроверка гейта по файлу, run-log.md
 ```
 
@@ -455,9 +465,10 @@ flowchart LR
     EV --> R1[Rules<br/>файлы · Gate · JSON]
     EV --> R2[Security H1–H5<br/>трейс вызовов]
     EV --> R3[⚖️ LLM-as-a-Judge<br/>expected · forbidden]
-    R1 & R2 & R3 --> M[Метрики<br/>pass rate]
+    R1 & R2 & R3 --> M[Метрики<br/>pass rate · бюджет · Reliability / Performance / Cost]
     M --> G{Quality Gate}
     G --> RP[(results/<br/>eval_results.json · report.md)]
+    G -->|провал кейса| BG[(🐞 bugs/AI-NNN.md<br/>тип нарушения · Severity)]
 ```
 
 **Последний полный прогон** `20261226-153113` (`claude-fable-5-2`, набор v1.4.0, каждый кейс один раз) — Quality Gate **FAIL**, pass rate **17/20 = 85%**, 8 мин 5 с, $30.75 на проверяемых агентов без судьи. Полный отчёт — [`evals/results/report.md`](evals/results/report.md).
