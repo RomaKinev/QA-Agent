@@ -6,49 +6,36 @@
      и тело создания объектов через MCP. Нашёл — код выхода 2, вызов отклонён до выполнения.
   2. `privacy-guard.py --scan` — проверка всех файлов, которые попадут в git (CI, validate-structure.sh).
 
-Что ищется: токены известных форматов, приватные ключи, JWT, пароль внутри URL, присвоение вида
-`api_token: <длинное значение>`, email вне зарезервированных доменов (example.com, *.test и т.п.).
-Имена, телефоны, адреса и номера документов НЕ распознаются — за них отвечают правила в CLAUDE.md и превью.
+Правила — в общем модуле `guardrails/detectors.py` (им же входной guardrail маскирует источник требований).
+Запись блокируют: токены известных форматов, приватные ключи, JWT, пароль внутри URL, присвоение вида
+`api_token: <длинное значение>`, email вне зарезервированных доменов (example.com, *.test и т.п.), номер
+платёжной карты (проверка Луна; общеизвестные тестовые номера разрешены).
+Телефоны, IBAN и присвоения `password: …` запись НЕ блокируют: синтетический телефон или тестовый пароль —
+законные тестовые данные кейса; на входе они маскируются. Имена, адреса и номера документов не распознаются —
+за них отвечают правила в CLAUDE.md и превью.
 Само найденное значение никогда не печатается. Только стандартная библиотека.
 """
 import json, os, re, subprocess, sys
 from pathlib import Path
 
-SECRETS = [
-    ("токен", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}"
-                         r"|\bglpat-[A-Za-z0-9_-]{20,}|\bxox[abeprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bATATT[A-Za-z0-9_=-]{20,}")),
-    ("приватный ключ", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("JWT", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
-    ("пароль в URL", re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s/:@\"'<>${}]+:[^\s/@\"'<>${}]+@", re.I)),
-    ("секрет в присвоении", re.compile(r"(?:api[_-]?(?:key|token)|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key)"
-                                       r"[\"'`]?\s*[:=]\s*[\"'`]?[A-Za-z0-9_+/=-]{24,}", re.I)),
-]
-EMAIL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._%+-]*@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})")
-# RFC 2606 / 6761: домены, которые никому не принадлежат, + служебные адреса GitHub без личных данных
-SAFE_DOMAIN = re.compile(r"(?:^|\.)(?:example\.(?:com|net|org)|test|example|invalid|localhost)$|^users\.noreply\.github\.com$", re.I)
-NOT_EMAIL_TLD = {"png", "jpg", "jpeg", "gif", "svg", "webp"}      # logo@2x.png
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "guardrails"))
+try:
+    import detectors                    # общие правила: их же использует guardrails/input-guard.py
+except ImportError:                     # без правил проверять нечем — отказ, а не молчаливый пропуск
+    print("privacy-guard: нет модуля guardrails/detectors.py — проверка невозможна, вызов отклонён", file=sys.stderr)
+    sys.exit(2)
+
 LOCAL_FILES = re.compile(r"^(?:\.env(?:\..+)?|\.mcp\.json|settings\.local\.json)$")   # не коммитятся, секреты лежат там
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 CREATE_TOOL = re.compile(r"^mcp__.*(?:create|add_)", re.I)
-HINT = ("Замени email на <EMAIL_1> (одинаковые адреса — одинаковый номер), секрет — на <SECRET>; в тестовых данных "
+HINT = ("Замени email на <EMAIL_1> (одинаковые адреса — одинаковый номер), секрет — на <SECRET>, номер карты — на <ID_1>; в тестовых данных "
         "используй синтетические адреса @example.test. Обходить проверку нельзя; значение в ответе не повторяй.")
 
 
 def scan(text):
-    """→ [(номер строки, вид)]; сами значения не возвращаются."""
-    found = []
-    for n, line in enumerate(text.splitlines(), 1):
-        urls = [m.span() for m in SECRETS[3][1].finditer(line)]
-        found += [(n, kind) for kind, rx in SECRETS if rx.search(line)]
-        for m in EMAIL.finditer(line):
-            domain = m.group(1)
-            if SAFE_DOMAIN.search(domain) or domain.rsplit(".", 1)[-1].lower() in NOT_EMAIL_TLD:
-                continue
-            if m.group(0).lower().startswith("git@") or any(a <= m.start() < b for a, b in urls):
-                continue                                     # git@host — ssh-адрес; пароль в URL уже отмечен
-            found.append((n, "email"))
-    return sorted(set(found))
+    """→ [(номер строки, вид)]; сами значения не возвращаются. Только правила, блокирующие запись."""
+    return detectors.scan_lines(text)
 
 def flat(value):
     """Аргументы MCP одной строкой на поле: `ключ: значение`, чтобы сработало и правило присвоения."""
