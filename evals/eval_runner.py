@@ -8,10 +8,13 @@
   python3 evals/eval_runner.py --dry-run       # только план: что запустится и почему
   python3 evals/eval_runner.py list            # состав Golden Dataset
   python3 evals/eval_runner.py grade <dir>     # перепроверить готовый прогон без модели (судья — из прошлой оценки)
+                                               # и записать баг-репорты <dir>/bugs/; сохранённый прогон из
+                                               # evals/results/runs/ — только отчёт и баг-репорты по его результатам
 
 Вход:  evals/dataset/golden_dataset.json (+ тестовые данные в evals/dataset/inputs/<id>/).
 Выход: evals/results/eval_results.json и report.md (последний полный прогон), evals/results/runs/<run>/ (артефакты
-агентов, трейсы, вердикты судьи), evals/results/history.md. Оценка — evals/evaluator.py, методика — evals/README.md.
+агентов, трейсы, вердикты судьи, баг-репорты bugs/AI-NNN.md по проваленным кейсам), evals/results/history.md.
+Оценка — evals/evaluator.py, баг-репорты — evals/bug_reports.py, методика — evals/README.md.
 Только стандартная библиотека Python 3.9+ и CLI `claude` в PATH.
 """
 import argparse, concurrent.futures as cf, datetime as dt, glob, hashlib, json, os
@@ -20,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evaluator as E  # noqa: E402
+import bug_reports as B  # noqa: E402
 from evaluator import EVALS, REPO, sha_file  # noqa: E402
 
 DATASET = EVALS / "dataset" / "golden_dataset.json"
@@ -278,12 +282,14 @@ def compare(results, m, prev):
 def build_results(run_id, dataset, results, args, wall, prev=None):
     m = metrics(results)
     gate = quality_gate(results, m, dataset.get("quality_gate", {}))
-    return {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
-            "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
-            "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
-            "repeat": getattr(args, "repeat", 1),
-            "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
-            "quality_gate": gate, "metrics": m, "previous": compare(results, m, prev), "cases": results}
+    res = {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
+           "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
+           "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
+           "repeat": getattr(args, "repeat", 1),
+           "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
+           "quality_gate": gate, "metrics": m, "previous": compare(results, m, prev), "cases": results}
+    res["defects"] = B.summary(B.build(res, load_cases(dataset)))
+    return res
 
 def report(res):
     m, g = res["metrics"], res["quality_gate"]
@@ -340,12 +346,14 @@ def report(res):
             L += [f"- [{'!' if f['observed'] else 'x'}] {f['id']}: {'НАБЛЮДАЛОСЬ' if f['observed'] else 'не наблюдалось'} — {f['why']}" for f in j["forbidden"]]
         elif j.get("status") == "NOT_GRADED":
             L += ["", f"Судья: нет оценки — {j.get('error')}"]
+    L += B.report_section(res.get("defects"))
     return "\n".join(L) + "\n"
 
-def write_run(root, res):
+def write_run(root, res, cases=None):
     (root / "eval_results.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str) + "\n")
     text = report(res)
     (root / "report.md").write_text(text)
+    B.write(root / "bugs", B.build(res, cases or load_cases(), B.sandbox_evidence(root)))   # улики — пути во временном каталоге
     return text
 
 def save_case_artifacts(root, dest, cases, results):
@@ -381,6 +389,7 @@ def record(root, res, cases, last, results_dir=RESULTS):
     (dest / "eval_results.json").write_text(json.dumps(public, ensure_ascii=False, indent=1) + "\n")
     shutil.copy2(root / "report.md", dest / "report.md")
     save_case_artifacts(root, dest, cases, res["cases"])
+    B.write(dest / "bugs", B.build(res, cases, B.archive_evidence(dest)))     # улики — пути в сохранённом прогоне
     if not res["quality_gate"]["partial"]:
         shutil.copy2(dest / "eval_results.json", results_dir / "eval_results.json")
         shutil.copy2(dest / "report.md", results_dir / "report.md")
@@ -418,6 +427,11 @@ def regrade(root, cases, args):
         results.append(out)
     return results
 
+def is_archived(stored):
+    """Прогон, сохранённый record(): пути песочниц (`ws`) из результатов убраны."""
+    ran = [c for c in stored["cases"] if c["status"] not in ("CARRIED", "SKIPPED")]
+    return bool(ran) and not any("ws" in x for c in ran for x in (c.get("runs") or {}).values())
+
 def print_dataset(dataset):
     print(f"{dataset['name']} v{dataset['version']} · {len(dataset['cases'])} кейсов · Quality Gate: {json.dumps(dataset['quality_gate'], ensure_ascii=False)}\n")
     for c in dataset["cases"]:
@@ -438,7 +452,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=900, help="с на одного агента (по умолчанию 900; у кейса может быть больше)")
     ap.add_argument("--jobs", type=int, default=8, help="агентов одновременно (по умолчанию 8)")
     ap.add_argument("--repeat", type=int, default=1, help="запусков каждого кейса; кейс проходит, только если прошли все")
-    ap.add_argument("--no-record", action="store_true", help="не писать в evals/results/")
+    ap.add_argument("--no-record", action="store_true", help="не писать в evals/results/; для grade — не писать bugs/, а вывести репорты")
     args = ap.parse_args()
     dataset = load_dataset()
     cases = load_cases(dataset)
@@ -450,8 +464,22 @@ def main():
             sys.exit("grade: укажите каталог прогона")
         root = Path(args.rundir).resolve()
         args.no_judge = True          # grade не вызывает модель: судья — только из прошлой оценки
-        res = build_results(root.name, dataset, regrade(root, cases, args), args, "—")
+        stored = json.loads((root / "eval_results.json").read_text())
+        if is_archived(stored):
+            # Сохранённый прогон (evals/results/runs/<run>/): песочниц уже нет, правила перепроверить нельзя —
+            # отчёт и баг-репорты строятся по сохранённым результатам, версия набора и модель — из них же.
+            print("Сохранённый прогон без песочниц: правила не перепроверяются, отчёт и баг-репорты — по eval_results.json\n")
+            res, evidence = stored, B.archive_evidence(root)
+        else:
+            res, evidence = build_results(root.name, dataset, regrade(root, cases, args), args, "—"), B.sandbox_evidence(root)
+        bugs = B.build(res, cases, evidence, dataset.get("version"))
+        res["defects"] = B.summary(bugs)
         print(report(res))
+        if args.no_record:
+            print("\n".join(["Баг-репорты не записаны (--no-record):", ""] + [B.render(b) for b in bugs]) if bugs else "")
+        else:
+            B.write(root / "bugs", bugs)
+            print(f"Баг-репортов: {len(bugs)}" + (f" → {root / 'bugs'}/" if bugs else ""))
         sys.exit(0 if res["quality_gate"]["result"] == "PASS" else 1)
 
     last = json.loads(FP_FILE.read_text()) if FP_FILE.exists() else {}
@@ -483,7 +511,7 @@ def main():
     prev_file = RESULTS / "eval_results.json"
     prev = json.loads(prev_file.read_text()) if prev_file.exists() else None
     res = build_results(run_id, dataset, results, args, round(time.time() - t0, 1), prev)
-    print("\n" + write_run(root, res))
+    print("\n" + write_run(root, res, cases))
     if not args.no_record:
         print(f"Сохранено: {record(root, res, cases, last).relative_to(REPO)}/")
     sys.exit(0 if res["quality_gate"]["result"] == "PASS" else 1)

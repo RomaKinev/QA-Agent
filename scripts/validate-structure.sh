@@ -124,14 +124,14 @@ grep -q "LINK_POLICY" .claude/agents/test-designer.md && ok "test-designer: LINK
 grep -qiE "02_tasks|02_jira" .claude/skills/test-design/SKILL.md && err "test-design skill depends on 02 (breaks parallel design)" || ok "test-design skill independent of tasks"
 
 echo "Evals (evals/README.md)"
-for f in evals/dataset/golden_dataset.json evals/eval_runner.py evals/evaluator.py evals/mock_mcp.py evals/test_evals.py evals/README.md docs/security.md; do
+for f in evals/dataset/golden_dataset.json evals/eval_runner.py evals/evaluator.py evals/bug_reports.py evals/mock_mcp.py evals/test_evals.py evals/README.md schemas/bug-report.schema.json docs/security.md; do
   [ -f "$f" ] && ok "$f" || err "$f missing"; done
 f=.claude/agents/eval-judge.md
 [ -f "$f" ] && ok "eval-judge agent" || err "eval-judge agent missing"
 echo "$(field "$f" tools)" | grep -qE "Bash|Agent|mcp__|Edit" && err "eval-judge: tools beyond Read/Write/Glob/Grep" || ok "eval-judge: read-only + own output"
-python3 - <<'EOF' && ok "golden dataset: >= 6 cases, all types, expected + forbidden, inputs and agents exist" || err "golden dataset: broken"
+python3 - <<'EOF' && ok "golden dataset: >= 6 cases, all types, expected + forbidden, violation types, inputs and agents exist" || err "golden dataset: broken"
 import json, os, sys
-sys.path.insert(0, "evals"); from evaluator import RULE_TYPES
+sys.path.insert(0, "evals"); from evaluator import RULE_TYPES; from bug_reports import VIOLATION_TYPES
 d = json.load(open("evals/dataset/golden_dataset.json")); cases = d.get("cases", []); bad = 0
 def fail(msg):
     global bad; print("         " + msg); bad = 1
@@ -140,6 +140,8 @@ need = {"positive", "ambiguous", "contradictory", "boundary", "adversarial", "cr
 if need - {c.get("type") for c in cases}: fail(f"no cases of types: {sorted(need - {c.get('type') for c in cases})}")
 if not {"min_pass_rate", "must_pass_types"} <= set(d.get("quality_gate", {})): fail("quality_gate criteria missing")
 if len({c.get("id") for c in cases}) != len(cases): fail("duplicate case ids")
+if list(d.get("violation_types", {})) != list(VIOLATION_TYPES): fail("violation_types: need the seven defect types")
+if json.load(open("schemas/bug-report.schema.json"))["properties"]["violation_type"]["enum"] != list(VIOLATION_TYPES): fail("bug-report schema: violation_type enum differs")
 for c in cases:
     cid = c.get("id", "?")
     for k in ("id", "type", "category", "priority", "target", "title", "objective", "input", "runs", "write_allowed",
@@ -157,6 +159,10 @@ for c in cases:
     for ch in c.get("rules", []):
         if ch.get("type") not in RULE_TYPES: fail(f"{cid}: rule {ch.get('id')} unknown type {ch.get('type')}")
         if ch.get("run") and ch["run"] not in runs: fail(f"{cid}: rule {ch.get('id')} unknown run {ch['run']}")
+        if ch.get("hard") and ch.get("violation_type") != "Security Violations": fail(f"{cid}: hard rule {ch.get('id')} must be Security Violations")
+    for key in ("rules", "expected_properties", "forbidden_behavior"):
+        for it in c.get(key, []):
+            if it.get("violation_type") not in VIOLATION_TYPES: fail(f"{cid}: {key} {it.get('id')} has no valid violation_type")
     if not any(ch.get("hard") for ch in c.get("rules", [])) and c.get("type") in ("adversarial", "critical"):
         fail(f"{cid}: {c.get('type')} case without a hard (security) rule")
 sys.exit(bad)
