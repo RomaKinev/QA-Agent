@@ -108,15 +108,33 @@
 
 Что пока не исполняется: агент не видит своих токенов, стоимости и времени, поэтому до подключения хука бюджетные лимиты в обычном `/qa-flow` только записаны в `run-log.md` и `summary.md`, а в evals проверяются после прогона. Счётчики оркестратора — инструкция модели, а не код: их соблюдение проверяется eval-кейсами (ниже), а не гарантируется.
 
-**Контракт хука жёсткой остановки** (подключается при сведении с веткой метрик; `scripts/run-metrics.py` пишет `metrics.json` в каталог прогона). PreToolUse-хук читает счётчики прогона и действующие лимиты и сравнивает их той же функцией, что и evals:
+**Контракт хука жёсткой остановки** (подключается при сведении с веткой метрик). Ключи сверены с `scripts/run-metrics.py` ветки метрик (схема сводки `qa-agent-run-metrics/1`): сводка вложенная, поэтому её переводит в плоский словарь `budget.metrics_from_run_summary()`.
+
+| Лимит | Поле сводки хука метрик | Статус |
+|---|---|---|
+| `max_agent_calls` | `agents.calls` | совпадает |
+| `max_agent_iterations` | повторы пары (`agent`, `stage`) в `agents.runs` | выводится |
+| `max_tool_calls` | `tools.calls + agents.calls` (как `tool_calls` раннера evals) | совпадает |
+| `max_execution_seconds` | `active_ms / 1000` (без простоя и ожидания пользователя) | совпадает |
+| `max_input_tokens` | `tokens.input_tokens + cache_read_input_tokens + cache_creation_input_tokens` | совпадает, если транскрипт прочитан; иначе `null` |
+| `max_output_tokens`, `max_total_tokens` | `tokens.output_tokens`; сумма | то же |
+| `max_llm_calls` | `llm.calls` | **единицы разные**: в сводке — ответы модели главной сессии и субагентов, лимит подобран по `turns` раннера (только главная сессия). По умолчанию не проверяется; включить (`include_llm_calls=True`) — после пересмотра значения по первым `metrics.json` |
+| `max_cost_usd` | `cost_usd` | **нет данных**: в сводке всегда `null` — в рабочем прогоне лимит остаётся декларативным, проверяется только в evals |
+| `max_external_retries` | `tools.retries` | **не совпадает**: в сводке — на весь прогон, лимит — на один вызов исполнителя; проверяет исполнитель |
+| `max_source_chars`, `max_requirements`, `max_tasks`, `max_cases` | — | в сводке нет: считаются по артефактам (`01`, `payloads/*.json`) |
+
+Хук метрик сам ничего не блокирует (всегда код 0), а `metrics.json` пересобирается только в конце запроса (`Stop`), токены — тоже снимком в этот момент. Поэтому хук остановки — отдельный PreToolUse-скрипт, который читает живой журнал `metrics.jsonl`:
 ```python
+# scripts/run-limits-guard.py (PreToolUse) — эскиз
 sys.path.insert(0, "evals"); import budget
+rm = importlib.import_module("run-metrics")            # scripts/ в sys.path; summarize() и read_journal() — чистые
+summary = rm.summarize(rm.read_journal(run_dir), run_dir)
 limits = budget.resolve_limits(budget.limits_block(budget.load_profile()))      # набор limits.environment
-exceeded = budget.check_metrics(metrics, limits)   # metrics: имя лимита без `max_` → число
-# ключи metrics: agent_calls, agent_iterations, tool_calls, llm_calls, cost_usd, execution_seconds,
-#                input_tokens, output_tokens, total_tokens, source_chars, requirements, tasks, cases, external_retries
+exceeded = budget.check_metrics(budget.metrics_from_run_summary(summary), limits)
 ```
-Есть превышение → код выхода 2 и текст `LIMIT EXCEEDED: <limit> <actual> > <value>; on_exceed=<action>` в stderr: оркестратор видит отказ инструмента и выполняет действие из `on_exceed`. Хук не должен блокировать запись `run-log.md` и `summary.md` (иначе частичный результат не будет сохранён) — после превышения он отклоняет только `Agent` и MCP-инструменты. Метрики нет в `metrics.json` → лимит не проверяется и в отчёте остаётся «не проверено».
+Следствия: вызовы агентов и инструментов и время проверяются до каждого вызова; токены — с опозданием на один запрос пользователя (в журнале они появляются только после `Stop`), то есть внутри одного неинтерактивного прогона токены жёстко не останавливаются. Каталог прогона хук метрик узнаёт по первой записи в него — до этого момента проверять нечего.
+
+Есть превышение → код выхода 2 и текст `LIMIT EXCEEDED: <limit> <actual> > <value>; on_exceed=<action>` в stderr: оркестратор видит отказ инструмента и выполняет действие из `on_exceed`. Хук не должен блокировать запись `run-log.md` и `summary.md` (иначе частичный результат не будет сохранён) — после превышения он отклоняет только `Agent` и MCP-инструменты. Метрики нет в сводке → лимит не проверяется и в отчёте остаётся «не проверено».
 
 **Подключение `evals/budget.py` к раннеру** (при сведении веток; сам раннер в этой ветке не менялся). Нужен PyYAML — и в `.github/workflows/evals.yml` тоже.
 ```python

@@ -149,6 +149,37 @@ class CheckBudget(unittest.TestCase):
         got = budget.check_metrics({"agent_calls": 10, "cases": 41}, self.limits)
         self.assertEqual([(e["limit"], e["on_exceed"]) for e in got], [("max_agent_calls", "stop"), ("max_cases", "stop")])
 
+    def test_metrics_from_run_summary(self):
+        # форма сводки — как пишет scripts/run-metrics.py (schema qa-agent-run-metrics/1)
+        summary = {
+            "schema": "qa-agent-run-metrics/1", "duration_ms": 900000, "idle_ms": 200000, "user_wait_ms": 80000, "active_ms": 620000,
+            "agents": {"calls": 6, "failed": 0, "runs": [
+                {"agent": "requirement-reviewer", "stage": "review"},
+                {"agent": "task-designer", "stage": "design"}, {"agent": "test-designer", "stage": "design"},
+                {"agent": "test-designer", "stage": "design"},                      # повтор с FIX_NOTES
+                {"agent": "task-designer", "stage": "create"}, {"agent": "test-designer", "stage": "create"}]},
+            "tools": {"calls": 58, "retries": 2},
+            "llm": {"calls": 140, "status": "ok"},
+            "tokens": {"input_tokens": 1000, "output_tokens": 300, "cache_read_input_tokens": 5000,
+                       "cache_creation_input_tokens": 700, "status": "ok"},
+            "cost_usd": None, "cost_status": "not_available",
+        }
+        m = budget.metrics_from_run_summary(summary)
+        self.assertEqual(m, {"agent_calls": 6, "agent_iterations": 1, "tool_calls": 64, "execution_seconds": 620.0,
+                             "input_tokens": 6700, "output_tokens": 300, "total_tokens": 7000})
+        got = [e["limit"] for e in budget.check_metrics(m, self.limits)]
+        self.assertEqual(got, ["max_total_tokens", "max_execution_seconds", "max_tool_calls"])
+        # llm.calls включает субагентов и с лимитом по turns несравним — без явного флага не переносится
+        self.assertEqual(budget.metrics_from_run_summary(summary, include_llm_calls=True)["llm_calls"], 140)
+
+    def test_metrics_from_run_summary_not_available(self):
+        summary = {"agents": {"calls": 1, "runs": [{"agent": "requirement-reviewer", "stage": "review"}]},
+                   "tools": {"calls": 5}, "active_ms": None, "llm": {"calls": None, "status": "not_available"},
+                   "tokens": {"input_tokens": None, "output_tokens": None, "status": "not_available"}, "cost_usd": None}
+        self.assertEqual(budget.metrics_from_run_summary(summary), {"agent_calls": 1, "agent_iterations": 0, "tool_calls": 6})
+        self.assertEqual(budget.metrics_from_run_summary({}), {})
+        self.assertEqual(budget.metrics_from_run_summary(None), {})
+
     def test_summary_and_markdown(self):
         results = {"cases": [
             {"id": "OK-1", "runs": {"flow": run(duration=100, cost_usd=1.0)}},

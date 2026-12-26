@@ -185,6 +185,53 @@ def check_metrics(metrics, limits):
     return out
 
 
+def metrics_from_run_summary(summary, include_llm_calls=False):
+    """Сводка хука метрик (`metrics.json`, схема qa-agent-run-metrics/1) → плоский словарь для check_metrics().
+
+    Соответствие (сверено с scripts/run-metrics.py → summarize()):
+      agent_calls        ← agents.calls (фоновые запуски хук не считает);
+      agent_iterations   ← повторы в agents.runs: вызовы одной пары (agent, stage) сверх первого;
+      tool_calls         ← tools.calls + agents.calls — как `tool_calls` раннера evals (все исполнители, включая Agent);
+      execution_seconds  ← active_ms / 1000 (без простоя между запросами и ожидания ответа пользователя);
+      input_tokens       ← tokens.input_tokens + cache_read_input_tokens + cache_creation_input_tokens;
+      output_tokens      ← tokens.output_tokens; total_tokens — их сумма.
+    Не переносится:
+      cost_usd — в сводке всегда null (`cost_status: not_available`);
+      llm_calls — llm.calls считает ответы модели главной сессии И субагентов, а `max_llm_calls` подобран по
+        `turns` раннера (только главная сессия): числа несравнимы. include_llm_calls=True — после пересмотра лимита;
+      external_retries — tools.retries считается на весь прогон, лимит — на один вызов исполнителя;
+      source_chars, requirements, tasks, cases — в сводке нет (считаются по артефактам).
+    Поле отсутствует или null → ключа нет → лимит не проверяется.
+    """
+    s = summary if isinstance(summary, dict) else {}
+    agents, tools, tokens, llm = (s.get(k) if isinstance(s.get(k), dict) else {} for k in ("agents", "tools", "tokens", "llm"))
+    m = {}
+    if _is_number(agents.get("calls")):
+        m["agent_calls"] = agents["calls"]
+    runs = agents.get("runs")
+    if isinstance(runs, list):
+        seen = {}
+        for r in runs:
+            if isinstance(r, dict):
+                key = (r.get("agent"), r.get("stage"))
+                seen[key] = seen.get(key, 0) + 1
+        m["agent_iterations"] = sum(n - 1 for n in seen.values())
+    if _is_number(tools.get("calls")):
+        m["tool_calls"] = tools["calls"] + m.get("agent_calls", 0)
+    if _is_number(s.get("active_ms")):
+        m["execution_seconds"] = round(s["active_ms"] / 1000, 1)
+    inp = [tokens.get(k) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")]
+    if _is_number(inp[0]):
+        m["input_tokens"] = sum(v for v in inp if _is_number(v))
+    if _is_number(tokens.get("output_tokens")):
+        m["output_tokens"] = tokens["output_tokens"]
+    if "input_tokens" in m and "output_tokens" in m:
+        m["total_tokens"] = m["input_tokens"] + m["output_tokens"]
+    if include_llm_calls and _is_number(llm.get("calls")):
+        m["llm_calls"] = llm["calls"]
+    return m
+
+
 def run_metrics(run):
     """Метрики одного запуска агента из eval_results.json (`case["runs"][name]`)."""
     usage = run.get("usage") if isinstance(run.get("usage"), dict) else {}

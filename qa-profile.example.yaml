@@ -92,12 +92,12 @@ limits:
     max_llm_calls:         { value: 60,      on_exceed: stop }      # [снаружи] turns главной сессии (без субагентов)
     max_agent_iterations:  { value: 4,       on_exceed: escalate }  # [агент] повторные вызовы агентов за ВЕСЬ прогон
                                                                     #   (FIX_NOTES + повтор после FAILED), все гейты вместе
-    max_cost_usd:          { value: 10.0,    on_exceed: stop }      # [снаружи] Cost per Run
+    max_cost_usd:          { value: 10.0,    on_exceed: stop }      # [снаружи] Cost per Run; только evals: хук метрик стоимости не знает
     max_execution_seconds: { value: 1200,    on_exceed: stop }      # [снаружи] Execution Time; у агента часов нет
     # то, что система считает сама
     max_agent_calls:       { value: 9,       on_exceed: stop }      # [агент] вызовы Agent за прогон: 5 штатных
                                                                     #   (review, 2 × design, 2 × create) + 4 повтора
-    max_tool_calls:        { value: 120,     on_exceed: stop }      # [снаружи] вызовы инструментов главной сессии
+    max_tool_calls:        { value: 120,     on_exceed: stop }      # [снаружи] вызовы инструментов всех исполнителей, включая Agent
     max_source_chars:      { value: 60000,   on_exceed: escalate }  # [агент] размер источника; reviewer оценивает
                                                                     #   приблизительно («~N»), точно — только снаружи
     max_requirements:      { value: 40,      on_exceed: fallback }  # [агент] число REQ-n в реестре 01
