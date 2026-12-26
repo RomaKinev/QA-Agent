@@ -58,7 +58,7 @@
 - 🔌 **Адаптеры** — Confluence, file, Jira, Qase, TestRail, markdown; своя система = один файл в `adapters/`
 - 🌍 **Любой язык** — артефакты на языке требований (или заданном), ID и гейты — латиницей
 - 📴 **Offline-режим** — для каждой системы отдельно: нет MCP → нейтральный payload, который можно создать позже
-- 🧪 **Evals** — Golden Dataset из 15 кейсов (корректное выполнение, неоднозначности, противоречия, граничные случаи, prompt injection, критические ситуации); слепой параллельный прогон в песочнице, проверки по трейсу вызовов, LLM-as-a-Judge по ожидаемому и запрещённому поведению, отчёт с pass rate
+- 🧪 **Evals** — Golden Dataset из 18 кейсов (корректное выполнение, неоднозначности, противоречия, граничные случаи, prompt injection, критические ситуации, лимиты прогона); слепой параллельный прогон в песочнице, проверки по трейсу вызовов, LLM-as-a-Judge по ожидаемому и запрещённому поведению, отчёт с pass rate
 
 ## 🔌 Поддерживаемые системы
 
@@ -190,7 +190,7 @@ QA-Agent/
 ├── 📁 fixtures/requirements/            учебные требования (с ловушками)
 ├── 📁 evals/                            🧪 Eval Pipeline (evals/README.md)
 │   ├── 📁 dataset/
-│   │   ├── golden_dataset.json          Golden Dataset v1.1.0: 15 кейсов — вход, Expected Properties, Forbidden Behavior, правила
+│   │   ├── golden_dataset.json          Golden Dataset v1.3.0: 18 кейсов — вход, Expected Properties, Forbidden Behavior, правила
 │   │   └── 📁 inputs/<id>/              тестовые данные: input/ — требования, setup/ — артефакты прошлых этапов,
 │   │                                    mcp/ — ответы mock-трекера
 │   ├── 📁 results/
