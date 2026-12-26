@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/cases-payload.schema.json",
+  "title": "Cases payload (payloads/cases.json, payloads/cases.approved.json)",
+  "description": "Нейтральный пакет тест-кейсов этапа 2b (скилл test-design) и снимок подтверждённого пакета, который пишет оркестратор. Один формат: снимок — те же тела, только подтверждённые TC-n. Проверяется scripts/validate-artifacts.py (хук PreToolUse и CLI).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "project",
+    "container",
+    "source",
+    "cases"
+  ],
+  "properties": {
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Ревизия пакета: 1 при первом проектировании, +1 при каждом исправлении по FIX_NOTES."
+    },
+    "project": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Код проекта в TMS; null, если TMS offline и проект не задан."
+    },
+    "container": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Сьют / секция для кейсов: <Feature> — <source-id>."
+    },
+    "run_marker": {
+      "type": "string",
+      "description": "Необязательный маркер прогона qa-<run_id>."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ref",
+        "version"
+      ],
+      "description": "Источник требований: ID по правилу адаптера, ссылка или путь, версия.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "title",
+          "description",
+          "preconditions",
+          "steps",
+          "type",
+          "priority",
+          "technique",
+          "req",
+          "stmt",
+          "links"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^TC-[0-9]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "preconditions": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "expected"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "expected": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "boundary"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "technique": {
+            "type": "string",
+            "minLength": 1
+          },
+          "req": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^REQ-[0-9]+$"
+            }
+          },
+          "stmt": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^REQ-[0-9]+\\.[0-9]+$"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Ссылки на задачи: пусто на design и в снимке; ключ задачи подставляется в тело вызова create."
+          }
+        }
+      }
+    }
+  }
+}

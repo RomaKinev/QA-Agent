@@ -34,6 +34,8 @@ color: orange
 3. **Лимит пакета.** В брифе есть `LIMITS: cases=<N>` и кейсов получилось больше → ничего не урезай ради лимита: оставь `03` и payload полными и добавь в `errors` `limit exceeded: max_cases <факт> > <N>` — решает оркестратор (обычно повтор с `COVERAGE: low`). `LIMITS: scope=REQ-…` → проектируй только эти требования.
 4. Ничего не создавай.
 
+**Контракт payload.** `payloads/cases.json` должен соответствовать `schemas/cases-payload.schema.json` (поля и типы — как в скилле; `type` — `positive | negative | boundary`, `priority` — `high | medium | low`; лишних полей нет). Хук отклонил запись (`artifact-contract: …` с перечнем полей) → исправь только структуру и запиши файл заново; шаги, ожидаемые результаты и состав `TC-n` при этом не меняй. Хук ответил `BLOCKED: artifact contract` → файл больше не пиши (ни под другим именем, ни в другом месте): `status: BLOCKED`, `errors: artifact contract: <файл> — <первая ошибка>`.
+
 ## STAGE=create
 Запускается **только после** того, как task-designer завершил create и `02_tasks.md` содержит раздел `Publication`. Кейс после создания не редактируется, поэтому связь с задачей должна быть в нём сразу.
 

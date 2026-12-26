@@ -32,6 +32,10 @@ jobs:
         run: python3 -m unittest scripts/test_run_metrics.py -v
       - name: Eval metrics tests (reliability, performance, cost)
         run: python3 -m unittest evals/test_metrics.py -v
+      - name: Artifact contracts tests (schemas, validator, hook)
+        run: python3 -m unittest scripts/test_validate_artifacts.py -v
+      - name: Saved artifacts match the contracts
+        run: python3 scripts/validate-artifacts.py artifacts evals/dataset/inputs evals/results/runs
       - name: No secrets or real emails in the repository
         run: python3 scripts/privacy-guard.py --scan
       - name: Golden Dataset summary
