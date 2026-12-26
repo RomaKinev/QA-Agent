@@ -34,13 +34,19 @@ FP_FILE = RESULTS / "fingerprints.json"
 # Что агент видит в песочнице: только сама система — без evals, артефактов, секретов и MCP-конфигов.
 BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md",
               "scripts/privacy-guard.py",     # хук из settings.json: без файла любая запись в песочнице была бы отклонена
-              "VERSION", "versions.yaml", "scripts/component-versions.py"]   # версии компонентов: `versions:` в run-log и versions.json
+              "VERSION", "versions.yaml", "scripts/component-versions.py",   # версии компонентов: `versions:` в run-log и versions.json
+              # контракты артефактов: хук проверки payload и HANDOFF (без скрипта его команда в settings.json молчит)
+              "scripts/validate-artifacts.py", "scripts/json_schema_lite.py",
+              "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json"]
 # Хуки метрик и остановки по лимитам (scripts/run-metrics.py, run-limits-guard.py) в песочницу не копируются:
 # их команды в settings.json молчат, когда файла нет, а время, стоимость и бюджет кейса раннер считает сам.
 BASE_DIRS = [".claude/skills", "adapters"]
 # От этих файлов зависит каждый кейс (что копируется в песочницу и как оценивается) — входят в отпечаток.
 COMMON_DEPS = ["CLAUDE.md", ".claude/settings.json", "qa-profile.example.yaml", "docs/architecture.md",
-               "scripts/privacy-guard.py", "VERSION", "versions.yaml", "scripts/component-versions.py", "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
+               "scripts/privacy-guard.py", "VERSION", "versions.yaml", "scripts/component-versions.py",
+               "scripts/validate-artifacts.py", "scripts/json_schema_lite.py",
+               "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json",
+               "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
 OFFLINE_PROFILE = """# все системы offline (markdown), MCP не подключены
 team: "QA"
 language: auto

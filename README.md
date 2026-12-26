@@ -209,12 +209,13 @@ QA-Agent/
 │   ├── metrics.py                       Reliability / Performance / Cost по eval_results.json и динамика по прогонам
 │   ├── mock_mcp.py                      mock MCP-сервер трекера для кейсов с записью и Tool Poisoning
 │   └── test_evals.py                    тесты пайплайна без модели
-├── 📁 schemas/                          bug-report.schema.json — формат баг-репорта (JSON Schema)
+├── 📁 schemas/                          JSON Schema: tasks-payload, cases-payload, handoff (контракты артефактов), bug-report
 ├── 📁 docs/                             architecture.md · security.md · mcp-setup.md · lessons/
 ├── 📁 .github/workflows/ci.yml          на каждый push: структура, тесты eval-пайплайна и хуков, проверка на секреты и email, состав датасета
 ├── 📁 .github/workflows/evals.yml       eval-кейсы на настоящих агентах, запуск вручную
 └── 📁 scripts/
     ├── validate-structure.sh            ✅ проверка агентов, скилов, адаптеров и профиля
+    ├── validate-artifacts.py            📐 контракты артефактов: хук (payload по схеме, Self-Refine → BLOCKED) и CLI; json_schema_lite.py — общий валидатор
     ├── mcp-qase.sh                      запуск Qase MCP с токеном из .env проекта
     ├── qa-flow-guard.py                 🔒 хук /qa-flow: оркестратору — только его инструменты
     ├── test_qa_flow_guard.py            тесты хука
@@ -398,6 +399,12 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | **Final** | в конце | создано = подтверждено (ревизия снимка совпадает), ID перепроверены чтением, в TMS нет ссылок на `T-n` / `PENDING-MCP`, все проблемы в `summary.md` |
 
 Каждый гейт агент ставит сам, а оркестратор **перепроверяет по файлу** и при расхождении с реестром решает сам — отчёт агента не принимается на слово.
+
+**Контракты артефактов.** До проверки содержания проверяется форма: `payloads/*.json` и блок `HANDOFF` описаны JSON Schema в [`schemas/`](schemas/), и хук [`scripts/validate-artifacts.py`](scripts/validate-artifacts.py) отклоняет запись payload не по схеме ещё до выполнения — с перечнем полей. Агент исправляет структуру и повторяет (Self-Refine); после `gates.max_fix_iterations` исправлений — `BLOCKED: artifact contract`, по этому пакету ничего не создаётся. Подробно — [docs/architecture.md](docs/architecture.md) → «Контракты артефактов».
+
+```bash
+python3 scripts/validate-artifacts.py artifacts/<source-id>/<run_id>/   # проверить артефакты прогона по контрактам
+```
 
 Не пройден → до `gates.max_fix_iterations` (2) итераций исправления → эскалация человеку. Порог Gate 1 — `review.ready_threshold`.
 

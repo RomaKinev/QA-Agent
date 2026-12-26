@@ -204,6 +204,31 @@ print(f"  info last eval run {r['run']}: Quality Gate {r['quality_gate']['result
 EOF
 else echo "  info evals/results/eval_results.json not found — run python3 evals/eval_runner.py"; fi
 
+echo "Artifact contracts (docs/architecture.md)"
+python3 - <<'EOF' && ok "schemas: every schemas/*.json is valid JSON with \$schema and title" || err "schemas: broken schema file"
+import glob, json, sys
+bad = 0
+files = sorted(glob.glob("schemas/*.json"))
+for f in files:
+    try:
+        s = json.load(open(f, encoding="utf-8"))
+    except ValueError as e:
+        print(f"         {f}: invalid JSON — {e}"); bad = 1; continue
+    for k in ("$schema", "title"):
+        if not (isinstance(s, dict) and isinstance(s.get(k), str) and s[k].strip()):
+            print(f"         {f}: no {k}"); bad = 1
+need = {"schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json", "schemas/bug-report.schema.json"}
+for f in sorted(need - set(files)):
+    print(f"         {f}: missing"); bad = 1
+sys.exit(bad)
+EOF
+[ -f scripts/validate-artifacts.py ] && [ -f scripts/json_schema_lite.py ] && python3 -m unittest -q scripts/test_validate_artifacts.py >/dev/null 2>&1 \
+  && ok "artifact contracts: validator and hook self-tests" || err "artifact contracts: tests fail (python3 -m unittest scripts/test_validate_artifacts.py)"
+grep -q "validate-artifacts.py" .claude/settings.json && ok "settings: artifact contract hook" || err "settings: no artifact contract hook (scripts/validate-artifacts.py)"
+grep -q "artifact contract" .claude/agents/qa-orchestrator.md && grep -q "artifact contract" .claude/agents/task-designer.md && grep -q "artifact contract" .claude/agents/test-designer.md && grep -q "artifact contract" CLAUDE.md \
+  && ok "agents: Self-Refine and BLOCKED: artifact contract wired (CLAUDE.md, orchestrator, designers)" || err "agents: artifact contract rule missing"
+ac=$(python3 scripts/validate-artifacts.py artifacts evals/dataset/inputs 2>&1) && ok "artifacts in the repository match the contracts" || { err "artifacts violate the contracts"; echo "$ac" | grep -v "пропущен" | sed 's/^/         /'; }
+
 echo "Versions (docs/versioning.md)"
 for f in VERSION versions.yaml versions.lock.json CHANGELOG.md docs/versioning.md scripts/component-versions.py; do
   [ -f "$f" ] && ok "$f" || err "$f missing"; done

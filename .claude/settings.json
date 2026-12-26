@@ -132,6 +132,15 @@
             "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/run-limits-guard.py\"; [ ! -f \"$f\" ] || python3 \"$f\""
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/validate-artifacts.py\"; [ ! -f \"$f\" ] || python3 \"$f\" --hook"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -192,6 +201,15 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/run-metrics.py\" >/dev/null 2>&1 || true"
+          }
+        ]
+      },
+      {
+        "matcher": "requirement-reviewer|task-designer|test-designer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/validate-artifacts.py\"; [ ! -f \"$f\" ] || python3 \"$f\" --hook"
           }
         ]
       }

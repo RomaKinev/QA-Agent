@@ -31,7 +31,8 @@ color: green
 1. Выполни скилл `task-design` с параметрами из `PROFILE_PARAMS` (тип задачи, формат Summary, деление по слоям, лимит AC, свой шаблон) → `02_tasks.md` + `payloads/tasks.json` (`revision: 1`). При `FIX_NOTES` исправь только указанное и увеличь `revision` в payload и в шапке `02` на 1.
 2. **Поиск дубликатов** — по разделу `Duplicates` адаптера. `online`: совпадение → `duplicate of <KEY>`, задача исключается из пакета; сомнительное → `questions`. `offline`: «не проверено: <причина>». Результат — раздел `## Duplicates` в `02`.
 3. **Лимит пакета.** В брифе есть `LIMITS: tasks=<N>` и задач получилось больше → ничего не урезай и не объединяй ради лимита: оставь `02` и payload полными и добавь в `errors` `limit exceeded: max_tasks <факт> > <N>` — решает оркестратор. `LIMITS: scope=REQ-…` → проектируй только эти требования.
-4. Ничего не создавай.
+4. **Контракт payload.** `payloads/tasks.json` должен соответствовать `schemas/tasks-payload.schema.json` (поля и типы — как в скилле, лишних полей нет). Хук отклонил запись (`artifact-contract: …` с перечнем полей) → исправь только структуру и запиши файл заново; содержание задач, значения из `01` и состав `T-n` при этом не меняй. Хук ответил `BLOCKED: artifact contract` → файл больше не пиши (ни под другим именем, ни в другом месте): `status: BLOCKED`, `errors: artifact contract: <файл> — <первая ошибка>`.
+5. Ничего не создавай.
 
 ## STAGE=create
 0. **Сверка с подтверждённым.** Создавай из снимка `payloads/tasks.approved.json` (его пишет оркестратор при подтверждении), а не из рабочего `tasks.json`. `revision` снимка ≠ `@rev` из `APPROVED`, или в снимке нет какого-то `T-n` из `APPROVED`, или есть лишние → ничего не создавай: `status: BLOCKED`, `errors: approved revision mismatch`.

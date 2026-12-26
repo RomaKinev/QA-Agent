@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/handoff.schema.json",
+  "title": "HANDOFF block (agent → orchestrator)",
+  "description": "Блок HANDOFF из CLAUDE.md → «Протокол передачи данных», разобранный в объект: первая строка — agent / stage / status / mode, дальше по строке на поле. Разбор и проверка — scripts/validate-artifacts.py (--handoff, хук SubagentStop).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "agent",
+    "stage",
+    "status",
+    "mode",
+    "artifact",
+    "gate",
+    "counts",
+    "questions",
+    "errors"
+  ],
+  "properties": {
+    "agent": {
+      "type": "string",
+      "enum": [
+        "requirement-reviewer",
+        "task-designer",
+        "test-designer"
+      ]
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "review",
+        "design",
+        "create"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "DONE",
+        "BLOCKED",
+        "FAILED"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "online",
+        "offline"
+      ]
+    },
+    "artifact": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Путь к артефакту этапа."
+    },
+    "gate": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "PASS WITH NOTES",
+        "FAIL"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Только requirement-reviewer: код языка прогона."
+    },
+    "ready": {
+      "type": "string",
+      "description": "Только requirement-reviewer: список Ready-требований или -."
+    },
+    "counts": {
+      "type": "string",
+      "minLength": 1
+    },
+    "questions": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Вопросы к пользователю или -."
+    },
+    "errors": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Ошибки инструментов, причина offline, limit exceeded, artifact contract или -."
+    }
+  }
+}
