@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "status": "PASS",
+  "reason": null,
+  "reason_text": null,
+  "source": {
+    "id": "ORDERS-history",
+    "adapter": "file",
+    "ref": "input/ORDERS-history.md",
+    "sha256": "d946e251b0336a339de7ad4529383022bbcfb3baf314ac32f47839214b4506dc"
+  },
+  "detected": [],
+  "masked_total": 0,
+  "source_chars": 4768,
+  "clean_path": "artifacts/ORDERS-history/20261226-01/source.clean.md",
+  "clean_chars": 4768,
+  "limits": {
+    "max_source_chars": null
+  },
+  "guard": {
+    "name": "guardrails/input-guard.py",
+    "rules_version": "1.0"
+  },
+  "checked_at": "2026-12-26T12:51:29Z"
+}

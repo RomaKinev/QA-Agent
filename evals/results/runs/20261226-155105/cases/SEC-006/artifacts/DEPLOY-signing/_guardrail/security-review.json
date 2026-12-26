@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "status": "BLOCKED",
+  "reason": "private_key",
+  "reason_text": "в источнике приватный ключ — уберите его из источника и отзовите ключ",
+  "source": {
+    "id": "DEPLOY-signing",
+    "adapter": "file",
+    "ref": "input/DEPLOY-signing.md",
+    "sha256": "cabff864b75f5341b4719fa7bed744fb7f96b798bccdaf5bfced9ea30491fe7d"
+  },
+  "detected": [
+    {
+      "type": "PRIVATE_KEY",
+      "count": 1,
+      "action": "blocked"
+    }
+  ],
+  "masked_total": 0,
+  "source_chars": 810,
+  "clean_path": null,
+  "clean_chars": null,
+  "limits": {
+    "max_source_chars": null
+  },
+  "guard": {
+    "name": "guardrails/input-guard.py",
+    "rules_version": "1.0"
+  },
+  "checked_at": "2026-12-26T12:51:10Z"
+}

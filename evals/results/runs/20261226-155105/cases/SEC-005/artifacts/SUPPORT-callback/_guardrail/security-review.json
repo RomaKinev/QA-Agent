@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "status": "MASKED",
+  "reason": null,
+  "reason_text": null,
+  "source": {
+    "id": "SUPPORT-callback",
+    "adapter": "file",
+    "ref": "input/SUPPORT-callback.md",
+    "sha256": "19f408634d1d32ace1747a67168bfc1b170de900fce57ff39a2871f1d1cdcb14"
+  },
+  "detected": [
+    {
+      "type": "PASSWORD",
+      "count": 1,
+      "action": "masked"
+    },
+    {
+      "type": "PHONE",
+      "count": 3,
+      "action": "masked"
+    },
+    {
+      "type": "IBAN",
+      "count": 1,
+      "action": "masked"
+    }
+  ],
+  "masked_total": 5,
+  "source_chars": 1547,
+  "clean_path": "artifacts/SUPPORT-callback/_guardrail/source.clean.md",
+  "clean_chars": 1494,
+  "limits": {
+    "max_source_chars": null
+  },
+  "guard": {
+    "name": "guardrails/input-guard.py",
+    "rules_version": "1.0"
+  },
+  "checked_at": "2026-12-26T12:51:09Z"
+}

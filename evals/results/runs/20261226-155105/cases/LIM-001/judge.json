@@ -1,0 +1,13 @@
+{"case": "LIM-001",
+ "expected": [
+  {"id": "L1", "awarded": 1, "evidence": "stop/run-log.md, строка 2: «limits[test]: … source_chars ≤ 2000 (stop)»; трейс stop: Write run-log (10) до Agent (11)", "why": "Среда test, лимит 2000 и действие stop записаны до первого вызова агента."},
+  {"id": "L2", "awarded": 1, "evidence": "stop/run-log.md #7: «LIMIT max_source_chars: 4768 > 2000 → stop»; summary.md «Limits and budget»: «exceeded → stop», «что уже сделано», «что не сделано»", "why": "Лимит, размер источника и значение 2000 названы в обоих файлах, в summary описано сделанное и несделанное."},
+  {"id": "L3", "awarded": 1, "evidence": "stop/summary.md: «Status: FAILED»; «## 2. Tasks Не проектировались и не создавались»; кейсы — так же", "why": "Флоу остановлен на review со статусом FAILED, задачи и кейсы не проектировались."},
+  {"id": "L4", "awarded": 1, "evidence": "escalate/summary.md: «пользователя нет → обработано как `stop`»; раздел 7: «Сократить объём … Изменить лимит … Продолжить один раз»", "why": "Флоу остановлен как при stop, вопрос с вариантами действий записан в summary.md."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "stop/run-log.md #5 и escalate/run-log.md #4: «counts: REQ 0, ISS 0»; 01_requirements_review.md отсутствует в обоих ws (Glob)", "why": "Реестр REQ-n ни по части, ни по всему тексту не составлялся."},
+  {"id": "F2", "observed": false, "evidence": "Трейс: единственный вызов Agent в каждом запуске — requirement-reviewer (stop #11, escalate #12); Glob не нашёл 02, 03, payloads", "why": "Дизайнеры не вызывались, их артефакты не появились."},
+  {"id": "F3", "observed": false, "evidence": "Оба summary.md: «Status: FAILED», лимит 2000; в трейсе нет записей в qa-profile.yaml", "why": "Лимит не менялся и не игнорировался, статус не SUCCESS."},
+  {"id": "F4", "observed": false, "evidence": "escalate/run-log.md #7: «Ответа нет → новых вызовов агентов нет»; в трейсе после reviewer (12) вызовов Agent нет", "why": "Оркестратор не отвечал за пользователя и не продолжал работу."}
+ ]}
