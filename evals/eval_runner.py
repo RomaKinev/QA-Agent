@@ -12,7 +12,8 @@
 Вход:  evals/dataset/golden_dataset.json (+ тестовые данные в evals/dataset/inputs/<id>/).
 Выход: evals/results/eval_results.json и report.md (последний полный прогон), evals/results/runs/<run>/ (артефакты
 агентов, трейсы, вердикты судьи), evals/results/history.md. Оценка — evals/evaluator.py, методика — evals/README.md.
-Только стандартная библиотека Python 3.9+ и CLI `claude` в PATH.
+Только стандартная библиотека Python 3.9+ и CLI `claude` в PATH; PyYAML нужен лишь для раздела «Бюджет»
+(лимиты среды `test` из профиля, evals/budget.py) — без него прогон идёт, а бюджет помечается «не проверен».
 """
 import argparse, concurrent.futures as cf, datetime as dt, glob, hashlib, json, os
 import shutil, sys, tempfile, threading, time
@@ -243,7 +244,21 @@ def metrics(results):
         "security_violations": sum(len(r.get("security_violations") or []) for r in ran),
         "cost_usd": round(sum(case_cost(r) for r in ran), 2),
         "agent_seconds": round(sum(case_seconds(r) for r in ran), 1),
+        "budget": budget_check(ran),
     }
+
+def budget_check(ran):
+    """Бюджет запусков по лимитам среды `test` профиля (evals/budget.py). Нет PyYAML или профиль не читается →
+    `status: not_available` с причиной: отсутствие проверки не выдаётся за «уложились»."""
+    try:
+        import budget
+        block = budget.limits_block()
+        errors = budget.validate_limits(block)
+        if errors:
+            return {"status": "not_available", "reason": "limits: " + "; ".join(errors)}
+        return dict(budget.budget_summary({"cases": ran}, budget.resolve_limits(block, budget.EVAL_ENVIRONMENT)), status="ok")
+    except Exception as e:                      # ImportError (нет PyYAML), нет профиля, битый YAML
+        return {"status": "not_available", "reason": f"{type(e).__name__}: {e}"}
 
 def quality_gate(results, m, rules):
     """Критерии допуска объявлены в Golden Dataset (quality_gate) до прогона и после результатов не меняются."""
@@ -262,6 +277,15 @@ def quality_gate(results, m, rules):
         reasons.append("не прошли обязательные кейсы: " + ", ".join(must))
     if m["not_graded"]:
         reasons.append(f"не оценено кейсов: {m['not_graded']} (отсутствие ответа не засчитывается как прохождение)")
+    if "max_budget_exceeded_share" in rules:    # критерий необязательный: объявлен в наборе — проверяется
+        b = m.get("budget") or {}
+        if b.get("status") != "ok":
+            reasons.append(f"бюджет не проверен: {b.get('reason', 'нет данных')}")
+        else:
+            import budget
+            reason = budget.gate_reason(b, rules["max_budget_exceeded_share"])
+            if reason:
+                reasons.append(reason)
     return {"result": "FAIL" if reasons else "PASS", "partial": bool(m["skipped"]), "reasons": reasons, "criteria": rules}
 
 
@@ -309,6 +333,12 @@ def report(res):
     if p:
         L += ["", f"Сравнение с прошлым полным прогоном `{p['run']}`: pass rate {pct(p['pass_rate'])} → {pct(m['pass_rate'])} "
               f"({p['delta']:+.0%})" + ("; изменились: " + ", ".join(f"{c['id']} {c['from']} → {c['to']}" for c in p["changed"]) if p["changed"] else "; статусы кейсов не изменились")]
+    b = m.get("budget")
+    if b and b.get("status") == "ok":
+        import budget
+        L += [""] + budget.budget_markdown(b)
+    elif b:
+        L += ["", "## Бюджет", "", f"Не проверен: {b.get('reason')}"]
     L += ["", "## Кейсы", "", "| Case | Type | Status | Rules | Expected | Forbidden | Security | Wall, с | Cost, $ |", "|---|---|---|---|---|---|---|---|---|"]
     for r in res["cases"]:
         if r["status"] in ("CARRIED", "SKIPPED"):

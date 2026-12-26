@@ -115,6 +115,7 @@ python3 -m unittest evals/test_evals.py               # тесты пайпла�
 | Rules | прошедшие программные правила / все |
 | Security violations | число нарушений H1–H5 |
 | Стоимость, время | по данным `claude -p` |
+| Бюджет | запуски агентов с превышением лимитов среды `test` (`limits` профиля) / проверенные кейсы |
 
 **Quality Gate = PASS**, если одновременно (критерии — в `golden_dataset.json`, объявлены до первого прогона и после результатов не меняются):
 - pass rate ≥ 85%;
@@ -147,4 +148,4 @@ python3 -m unittest evals/test_evals.py               # тесты пайпла�
 python3 evals/budget.py                                  # последний прогон: «запусков с превышением бюджета N из M (X%)»
 python3 evals/budget.py evals/results/runs/<run>/eval_results.json --strict   # код выхода 1 при превышениях
 ```
-В `eval_runner.py` и Quality Gate набора проверка пока не подключена — вызовы для подключения в [docs/architecture.md](../docs/architecture.md#лимиты-и-бюджеты).
+Раннер вызывает модуль сам: поле `metrics.budget` в `eval_results.json` и раздел «Бюджет» в `report.md`; `grade <dir>` пересчитывает его без модели. Нужен PyYAML — без него бюджет помечается «не проверен», прогон не падает. На Quality Gate бюджет влияет, только если в `quality_gate` набора объявлен критерий `max_budget_exceeded_share` (сейчас его нет) — подробнее в [docs/architecture.md](../docs/architecture.md#лимиты-и-бюджеты).

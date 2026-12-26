@@ -103,7 +103,7 @@
 | `max_source_chars` | размер источника | reviewer — оценка `~N`; оркестратор по `HANDOFF` | точный подсчёт — только хук |
 | `max_requirements`, `max_tasks`, `max_cases` | реестр `01`, пакеты `payloads/*.json` | оркестратор по файлам; дизайнеры — `errors: limit exceeded` | — |
 | `max_external_retries` | повторы внешних вызовов за один вызов исполнителя | исполнитель | — |
-| `max_cost_usd`, `max_execution_seconds`, `max_llm_calls`, `max_tool_calls` | бюджет прогона | только снаружи: `evals/budget.py` по `eval_results.json` (среда `test`, после прогона); таймаут раннера `--timeout` | время и вызовы инструментов — `scripts/run-limits-guard.py` (не подключён); стоимость и `max_llm_calls` — нет |
+| `max_cost_usd`, `max_execution_seconds`, `max_llm_calls`, `max_tool_calls` | бюджет прогона | только снаружи: раннер evals через `evals/budget.py` (среда `test`, после прогона, раздел «Бюджет» отчёта); таймаут раннера `--timeout` | время и вызовы инструментов — `scripts/run-limits-guard.py` (не подключён); стоимость и `max_llm_calls` — нет |
 | `max_input_tokens`, `max_output_tokens`, `max_total_tokens` | токены | никто: раннер токены не сохраняет — лимит декларативный | `scripts/run-limits-guard.py` — только между запросами пользователя |
 
 Что пока не исполняется: агент не видит своих токенов, стоимости и времени, поэтому до подключения хука остановки в `.claude/settings.json` бюджетные лимиты в обычном `/qa-flow` только записаны в `run-log.md` и `summary.md`, а в evals проверяются после прогона. Счётчики оркестратора — инструкция модели, а не код: их соблюдение проверяется eval-кейсами (ниже), а не гарантируется.
@@ -143,22 +143,9 @@
 ```
 Тесты — `scripts/test_run_limits_guard.py`: решения и счётчики проверяются всегда, сквозные (хук как процесс на журнале) — когда есть `scripts/run-metrics.py`; до сведения веток путь задаётся `QA_LIMITS_METRICS_SCRIPT`.
 
-**Подключение `evals/budget.py` к раннеру** (при сведении веток; сам раннер в этой ветке не менялся). Нужен PyYAML — и в `.github/workflows/evals.yml` тоже.
-```python
-# evals/eval_runner.py
-import budget
-# build_results(): после m = metrics(results)
-bs = budget.budget_summary({"cases": results}, budget.eval_limits())          # лимиты среды test
-m.update(budget_checked=bs["checked"], budget_exceeded=bs["exceeded"], budget_exceeded_share=bs["share"])
-gate = quality_gate(results, m, dataset.get("quality_gate", {}), bs)          # + "budget": bs в возвращаемом словаре
-# quality_gate(results, m, rules, bs): критерий объявляется в golden_dataset.json → quality_gate
-if "max_budget_exceeded_share" in rules:                                      # например 0.1
-    reason = budget.gate_reason(bs, rules["max_budget_exceeded_share"])
-    if reason: reasons.append(reason)
-# report(): после таблицы кейсов
-L += [""] + budget.budget_markdown(res["budget"])                             # «Запусков с превышением бюджета: N из M (X%)»
-```
-При `--repeat N` в `case["runs"]` остаётся последняя попытка — проверяется она; чтобы проверять каждую, раннеру достаточно вызвать `budget.check_case(out, limits)` для каждого `out` в `run_case_repeated()`.
+**`evals/budget.py` в раннере.** `eval_runner.py` считает бюджет в `metrics()` (поле `metrics.budget` в `eval_results.json`): каждый запуск агента кейса — против лимитов среды `test`. В `report.md` — раздел «Бюджет» («Запусков с превышением бюджета: N из M (X%)» и таблица превышений). Кейсы `CARRIED` и `SKIPPED` не проверяются. Нет PyYAML или блок `limits` некорректен → `status: not_available` с причиной: прогон идёт, бюджет помечен «не проверен».
+
+На Quality Gate набора бюджет сейчас **не влияет**: критерии гейта объявлены в `golden_dataset.json` до прогона, и критерия бюджета там нет. Раннер его уже понимает — достаточно добавить в `quality_gate` набора `"max_budget_exceeded_share": 0.0` (или допустимую долю): тогда превышение выше доли и непроверенный бюджет дают `FAIL`. При `--repeat N` проверяется последняя попытка кейса — в `case["runs"]` остаётся только она.
 
 ### Предлагаемые eval-кейсы на лимиты
 В `evals/dataset/` пока не добавлены (набор меняется в другой ветке); описание — для сведения веток.

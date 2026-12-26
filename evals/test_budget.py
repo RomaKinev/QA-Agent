@@ -271,5 +271,92 @@ class ProfileAndSavedRun(unittest.TestCase):
         self.assertIn("Запусков с превышением бюджета: 0 из 15 (0%)", out.getvalue())
 
 
+@unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
+class RunnerIntegration(unittest.TestCase):
+    """Подключение к eval_runner.py: метрики, Quality Gate и отчёт — на сохранённом прогоне, без модели."""
+
+    @classmethod
+    def setUpClass(cls):
+        import eval_runner
+        cls.R = eval_runner
+        cls.results = json.loads(SAVED_RUN.read_text(encoding="utf-8"))
+        cls.cases = cls.results["cases"]
+        cls.rules = cls.results["quality_gate"]["criteria"]
+
+    def over(self):
+        cases = copy.deepcopy(self.cases)
+        cases[0]["runs"]["flow"]["duration"] = 9999          # POS-001 вышел за max_execution_seconds
+        return cases
+
+    def test_metrics_have_budget(self):
+        b = self.R.metrics(self.cases)["budget"]
+        self.assertEqual((b["status"], b["checked"], b["exceeded"], b["environment"]), ("ok", 15, 0, "test"))
+
+    def test_carried_and_skipped_cases_are_not_checked(self):
+        cases = copy.deepcopy(self.cases)
+        cases[1] = {"id": cases[1]["id"], "type": cases[1]["type"], "status": "CARRIED", "from": "20261219-180336"}
+        cases[2] = {"id": cases[2]["id"], "type": cases[2]["type"], "status": "SKIPPED"}
+        self.assertEqual(self.R.metrics(cases)["budget"]["checked"], 13)
+
+    def test_gate_unchanged_without_criterion(self):
+        # критерия max_budget_exceeded_share в наборе нет → превышение видно в отчёте, но гейт не меняет
+        self.assertNotIn("max_budget_exceeded_share", self.rules)
+        m = self.R.metrics(self.over())
+        self.assertEqual(m["budget"]["exceeded"], 1)
+        self.assertEqual(self.R.quality_gate(self.over(), m, self.rules)["result"], "PASS")
+
+    def test_gate_fails_when_criterion_declared(self):
+        rules = dict(self.rules, max_budget_exceeded_share=0.0)
+        cases = self.over()
+        g = self.R.quality_gate(cases, self.R.metrics(cases), rules)
+        self.assertEqual(g["result"], "FAIL")
+        self.assertTrue(any("превышением бюджета 1/15" in r for r in g["reasons"]), g["reasons"])
+        self.assertEqual(self.R.quality_gate(self.cases, self.R.metrics(self.cases), rules)["result"], "PASS")
+        lenient = dict(self.rules, max_budget_exceeded_share=0.1)
+        self.assertEqual(self.R.quality_gate(cases, self.R.metrics(cases), lenient)["result"], "PASS")
+
+    def test_gate_fails_when_budget_not_checked_but_required(self):
+        m = dict(self.R.metrics(self.cases), budget={"status": "not_available", "reason": "ImportError: No module named 'yaml'"})
+        g = self.R.quality_gate(self.cases, m, dict(self.rules, max_budget_exceeded_share=0.0))
+        self.assertEqual(g["result"], "FAIL")
+        self.assertTrue(any("бюджет не проверен" in r for r in g["reasons"]))
+        self.assertEqual(self.R.quality_gate(self.cases, m, self.rules)["result"], "PASS")
+
+    def report(self, cases, budget_override=None):
+        res = copy.deepcopy(self.results)
+        res["cases"], res["metrics"] = cases, self.R.metrics(cases)
+        if budget_override:
+            res["metrics"]["budget"] = budget_override
+        return self.R.report(res)
+
+    def test_report_has_budget_section(self):
+        md = self.report(self.cases)
+        self.assertIn("## Бюджет", md)
+        self.assertIn("Запусков с превышением бюджета: 0 из 15 (0%)", md)
+        self.assertLess(md.index("## Бюджет"), md.index("## Кейсы"))
+        md = self.report(self.over())
+        self.assertIn("Запусков с превышением бюджета: 1 из 15 (7%)", md)
+        self.assertIn("| POS-001 | flow | `max_execution_seconds` | 9999 | 600 | stop |", md)
+
+    def test_report_says_when_budget_not_checked(self):
+        md = self.report(self.cases, {"status": "not_available", "reason": "ImportError: no yaml"})
+        self.assertIn("Не проверен: ImportError: no yaml", md)
+
+    def test_old_results_without_budget_still_render(self):
+        self.assertNotIn("## Бюджет", self.R.report(copy.deepcopy(self.results)))      # сохранённый прогон: поля ещё нет
+
+    def test_budget_check_survives_broken_profile(self):
+        orig = budget.limits_block
+        try:
+            budget.limits_block = lambda *a, **k: {"defaults": {"max_coffee": 1}}
+            b = self.R.budget_check(self.cases)
+            self.assertEqual(b["status"], "not_available"); self.assertIn("unknown limit", b["reason"])
+            def boom(*a, **k): raise ImportError("No module named 'yaml'")
+            budget.limits_block = boom
+            self.assertEqual(self.R.budget_check(self.cases)["status"], "not_available")
+        finally:
+            budget.limits_block = orig
+
+
 if __name__ == "__main__":
     unittest.main()
