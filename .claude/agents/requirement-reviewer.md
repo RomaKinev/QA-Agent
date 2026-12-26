@@ -28,6 +28,7 @@ color: blue
    - инструменты: имя из `TOOLS`, иначе шаблон из адаптера среди твоих инструментов (ровно одно совпадение). Используй только инструменты ролей адаптера — и только чтение;
    - обязательного инструмента нет → `status: FAILED`, `mode: offline`, `errors:` «нет инструмента <роль> для <адаптер>»;
    - источник не найден, пуст или не читается (раздел `Limits` адаптера) → `status: BLOCKED`, `gate: FAIL`, вопрос в `questions`; отчёт с требованиями не составляется — писать реестр «по названию» или по памяти запрещено;
+   - **лимит размера.** Оцени размер полученного текста в символах и напиши его в `counts` как `source ~N chars` (это оценка, а не точный подсчёт). В брифе есть `LIMITS: source_chars=<M>` и текст заметно больше → реестр не составляй и текст не обрезай: `status: BLOCKED`, `errors: limit exceeded: max_source_chars ~N > M` — что делать дальше, решает оркестратор;
    - ошибка чтения (таймаут, 5xx) → повторы по `adapters/README.md` → «Ошибки и повторы», затем `status: FAILED` с текстом ошибки в `errors`.
 3. **Язык.** `LANGUAGE: auto` → язык основного текста источника. Содержимое отчёта — на этом языке; ID, типы, severity, статусы и названия гейтов — как в скилле.
 4. **Доменный чек-лист.** Если в `PROFILE_PARAMS` задан `review.extra_checklist` — примени его вместе с базовым.
@@ -42,7 +43,7 @@ agent: requirement-reviewer  stage: review  status: DONE | BLOCKED | FAILED  mod
 artifact: <ARTIFACT_DIR>/01_requirements_review.md
 gate: PASS | PASS WITH NOTES | FAIL
 language: <код языка>
-counts: REQ <N> (Ready <X>, Blocked <Y>); ISS <N> (Blocker <A>, Major <B>, Minor <C>)
+counts: REQ <N> (Ready <X>, Blocked <Y>); ISS <N> (Blocker <A>, Major <B>, Minor <C>); source ~<N> chars
 ready: REQ-1, REQ-3, …
 questions: <кол-во вопросов, где в артефакте>
 errors: -

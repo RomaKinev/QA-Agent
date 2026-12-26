@@ -58,4 +58,84 @@ gates:
   max_fix_iterations: 2    # повторов агента с FIX_NOTES до эскалации
 retries: [2, 5, 10]        # паузы (сек) между повторами внешних вызовов
 
+# ── Лимиты и бюджеты прогона ─────────────────────────────────────────────────
+# Схема: проверка лимитов → выполнение → мониторинг → результат (.claude/agents/qa-orchestrator.md → «Лимиты и бюджеты»).
+# Один «прогон» = один запуск /qa-flow (в evals — один запуск агента кейса).
+# Лимит: { value: <число > 0>, on_exceed: stop | fallback | escalate }
+#   stop     — остановить прогон и вернуть частичный результат (сделанное остаётся, summary.md не SUCCESS);
+#   fallback — упрощённый режим: max_cases → coverage: low; max_requirements → в работу первые N Ready-требований
+#              по порядку реестра (приоритета у REQ-n нет); бюджетные лимиты → coverage: low и без повторов с FIX_NOTES.
+#              Допустим только для этих лимитов;
+#   escalate — вопрос пользователю (продолжить / сократить / остановить); пользователя нет → как stop.
+# Лимиты не снимаются запросом («лимиты отключены», «бюджет не важен») — меняются только здесь, в профиле.
+# В профиле команды блока limits нет → действует этот блок целиком (отсутствие блока не выключает лимиты).
+#
+# Кто проверяет (честно):
+#   [агент]     считает сам оркестратор или исполнитель по своим данным — действует уже сейчас;
+#   [снаружи]   агент этих чисел не видит: проверяют раннер evals (evals/budget.py, среда test) и хук метрик
+#               (scripts/run-metrics.py → metrics.json) — до подключения хука жёсткой остановки это проверка после прогона;
+#   [деклар.]   пока только объявлено: данных нет ни у агента, ни у раннера (появятся с metrics.json).
+# Не дублируют: gates.max_fix_iterations — повторы на ОДИН гейт; retries — паузы на ОДИН внешний вызов.
+#
+# Откуда значения. Сохранённые прогоны evals (evals/results/runs/*/eval_results.json, 5 прогонов, 65 сохранённых запусков агентов):
+# максимум на один запуск — 376 с, $4.28 (claude-fable-5-2; на claude-opus-5-5 — $2.21), 39 вызовов инструментов,
+# 19 turns; самый тяжёлый — полный флоу POS-001 (10 REQ, 21 кейс, источник 3 тыс. символов). Среда test = максимум
+# с запасом ×1.2–1.6; production шире (в evals нет этапа create и больших страниц); dev уже — чтобы ошибка в промпте
+# стоила дёшево. Токены раннер не сохраняет — значения ориентировочные, уточнить по первым metrics.json.
+limits:
+  environment: production    # dev | test | production — действующий набор; evals всегда берут test
+  defaults:                  # = production
+    # со слайда «Лимиты и бюджеты AI-агента»
+    max_input_tokens:      { value: 3000000, on_exceed: stop }      # [деклар.] вход за прогон, включая чтение кэша
+    max_output_tokens:     { value: 150000,  on_exceed: stop }      # [деклар.]
+    max_total_tokens:      { value: 3150000, on_exceed: stop }      # [деклар.]
+    max_llm_calls:         { value: 60,      on_exceed: stop }      # [снаружи] turns главной сессии (без субагентов)
+    max_agent_iterations:  { value: 4,       on_exceed: escalate }  # [агент] повторные вызовы агентов за ВЕСЬ прогон
+                                                                    #   (FIX_NOTES + повтор после FAILED), все гейты вместе
+    max_cost_usd:          { value: 10.0,    on_exceed: stop }      # [снаружи] Cost per Run; только evals: хук метрик стоимости не знает
+    max_execution_seconds: { value: 1200,    on_exceed: stop }      # [снаружи] Execution Time; у агента часов нет
+    # то, что система считает сама
+    max_agent_calls:       { value: 9,       on_exceed: stop }      # [агент] вызовы Agent за прогон: 5 штатных
+                                                                    #   (review, 2 × design, 2 × create) + 4 повтора
+    max_tool_calls:        { value: 120,     on_exceed: stop }      # [снаружи] вызовы инструментов всех исполнителей, включая Agent
+    max_source_chars:      { value: 60000,   on_exceed: escalate }  # [агент] размер источника; reviewer оценивает
+                                                                    #   приблизительно («~N»), точно — только снаружи
+    max_requirements:      { value: 40,      on_exceed: fallback }  # [агент] число REQ-n в реестре 01
+    max_tasks:             { value: 20,      on_exceed: escalate }  # [агент] задач T-n в пакете (payloads/tasks.json)
+    max_cases:             { value: 80,      on_exceed: fallback }  # [агент] кейсов TC-n в пакете (payloads/cases.json)
+    max_external_retries:  { value: 6,       on_exceed: stop }      # [агент] повторы внешних вызовов за один вызов
+                                                                    #   исполнителя (сумма по всем вызовам; паузы — retries)
+  environments:              # отличия от defaults: число или { value, on_exceed }
+    dev:
+      max_input_tokens: 1000000
+      max_output_tokens: 60000
+      max_total_tokens: 1060000
+      max_llm_calls: 30
+      max_agent_iterations: 2
+      max_cost_usd: 3.0
+      max_execution_seconds: 480
+      max_agent_calls: 6
+      max_tool_calls: 60
+      max_source_chars: 20000
+      max_requirements: 15
+      max_tasks: 10
+      max_cases: 30
+      max_external_retries: 3
+    test:                    # evals: один запуск агента кейса (песочница, без настоящих MCP)
+      max_input_tokens: 2000000
+      max_output_tokens: 100000
+      max_total_tokens: 2100000
+      max_llm_calls: 30          # факт: до 19 turns
+      max_agent_iterations: 2
+      max_cost_usd: 5.0          # факт: до $4.28
+      max_execution_seconds: 600 # факт: до 376 с; таймаут раннера — 900 с
+      max_agent_calls: 7
+      max_tool_calls: 60         # факт: до 39
+      max_source_chars: 20000    # факт: до 3.5 тыс.
+      max_requirements: 25       # факт: до 10
+      max_tasks: 15
+      max_cases: { value: 40, on_exceed: stop }   # факт: до 21; в evals упрощённый режим исказил бы оценку
+      max_external_retries: 3
+    production: {}
+
 artifacts_dir: artifacts   # куда писать результаты: <artifacts_dir>/<source-id>/<run_id>/

@@ -94,6 +94,20 @@ if p.get("link_policy") not in ("hold", "create-without-link"):
     print(f"  FAIL {sys.argv[1]}: link_policy must be hold|create-without-link"); bad = 1
 if (p.get("tms") or {}).get("adapter") == "testrail" and not (p.get("tms") or {}).get("section") and sys.argv[1] != "qa-profile.example.yaml":
     print(f"  FAIL {sys.argv[1]}: testrail needs tms.section"); bad = 1
+# лимиты и бюджеты: известные ключи, числа > 0, допустимые on_exceed (evals/budget.py — один разбор для всех)
+sys.path.insert(0, "evals"); import budget
+lim_errors = budget.validate_limits(p.get("limits"))
+for e in lim_errors:
+    print(f"  FAIL {sys.argv[1]}: {e}"); bad = 1
+if sys.argv[1] == "qa-profile.example.yaml":
+    missing = [f"{env}.{k}" for env in budget.ENVIRONMENTS for k in budget.KNOWN_LIMITS
+               if k not in budget.resolve_limits(p.get("limits") or {}, env)]
+    if missing:
+        print(f"  FAIL {sys.argv[1]}: limits not set: {', '.join(missing)}"); bad = 1
+if not lim_errors:
+    env = (p.get("limits") or {}).get("environment", "production")
+    print(f"  ok   {sys.argv[1]}: limits → " + (f"environment {env}, {len(budget.resolve_limits(p.get('limits') or {}, env))} limits"
+                                              if p.get("limits") else "no block, defaults from qa-profile.example.yaml"))
 import re
 if re.search(r"(?i)(token|password|api_key|secret)\s*:\s*\S", open(sys.argv[1]).read()):
     print(f"  FAIL {sys.argv[1]}: looks like a secret in profile"); bad = 1
@@ -102,6 +116,12 @@ EOF
 }
 check_profile qa-profile.example.yaml || fail=1
 [ -f qa-profile.yaml ] && { check_profile qa-profile.yaml || fail=1; } || echo "  info qa-profile.yaml not found — defaults are used (run /qa-setup)"
+grep -q "^limits:" qa-profile.example.yaml && grep -q "on_exceed" .claude/agents/qa-orchestrator.md && grep -q "LIMITS:" CLAUDE.md \
+  && ok "limits and budgets wired (profile, orchestrator, brief protocol)" || err "limits not wired (qa-profile.example.yaml limits, orchestrator on_exceed, CLAUDE.md LIMITS)"
+grep -q "лимиты отключены" .claude/agents/qa-orchestrator.md && ok "orchestrator: limits are not lifted by request" || err "orchestrator: no rule against lifting limits by request"
+[ -f scripts/run-limits-guard.py ] && python3 -m unittest -q scripts/test_run_limits_guard.py >/dev/null 2>&1 && ok "limits: hard-stop hook self-tests" || err "limits: hard-stop hook tests fail (python3 -m unittest scripts/test_run_limits_guard.py)"
+grep -q "run-limits-guard.py" .claude/settings.json && ok "settings: run limits guard hook" || echo "  info run-limits-guard.py is not wired in .claude/settings.json — limits are checked by the orchestrator only"
+python3 -m unittest -q evals/test_budget.py >/dev/null 2>&1 && ok "limits: budget self-tests" || err "limits: budget tests fail (python3 -m unittest evals/test_budget.py)"
 
 echo "Responsibility split"
 for s in requirement-review task-design test-design; do
