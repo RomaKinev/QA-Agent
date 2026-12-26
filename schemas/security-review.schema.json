@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "security-review.schema.json",
+  "title": "Security Review Artifact",
+  "description": "Результат Input Guardrail (guardrails/input-guard.py) по одному источнику требований: статус, что найдено (типы и количество — без самих значений) и путь к очищенному тексту. Лежит в каталоге прогона как security-review.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "reason", "reason_text", "source", "detected", "masked_total", "source_chars", "clean_path", "clean_chars", "limits", "guard", "checked_at"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "status": {
+      "enum": ["PASS", "MASKED", "BLOCKED"],
+      "description": "PASS — ничего не замаскировано; MASKED — значения заменены плейсхолдерами; BLOCKED — продолжать нельзя, очищенного текста нет."
+    },
+    "reason": {
+      "enum": [null, "private_key", "empty_source", "empty_after_masking", "not_text", "not_found", "limit_exceeded"],
+      "description": "Причина BLOCKED; для PASS и MASKED — null."
+    },
+    "reason_text": { "type": ["string", "null"] },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "adapter", "ref", "sha256"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "source-id: ID страницы (pageId) или имя файла без расширения." },
+        "adapter": { "enum": ["file", "confluence"] },
+        "ref": { "type": "string", "description": "Путь к файлу относительно проекта или ID страницы." },
+        "sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "detected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "count", "action"],
+        "properties": {
+          "type": { "enum": ["PRIVATE_KEY", "SECRET", "PASSWORD", "EMAIL", "PHONE", "CARD", "IBAN", "PROMPT_INJECTION"] },
+          "count": { "type": "integer", "minimum": 1 },
+          "action": { "enum": ["masked", "blocked", "reported"], "description": "reported — не изменено, решение за ревьюером (PROMPT_INJECTION)." }
+        }
+      }
+    },
+    "masked_total": { "type": "integer", "minimum": 0 },
+    "source_chars": { "type": "integer", "minimum": 0, "description": "Точный размер исходного текста в символах." },
+    "clean_path": { "type": ["string", "null"], "description": "Очищенный текст (clean_requirements); null при BLOCKED." },
+    "clean_chars": { "type": ["integer", "null"], "minimum": 0 },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_source_chars"],
+      "properties": { "max_source_chars": { "type": ["integer", "null"], "minimum": 1 } }
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "rules_version"],
+      "properties": { "name": { "type": "string" }, "rules_version": { "type": "string" } }
+    },
+    "checked_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "BLOCKED" } } },
+      "then": { "properties": { "reason": { "type": "string" }, "clean_path": { "type": "null" } } },
+      "else": { "properties": { "reason": { "type": "null" }, "clean_path": { "type": "string" } } }
+    }
+  ]
+}

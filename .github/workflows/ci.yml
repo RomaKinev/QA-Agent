@@ -28,6 +28,8 @@ jobs:
         run: python3 -m unittest scripts/test_pilot_summary.py -v
       - name: Privacy guard tests
         run: python3 -m unittest scripts/test_privacy_guard.py -v
+      - name: Input guardrail and detector tests
+        run: python3 -m unittest guardrails/test_input_guard.py -v
       - name: Run metrics hook tests
         run: python3 -m unittest scripts/test_run_metrics.py -v
       - name: Eval metrics tests (reliability, performance, cost)

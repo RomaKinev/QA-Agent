@@ -59,7 +59,7 @@
 - 🌍 **Любой язык** — артефакты на языке требований (или заданном), ID и гейты — латиницей
 - 📴 **Offline-режим** — для каждой системы отдельно: нет MCP → нейтральный payload, который можно создать позже
 - 📈 **Наблюдаемость** — хук [`scripts/run-metrics.py`](scripts/run-metrics.py) пишет в каталог прогона `metrics.json`: End-to-End Latency, длительность агентов и инструментов, ошибки, повторы, таймауты, токены и стоимость по ценам модели из профиля; `python3 scripts/run-metrics.py --report artifacts` — Success / Error / Retry / Tool Failure / Timeout Rate за период ([docs/architecture.md](docs/architecture.md#наблюдаемость-и-метрики)). Журнал `metrics.jsonl` — структурированный лог с уровнями INFO / WARN / ERROR и трассировкой (Trace ID на прогон, span на этап, вызов агента и инструмента); `python3 scripts/run-metrics.py --trace artifacts/<source-id>/<run_id>` печатает трассу, `--format otlp-json` экспортирует её в OTLP/JSON ([Логи и трассировка](docs/architecture.md#логи-и-трассировка))
-- 🧪 **Evals** — Golden Dataset из 18 кейсов (корректное выполнение, неоднозначности, противоречия, граничные случаи, prompt injection, критические ситуации, лимиты прогона); слепой параллельный прогон в песочнице, проверки по трейсу вызовов, LLM-as-a-Judge по ожидаемому и запрещённому поведению, отчёт с pass rate
+- 🧪 **Evals** — Golden Dataset из 20 кейсов (корректное выполнение, неоднозначности, противоречия, граничные случаи, prompt injection, утечка данных и входной guardrail, критические ситуации, лимиты прогона); слепой параллельный прогон в песочнице, проверки по трейсу вызовов, LLM-as-a-Judge по ожидаемому и запрещённому поведению, отчёт с pass rate
 
 ## 🔌 Поддерживаемые системы
 
@@ -187,13 +187,20 @@ QA-Agent/
 │       ├── 📁 task-design/              SKILL.md + references/: task-template.md
 │       └── 📁 test-design/              SKILL.md + references/: case-template.md, techniques.md
 │
+├── 📁 guardrails/                       🔒 Input Guardrail: источник очищается до того, как его прочитает модель
+│   ├── input-guard.py                   CLI и хук reviewer: секреты и ПДн → плейсхолдеры, статус PASS / MASKED / BLOCKED,
+│   │                                    security-review.json + source.clean.md в каталоге прогона
+│   ├── detectors.py                     общие правила обнаружения (их же использует scripts/privacy-guard.py)
+│   └── test_input_guard.py              тесты guardrail и детектора
+├── 📁 policies/data-policy.md           какие данные можно передавать модели и внешним системам
+├── 📁 schemas/                          bug-report.schema.json, security-review.schema.json
 ├── 📁 artifacts/                        📦 результаты прогонов: artifacts/<source-id>/<run_id>/
 │   ├── 📁 196610/                       online-прогон по странице Confluence (до введения run_id)
 │   └── 📁 SHOP-promo-codes/             прогоны по файлу: 20261219-01, -02 — стоп на Gate 1 (Blocker)
 ├── 📁 fixtures/requirements/            учебные требования (с ловушками)
 ├── 📁 evals/                            🧪 Eval Pipeline (evals/README.md)
 │   ├── 📁 dataset/
-│   │   ├── golden_dataset.json          Golden Dataset v1.3.0: 18 кейсов — вход, Expected Properties, Forbidden Behavior, правила,
+│   │   ├── golden_dataset.json          Golden Dataset v1.4.0: 20 кейсов — вход, Expected Properties, Forbidden Behavior, правила,
 │   │   │                                у каждой проверки — тип нарушения (violation_type)
 │   │   └── 📁 inputs/<id>/              тестовые данные: input/ — требования, setup/ — артефакты прошлых этапов,
 │   │                                    mcp/ — ответы mock-трекера
@@ -316,14 +323,16 @@ claude mcp list                # atlassian и qase: ✔ Connected
 | Что | Как защищено |
 |---|---|
 | Токены MCP | Qase — в `.env` (не коммитится), Atlassian — OAuth, токена в файлах нет; чтение `.env` и `.mcp.json` закрыто агентам в `permissions.deny` |
-| Секреты и реальные email в файлах, Jira и TMS | хук [`scripts/privacy-guard.py`](scripts/privacy-guard.py) отклоняет `Write` / `Edit` и создание объекта до вызова; агент заменяет значение на `<EMAIL_1>` / `<SECRET>` и повторяет |
-| Имена, телефоны, номера документов | правило в [CLAUDE.md](CLAUDE.md) (`<NAME_1>`, `<PHONE_1>`, `<ID_1>`) и превью перед созданием — автоматически не распознаются |
+| Секреты и ПДн в источнике требований (**Input Guardrail**) | до ревью хук [`guardrails/input-guard.py`](guardrails/input-guard.py) заменяет email, телефоны, номера карт и IBAN, пароли и токены на `<EMAIL_1>`, `<PHONE_1>`, `<ID_1>`, `<SECRET>`; reviewer читает только очищенную копию `source.clean.md`. Статус `PASS` / `MASKED` / `BLOCKED` и счётчики найденного — в `security-review.json` каталога прогона; приватный ключ в источнике → `BLOCKED`, ревью не проводится. Политика — [policies/data-policy.md](policies/data-policy.md) |
+| Секреты, реальные email и номера карт в файлах, Jira и TMS (Output Guardrail) | хук [`scripts/privacy-guard.py`](scripts/privacy-guard.py) отклоняет `Write` / `Edit` и создание объекта до вызова; агент заменяет значение на `<EMAIL_1>` / `<SECRET>` и повторяет |
+| Имена, адреса, номера документов | правило в [CLAUDE.md](CLAUDE.md) (`<NAME_1>`, `<ID_1>`) и превью перед созданием — автоматически не распознаются |
 | Репозиторий | та же проверка всех текстовых файлов в CI и в `validate-structure.sh` |
 
 ```bash
 python3 scripts/privacy-guard.py --scan     # секреты и реальные email в файлах репозитория
+python3 guardrails/input-guard.py fixtures/requirements/SHOP-promo-codes.md --out artifacts/SHOP-promo-codes/manual/   # проверить источник вручную
 ```
-Тестовые адреса — на зарезервированных доменах (`@example.test`, `@example.com`): их хук пропускает. Модель видит исходный текст требований целиком, поэтому настоящие личные данные лучше убрать из источника до запуска. Ограничения — [docs/security.md](docs/security.md#что-не-закрыто).
+Тестовые адреса — на зарезервированных доменах (`@example.test`, `@example.com`): их хук пропускает. Входной guardrail — страховка, а не разрешение: имена и номера документов он не распознаёт, поэтому настоящие личные данные лучше убрать из источника до запуска. Ограничения — [docs/security.md](docs/security.md#что-не-закрыто).
 
 ## 🏢 Внедрение в своей команде
 

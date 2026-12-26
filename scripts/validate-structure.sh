@@ -194,6 +194,11 @@ python3 -m unittest -q scripts/test_privacy_guard.py >/dev/null 2>&1 && ok "priv
 grep -q "run-metrics.py" .claude/settings.json && [ -f scripts/run-metrics.py ] && ok "settings: run metrics hook" || err "settings: no run metrics hook (scripts/run-metrics.py)"
 python3 -m unittest -q scripts/test_run_metrics.py >/dev/null 2>&1 && ok "run metrics: self-tests" || err "run metrics: tests fail (python3 -m unittest scripts/test_run_metrics.py)"
 [ -f evals/metrics.py ] && python3 -m unittest -q evals/test_metrics.py >/dev/null 2>&1 && ok "evals: metrics self-tests" || err "evals: metrics tests fail (python3 -m unittest evals/test_metrics.py)"
+for f in guardrails/input-guard.py guardrails/detectors.py schemas/security-review.schema.json policies/data-policy.md; do
+  [ -f "$f" ] && ok "$f" || err "$f missing"; done
+grep -q "guardrails/input-guard.py" .claude/agents/requirement-reviewer.md && grep -q "security-review.json" .claude/agents/qa-orchestrator.md && grep -q "security-review.json" CLAUDE.md \
+  && ok "input guardrail wired (reviewer hook, orchestrator step, artifacts table)" || err "input guardrail not wired (requirement-reviewer hooks, qa-orchestrator, CLAUDE.md)"
+python3 -m unittest -q guardrails/test_input_guard.py >/dev/null 2>&1 && ok "input guardrail: self-tests" || err "input guardrail: tests fail (python3 -m unittest guardrails/test_input_guard.py)"
 pg=$(python3 scripts/privacy-guard.py --scan) && ok "repository: no secrets or real emails" || { err "repository: secrets or real emails found"; echo "$pg" | sed 's/^/         /'; }
 python3 -m unittest -q evals/test_evals.py >/dev/null 2>&1 && ok "evals: pipeline self-tests" || err "evals: pipeline self-tests fail (python3 -m unittest evals/test_evals.py)"
 if [ -f evals/results/eval_results.json ]; then
