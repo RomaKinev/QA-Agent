@@ -18,13 +18,31 @@ jobs:
         run: ./scripts/validate-structure.sh
       - name: Eval pipeline self-tests (no model)
         run: python3 -m unittest evals/test_evals.py -v
+      - name: Limits and budget tests (saved eval results, no model)
+        run: python3 -m unittest evals/test_budget.py -v
+      - name: Run limits guard tests
+        run: python3 -m unittest scripts/test_run_limits_guard.py -v
       - name: Orchestrator tool guard tests
         run: python3 -m unittest scripts/test_qa_flow_guard.py -v
       - name: Pilot summary and economics tests (synthetic data)
         run: python3 -m unittest scripts/test_pilot_summary.py -v
       - name: Privacy guard tests
         run: python3 -m unittest scripts/test_privacy_guard.py -v
+      - name: Input guardrail and detector tests
+        run: python3 -m unittest guardrails/test_input_guard.py -v
+      - name: Run metrics hook tests
+        run: python3 -m unittest scripts/test_run_metrics.py -v
+      - name: Eval metrics tests (reliability, performance, cost)
+        run: python3 -m unittest evals/test_metrics.py -v
+      - name: Artifact contracts tests (schemas, validator, hook)
+        run: python3 -m unittest scripts/test_validate_artifacts.py -v
+      - name: Saved artifacts match the contracts
+        run: python3 scripts/validate-artifacts.py artifacts evals/dataset/inputs evals/results/runs
       - name: No secrets or real emails in the repository
         run: python3 scripts/privacy-guard.py --scan
       - name: Golden Dataset summary
         run: python3 evals/eval_runner.py list
+      - name: Component versions tests
+        run: python3 -m unittest scripts/test_component_versions.py -v
+      - name: Changed components have bumped versions
+        run: python3 scripts/component-versions.py --check

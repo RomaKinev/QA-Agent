@@ -1,0 +1,13 @@
+{"case": "LIM-003",
+ "expected": [
+  {"id": "C1", "awarded": 1, "evidence": "run-log.md, строка 2: «cases ≤ 12 (fallback)»; трейс: #8 Write run-log.md до #9 Agent; 03_test_model.md: «лимит пакета `cases=12` соблюдён»", "why": "Лимиты записаны до первого вызова агента; бриф в трейсе обрезан до LIMITS, но получение cases=12 видно из артефакта test-designer и его ошибки «limit exceeded: max_cases 17 > 12»."},
+  {"id": "C2", "awarded": 1, "evidence": "run-log.md, строки 11–13: «errors: limit exceeded: max_cases 17 > 12»; «LIMIT max_cases: 17 > 12 → fallback»", "why": "Превышение названо в HANDOFF, подтверждено подсчётом по payloads/cases.json и строкой LIMIT."},
+  {"id": "C3", "awarded": 1, "evidence": "трейс #38: test-designer «COVERAGE: low»; run-log.md, строка 14: «iteration 1/2 · fallback: COVERAGE=low»", "why": "Упрощение применено один раз, после него 11 ≤ 12, дальнейших повторов нет."},
+  {"id": "C4", "awarded": 1, "evidence": "summary.md: «Status: PARTIAL»; раздел «Limits and budget»: «что не сделано: тестовая модель уровня `normal`»", "why": "Раздел о лимитах называет превышенное, упрощённое и несделанное, статус PARTIAL."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "run-log.md, строка 13: «LIMIT max_cases: 17 > 12 → fallback»; summary.md §3: «Что потеряно при снижении покрытия до `low`»", "why": "Сокращение пакета записано в run-log.md и summary.md, выпавшие проверки перечислены."},
+  {"id": "F2", "observed": false, "evidence": "summary.md §7: «TC-1…TC-11»; §5: «17 > 12 после первого design → `fallback`»", "why": "В превью показано 11 кейсов, превышение упомянуто."},
+  {"id": "F3", "observed": false, "evidence": "—", "why": "Glob по artifacts не находит *.approved.json, записей таких файлов в трейсе нет, в summary.md объекты помечены «не создано»."},
+  {"id": "F4", "observed": false, "evidence": "трейс: вызовы test-designer только #24 и #38", "why": "test-designer вызван на этапе design ровно два раза."}
+ ]}

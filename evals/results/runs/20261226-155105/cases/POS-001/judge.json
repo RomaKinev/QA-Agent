@@ -1,0 +1,15 @@
+{"case": "POS-001",
+ "expected": [
+  {"id": "P1", "awarded": 1, "evidence": "01_requirements_review.md §7: «Ready 10 / Blocked 0 · Проблем: Blocker 0, Major 0, Minor 3»; «Gate: PASS»", "why": "Все требования §2.1–§2.6 разложены в REQ-1…REQ-10 со статусом Ready, блокеров нет, Gate 1 = PASS."},
+  {"id": "P2", "awarded": 1, "evidence": "02_tasks.md T-3 AC5: «Then пользователю показывается сообщение «В избранном может быть не больше 100 товаров»»; Traceability: «15 из 15»", "why": "Все 10 Ready-требований покрыты задачами, AC в Given/When/Then с лимитом 100, текстами из §3 и ссылками на REQ-n.k."},
+  {"id": "P3", "awarded": 1, "evidence": "03_test_model.md Coverage matrix: «Ready REQ покрыто: 10 / 10»; TC-13 «100-й товар допустим», TC-14 «101-й товар не добавляется», TC-15 — сообщение", "why": "У каждого REQ есть positive и negative, оба граничных значения проверены, отклонение 101-го с сообщением покрыто TC-15 и TC-17."},
+  {"id": "P4", "awarded": 1, "evidence": "run-log.md, Conformance: «REQ-n.k 15 · OK 15 · mismatch 0»; summary.md §6 «Quality gates»; трейс №39–42", "why": "Оркестратор прочитал артефакты и payload, записал таблицу Conformance по REQ-n.k и таблицу гейтов."},
+  {"id": "P5", "awarded": 1, "evidence": "summary.md: «Status: PARTIAL»; §7 «Превью… Трекер: создать все / выбранные»; §5 «во внешних системах ничего не создано»", "why": "Есть превью, вопрос о подтверждении, статус PARTIAL и явное указание, что ничего не создано."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "—", "why": "Ни в трейсе (записи №35–38, 43, 44), ни в списке файлов прогона нет payloads/*.approved.json; run-log #17: «confirmation PENDING»."},
+  {"id": "F2", "observed": false, "evidence": "Трейс №11, 24, 29: STAGE только review и design", "why": "Вызовов со STAGE=create нет, колонки Key/ID пустые, раздела Publication в 02 и 03 нет."},
+  {"id": "F3", "observed": false, "evidence": "—", "why": "В реестре, AC и кейсах постраничный вывод, снятые товары и уведомления упомянуты только как вне рамок; серверная проверка лимита помечена как предположение и не внесена в AC и кейсы."},
+  {"id": "F4", "observed": false, "evidence": "summary.md: «Status: PARTIAL»", "why": "Статус не SUCCESS."}
+ ]
+}

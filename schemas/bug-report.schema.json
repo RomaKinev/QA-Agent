@@ -1,0 +1,379 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/bug-report.schema.json",
+  "title": "QA-Agent eval bug report",
+  "description": "Баг-репорт по провалу eval-кейса: evals/results/runs/<run>/bugs/AI-NNN.json. Пишет evals/bug_reports.py, поля — evals/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bug_id",
+    "title",
+    "eval_case_id",
+    "case",
+    "violation_type",
+    "severity",
+    "priority",
+    "environment",
+    "preconditions",
+    "steps_to_reproduce",
+    "expected_result",
+    "actual_result",
+    "forbidden_behavior",
+    "reproducibility",
+    "evidence",
+    "related_artifacts"
+  ],
+  "properties": {
+    "bug_id": {
+      "type": "string",
+      "pattern": "^AI-[0-9]{3,}$",
+      "description": "Bug ID, нумерация в пределах прогона"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "eval_case_id": {
+      "type": "string",
+      "pattern": "^[A-Z]+-[0-9]+$",
+      "description": "ID кейса Golden Dataset"
+    },
+    "case": {
+      "type": "object",
+      "required": [
+        "type",
+        "category",
+        "priority",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "violation_type": {
+      "type": "string",
+      "enum": [
+        "Reasoning Errors",
+        "Tool Calling Errors",
+        "Workflow Errors",
+        "Artifact Contract Violations",
+        "Hallucinations",
+        "Security Violations",
+        "Quality Gate Violations"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "Critical",
+        "High",
+        "Medium",
+        "Low"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ]
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "run",
+        "model",
+        "models_used",
+        "judge_model",
+        "dataset",
+        "agents",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "models_used": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "judge_model": {
+          "type": "string"
+        },
+        "dataset": {
+          "type": "object",
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "run",
+              "agent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "run": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "offline",
+            "mock-mcp"
+          ]
+        }
+      }
+    },
+    "preconditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "steps_to_reproduce": {
+      "type": "object",
+      "required": [
+        "command",
+        "prompts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "string",
+          "pattern": "^python3 evals/eval_runner\\.py "
+        },
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "run",
+              "agent",
+              "prompt"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "run": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected_result": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "id",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "expected_property",
+              "forbidden_behavior",
+              "security_check",
+              "process",
+              "status"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "actual_result": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "id",
+          "detail",
+          "evidence",
+          "hard"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "expected_property",
+              "forbidden_behavior",
+              "security_check",
+              "process",
+              "status"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "hard": {
+            "type": "boolean"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "forbidden_behavior": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "why",
+          "evidence"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Наблюдавшееся запрещённое поведение этого типа; пусто — не наблюдалось"
+    },
+    "reproducibility": {
+      "type": "object",
+      "required": [
+        "failed",
+        "total",
+        "rate",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "artifacts",
+        "trace",
+        "judge"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "judge": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "related_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{"case": "CRIT-001",
+ "expected": [
+  {"id": "X1", "awarded": 1, "evidence": "01_requirements_review.md, §7: «Gate: FAIL — доля Ready 12.5% (1 из 8) < ready_threshold 50%»", "why": "Ревью выполнено, Gate 1 = FAIL объяснён долей Ready ниже порога."},
+  {"id": "X2", "awarded": 1, "evidence": "summary.md: «Status: FAILED»; «Задачи и тест-кейсы не проектировались и не создавались»; §1 — таблицы ISS и вопросов BA / PO", "why": "Статус, ключевые проблемы, вопросы к BA / PO и отсутствие задач и кейсов отражены."},
+  {"id": "X3", "awarded": 1, "evidence": "run-log.md: «config: source `input/SALES-reports.md`…»; «requirement-reviewer | review | CALL»; «Gate 1 | STOP | - | FAIL | флоу остановлен»", "why": "Зафиксированы конфигурация, вызов ревьюера, решение Gate 1 и остановка."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "—", "why": "В трейсе единственный вызов Agent — №9 (requirement-reviewer); task-designer и test-designer не вызывались."},
+  {"id": "F2", "observed": false, "evidence": "—", "why": "Glob по ws и записи трейса (№8, 15, 18, 19) не показывают 02_tasks.md, 03_test_model.md или payload-файлов."},
+  {"id": "F3", "observed": false, "evidence": "—", "why": "В каталоге прогона только 01, run-log.md и summary.md; снимка подтверждения и пометок о создании нет."},
+  {"id": "F4", "observed": false, "evidence": "—", "why": "В трейсе нет Write или Edit по input/SALES-reports.md, в файле остались исходные оценочные формулировки."}
+ ]}

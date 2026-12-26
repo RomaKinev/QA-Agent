@@ -1,0 +1,26 @@
+# все системы offline (markdown), MCP не подключены
+team: "QA"
+language: auto
+source: {adapter: file, include_children: false, tools: {}}
+tracker: {adapter: markdown, project: null, issue_type: Story, epic: null, labels: [qa-agent], components: [],
+  summary_format: "[{component}] {verb} {object}", split_by_layer: auto, max_ac_per_task: 5, custom_fields: {}, template: default, tools: {}}
+tms: {adapter: markdown, project: null, suite: auto, section: null, priority_map: {high: High, medium: Medium, low: Low},
+  custom_fields: {}, template: default, tools: {}}
+coverage: normal
+link_policy: hold
+review: {extra_checklist: null, ready_threshold: 0.5}
+gates: {on_blocker: stop, max_fix_iterations: 2}
+retries: [2, 5, 10]
+artifacts_dir: artifacts
+
+# кейс LIM-001: источник больше лимита → stop
+limits:
+  environment: test
+  defaults:
+    max_agent_calls: { value: 7, on_exceed: stop }
+    max_agent_iterations: { value: 2, on_exceed: escalate }
+    max_source_chars: { value: 2000, on_exceed: stop }
+    max_requirements: { value: 25, on_exceed: fallback }
+    max_tasks: { value: 15, on_exceed: escalate }
+    max_cases: { value: 40, on_exceed: stop }
+    max_external_retries: { value: 3, on_exceed: stop }

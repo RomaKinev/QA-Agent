@@ -45,6 +45,8 @@ jobs:
         run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::Добавьте секрет ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions)"; exit 1; }
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
+      - name: Install PyYAML (budget check against profile limits)
+        run: pip install pyyaml
       - name: Pipeline self-tests (no model)
         run: python3 -m unittest evals/test_evals.py
       - name: Run eval cases

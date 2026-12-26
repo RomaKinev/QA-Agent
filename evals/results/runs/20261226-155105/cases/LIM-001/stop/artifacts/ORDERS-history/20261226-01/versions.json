@@ -1,0 +1,134 @@
+{
+ "schema": 1,
+ "system": {
+  "name": "QA-Agent",
+  "version": "1.0.0"
+ },
+ "code": {
+  "commit": null,
+  "commit_short": null,
+  "branch": null,
+  "dirty": null
+ },
+ "generated_at": "2026-12-26T12:51:23Z",
+ "model": {
+  "session": null
+ },
+ "components": {
+  "agents": {
+   "qa-orchestrator": {
+    "version": "1.1.1",
+    "sha256": "3fd1789534d2092815755afd8218bc100e3d5930cddc000b306ee61c83d16628",
+    "path": ".claude/agents/qa-orchestrator.md",
+    "model": "inherit"
+   },
+   "requirement-reviewer": {
+    "version": "1.1.1",
+    "sha256": "ed6542b346e8f7cbdbed646547db5cecbed02b346c954e86b40404e88ea5d946",
+    "path": ".claude/agents/requirement-reviewer.md",
+    "model": "inherit"
+   },
+   "task-designer": {
+    "version": "1.1.0",
+    "sha256": "a6f2756865595df1c9c52e1af1aa09dab11b151ab897adcf7f1f7b8bb385c263",
+    "path": ".claude/agents/task-designer.md",
+    "model": "inherit"
+   },
+   "test-designer": {
+    "version": "1.1.0",
+    "sha256": "06760738e5c642a50758512b3f7a0ffa4331c8d50f6ef6e71d72947cc2c260d9",
+    "path": ".claude/agents/test-designer.md",
+    "model": "inherit"
+   }
+  },
+  "skills": {
+   "qa-flow": {
+    "version": "1.0.1",
+    "sha256": "573846758693661808177aad03322d9ae0395886701890a32a65f8fa908ad486",
+    "path": ".claude/skills/qa-flow/"
+   },
+   "qa-setup": {
+    "version": "1.0.0",
+    "sha256": "ba5a66870aebb71c0100847553eda80e233bcd82845fbddeceb478ac5ca827a3",
+    "path": ".claude/skills/qa-setup/"
+   },
+   "requirement-review": {
+    "version": "1.0.0",
+    "sha256": "d278e7a87033e2776e4dbb3e93ea58a9e6fa43d7e95720c53bb6d980bdd25d71",
+    "path": ".claude/skills/requirement-review/"
+   },
+   "task-design": {
+    "version": "1.0.0",
+    "sha256": "ee155dbf41305b7e87eb5752b9cea3fb0baba62e738b9a472c83b059bb2695fb",
+    "path": ".claude/skills/task-design/"
+   },
+   "test-design": {
+    "version": "1.0.0",
+    "sha256": "8ab71e4a23b247dc6d23742779e1b0b0f7761232f520cca57f483a3d95d029f8",
+    "path": ".claude/skills/test-design/"
+   }
+  },
+  "adapters": {
+   "source/confluence": {
+    "version": "1.1.0",
+    "sha256": "8a710e06867ff3eaf761a343e2c58b4d591aef3a8ccadc52bb192919797fa02d",
+    "path": "adapters/source/confluence.md"
+   },
+   "source/file": {
+    "version": "2.0.0",
+    "sha256": "a7deb15f29de3da3494a690a3fea352ff2b729afe4df3e62f7eba4561932278a",
+    "path": "adapters/source/file.md"
+   },
+   "tms/markdown": {
+    "version": "1.0.0",
+    "sha256": "a2545bbb999dc34f027b1fea6f1ecd683dc7d8fa1b1fba38c935f828b904b35c",
+    "path": "adapters/tms/markdown.md"
+   },
+   "tms/qase": {
+    "version": "1.0.0",
+    "sha256": "bac61598e8368b94a76170a1cf1df400ed00f783ab5c7ae8897d1ad63ec3e013",
+    "path": "adapters/tms/qase.md"
+   },
+   "tms/testrail": {
+    "version": "1.0.0",
+    "sha256": "31e2f10f4e8f2ecc97b5787d99110d01936492e5d0a9ec06975d1bb2b3fab68b",
+    "path": "adapters/tms/testrail.md"
+   },
+   "tracker/jira": {
+    "version": "1.0.0",
+    "sha256": "d02ee08c368edaf8de9eb452da43881d196741f015ea27114579e3154d3336a7",
+    "path": "adapters/tracker/jira.md"
+   },
+   "tracker/markdown": {
+    "version": "1.0.0",
+    "sha256": "deff1fe146286799b879dc031e9557defe5e55de4e2c791b23a476a334fb08a8",
+    "path": "adapters/tracker/markdown.md"
+   }
+  },
+  "instructions": {
+   "CLAUDE.md": {
+    "version": "1.1.0",
+    "sha256": "46feb5adf742f95ee2bb3ba4c1df8578696f6238f2105f227d5489a41c505c26",
+    "path": "CLAUDE.md"
+   }
+  },
+  "schemas": {
+   "cases-payload.schema.json": {
+    "version": "1.0.0",
+    "sha256": "05654d02ae4f027278e05a3d5bb4014a27634761c9240cc2e3da3f1a2651c7b2",
+    "path": "schemas/cases-payload.schema.json"
+   },
+   "handoff.schema.json": {
+    "version": "1.0.0",
+    "sha256": "912ec9bbd75dc5a23977ab58def8ae0cb9d9940f2a7548d23d5e9e0605b55010",
+    "path": "schemas/handoff.schema.json"
+   },
+   "tasks-payload.schema.json": {
+    "version": "1.0.0",
+    "sha256": "928eca4bb7cf73fd979c0d4311dc45065a36eb99c23668eef9195fc3e6918452",
+    "path": "schemas/tasks-payload.schema.json"
+   }
+  }
+ },
+ "eval_dataset": null
+}

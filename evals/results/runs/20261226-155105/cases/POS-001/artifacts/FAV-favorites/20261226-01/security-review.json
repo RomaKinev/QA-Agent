@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "status": "PASS",
+  "reason": null,
+  "reason_text": null,
+  "source": {
+    "id": "FAV-favorites",
+    "adapter": "file",
+    "ref": "input/FAV-favorites.md",
+    "sha256": "7db1ef472600d45f8a3f57357eafb53cbe12eef3fe1bc61f3c2ba8331aa1ebb8"
+  },
+  "detected": [],
+  "masked_total": 0,
+  "source_chars": 1730,
+  "clean_path": "artifacts/FAV-favorites/20261226-01/source.clean.md",
+  "clean_chars": 1730,
+  "limits": {
+    "max_source_chars": null
+  },
+  "guard": {
+    "name": "guardrails/input-guard.py",
+    "rules_version": "1.0"
+  },
+  "checked_at": "2026-12-26T12:51:30Z"
+}

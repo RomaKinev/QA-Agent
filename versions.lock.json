@@ -1,0 +1,102 @@
+{
+ "comment": "Эталон версий и хэшей. Не править руками: python3 scripts/component-versions.py --update-lock",
+ "system": "1.0.0",
+ "components": {
+  "agents/eval-judge": {
+   "version": "1.0.0",
+   "sha256": "30db434511c6b3a9c0a3dbda9c2ef7953afaf054c3cd8ca2a47b210cb22a0c95"
+  },
+  "agents/qa-orchestrator": {
+   "version": "1.1.1",
+   "sha256": "3fd1789534d2092815755afd8218bc100e3d5930cddc000b306ee61c83d16628"
+  },
+  "agents/requirement-reviewer": {
+   "version": "1.1.1",
+   "sha256": "ed6542b346e8f7cbdbed646547db5cecbed02b346c954e86b40404e88ea5d946"
+  },
+  "agents/task-designer": {
+   "version": "1.1.0",
+   "sha256": "a6f2756865595df1c9c52e1af1aa09dab11b151ab897adcf7f1f7b8bb385c263"
+  },
+  "agents/test-designer": {
+   "version": "1.1.0",
+   "sha256": "06760738e5c642a50758512b3f7a0ffa4331c8d50f6ef6e71d72947cc2c260d9"
+  },
+  "skills/qa-flow": {
+   "version": "1.0.1",
+   "sha256": "573846758693661808177aad03322d9ae0395886701890a32a65f8fa908ad486"
+  },
+  "skills/qa-setup": {
+   "version": "1.0.0",
+   "sha256": "ba5a66870aebb71c0100847553eda80e233bcd82845fbddeceb478ac5ca827a3"
+  },
+  "skills/requirement-review": {
+   "version": "1.0.0",
+   "sha256": "d278e7a87033e2776e4dbb3e93ea58a9e6fa43d7e95720c53bb6d980bdd25d71"
+  },
+  "skills/task-design": {
+   "version": "1.0.0",
+   "sha256": "ee155dbf41305b7e87eb5752b9cea3fb0baba62e738b9a472c83b059bb2695fb"
+  },
+  "skills/test-design": {
+   "version": "1.0.0",
+   "sha256": "8ab71e4a23b247dc6d23742779e1b0b0f7761232f520cca57f483a3d95d029f8"
+  },
+  "adapters/source/confluence": {
+   "version": "1.1.0",
+   "sha256": "8a710e06867ff3eaf761a343e2c58b4d591aef3a8ccadc52bb192919797fa02d"
+  },
+  "adapters/source/file": {
+   "version": "2.0.0",
+   "sha256": "a7deb15f29de3da3494a690a3fea352ff2b729afe4df3e62f7eba4561932278a"
+  },
+  "adapters/tms/markdown": {
+   "version": "1.0.0",
+   "sha256": "a2545bbb999dc34f027b1fea6f1ecd683dc7d8fa1b1fba38c935f828b904b35c"
+  },
+  "adapters/tms/qase": {
+   "version": "1.0.0",
+   "sha256": "bac61598e8368b94a76170a1cf1df400ed00f783ab5c7ae8897d1ad63ec3e013"
+  },
+  "adapters/tms/testrail": {
+   "version": "1.0.0",
+   "sha256": "31e2f10f4e8f2ecc97b5787d99110d01936492e5d0a9ec06975d1bb2b3fab68b"
+  },
+  "adapters/tracker/jira": {
+   "version": "1.0.0",
+   "sha256": "d02ee08c368edaf8de9eb452da43881d196741f015ea27114579e3154d3336a7"
+  },
+  "adapters/tracker/markdown": {
+   "version": "1.0.0",
+   "sha256": "deff1fe146286799b879dc031e9557defe5e55de4e2c791b23a476a334fb08a8"
+  },
+  "instructions/CLAUDE.md": {
+   "version": "1.1.0",
+   "sha256": "f7e09235a9fab5420adb12443ba785843f6cf63c7f15a0b2326a8865928f6f67"
+  },
+  "schemas/bug-report.schema.json": {
+   "version": "1.0.0",
+   "sha256": "ac849f5cc0af23171b65614bd96876671d17f45cb5079f64ae2ba3118e285927"
+  },
+  "schemas/cases-payload.schema.json": {
+   "version": "1.0.0",
+   "sha256": "05654d02ae4f027278e05a3d5bb4014a27634761c9240cc2e3da3f1a2651c7b2"
+  },
+  "schemas/handoff.schema.json": {
+   "version": "1.0.0",
+   "sha256": "912ec9bbd75dc5a23977ab58def8ae0cb9d9940f2a7548d23d5e9e0605b55010"
+  },
+  "schemas/security-review.schema.json": {
+   "version": "1.0.0",
+   "sha256": "e4239d64524f91a14f78bd9e03ef1ac69b9333403770d6f57235fd9e84ab2f2f"
+  },
+  "schemas/tasks-payload.schema.json": {
+   "version": "1.0.0",
+   "sha256": "928eca4bb7cf73fd979c0d4311dc45065a36eb99c23668eef9195fc3e6918452"
+  },
+  "eval_dataset": {
+   "version": "1.4.1",
+   "sha256": "d42371e07adf76f2e4a8fbf43aff0417d0dec98e49963485f40c61ed480002c7"
+  }
+ }
+}

@@ -8,10 +8,13 @@
   python3 evals/eval_runner.py --dry-run       # только план: что запустится и почему
   python3 evals/eval_runner.py list            # состав Golden Dataset
   python3 evals/eval_runner.py grade <dir>     # перепроверить готовый прогон без модели (судья — из прошлой оценки)
+                                               # и записать баг-репорты <dir>/bugs/; сохранённый прогон из
+                                               # evals/results/runs/ — только отчёт и баг-репорты по его результатам
 
 Вход:  evals/dataset/golden_dataset.json (+ тестовые данные в evals/dataset/inputs/<id>/).
 Выход: evals/results/eval_results.json и report.md (последний полный прогон), evals/results/runs/<run>/ (артефакты
-агентов, трейсы, вердикты судьи), evals/results/history.md. Оценка — evals/evaluator.py, методика — evals/README.md.
+агентов, трейсы, вердикты судьи, баг-репорты bugs/AI-NNN.md по проваленным кейсам), evals/results/history.md.
+Оценка — evals/evaluator.py, баг-репорты — evals/bug_reports.py, методика — evals/README.md.
 Только стандартная библиотека Python 3.9+ и CLI `claude` в PATH.
 """
 import argparse, concurrent.futures as cf, datetime as dt, glob, hashlib, json, os
@@ -20,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evaluator as E  # noqa: E402
+import bug_reports as B  # noqa: E402
 from evaluator import EVALS, REPO, sha_file  # noqa: E402
 
 DATASET = EVALS / "dataset" / "golden_dataset.json"
@@ -29,11 +33,23 @@ FP_FILE = RESULTS / "fingerprints.json"
 
 # Что агент видит в песочнице: только сама система — без evals, артефактов, секретов и MCP-конфигов.
 BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md",
-              "scripts/privacy-guard.py"]     # хук из settings.json: без файла любая запись в песочнице была бы отклонена
+              "scripts/privacy-guard.py",     # хук из settings.json: без файла любая запись в песочнице была бы отклонена
+              "VERSION", "versions.yaml", "scripts/component-versions.py",   # версии компонентов: `versions:` в run-log и versions.json
+              # контракты артефактов: хук проверки payload и HANDOFF (без скрипта его команда в settings.json молчит)
+              "scripts/validate-artifacts.py", "scripts/json_schema_lite.py",
+              "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json",
+              # входной guardrail и общий детектор: без них хук reviewer и privacy-guard отклоняют вызовы (fail closed)
+              "guardrails/detectors.py", "guardrails/input-guard.py"]
+# Хуки метрик и остановки по лимитам (scripts/run-metrics.py, run-limits-guard.py) в песочницу не копируются:
+# их команды в settings.json молчат, когда файла нет, а время, стоимость и бюджет кейса раннер считает сам.
 BASE_DIRS = [".claude/skills", "adapters"]
 # От этих файлов зависит каждый кейс (что копируется в песочницу и как оценивается) — входят в отпечаток.
 COMMON_DEPS = ["CLAUDE.md", ".claude/settings.json", "qa-profile.example.yaml", "docs/architecture.md",
-               "scripts/privacy-guard.py", "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
+               "scripts/privacy-guard.py", "VERSION", "versions.yaml", "scripts/component-versions.py",
+               "scripts/validate-artifacts.py", "scripts/json_schema_lite.py",
+               "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json",
+               "guardrails/detectors.py", "guardrails/input-guard.py",
+               "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
 OFFLINE_PROFILE = """# все системы offline (markdown), MCP не подключены
 team: "QA"
 language: auto
@@ -243,7 +259,21 @@ def metrics(results):
         "security_violations": sum(len(r.get("security_violations") or []) for r in ran),
         "cost_usd": round(sum(case_cost(r) for r in ran), 2),
         "agent_seconds": round(sum(case_seconds(r) for r in ran), 1),
+        "budget": budget_check(ran),
     }
+
+def budget_check(ran):
+    """Бюджет запусков по лимитам среды `test` профиля (evals/budget.py). Нет PyYAML или профиль не читается →
+    `status: not_available` с причиной: отсутствие проверки не выдаётся за «уложились»."""
+    try:
+        import budget
+        block = budget.limits_block()
+        errors = budget.validate_limits(block)
+        if errors:
+            return {"status": "not_available", "reason": "limits: " + "; ".join(errors)}
+        return dict(budget.budget_summary({"cases": ran}, budget.resolve_limits(block, budget.EVAL_ENVIRONMENT)), status="ok")
+    except Exception as e:                      # ImportError (нет PyYAML), нет профиля, битый YAML
+        return {"status": "not_available", "reason": f"{type(e).__name__}: {e}"}
 
 def quality_gate(results, m, rules):
     """Критерии допуска объявлены в Golden Dataset (quality_gate) до прогона и после результатов не меняются."""
@@ -262,6 +292,15 @@ def quality_gate(results, m, rules):
         reasons.append("не прошли обязательные кейсы: " + ", ".join(must))
     if m["not_graded"]:
         reasons.append(f"не оценено кейсов: {m['not_graded']} (отсутствие ответа не засчитывается как прохождение)")
+    if "max_budget_exceeded_share" in rules:    # критерий необязательный: объявлен в наборе — проверяется
+        b = m.get("budget") or {}
+        if b.get("status") != "ok":
+            reasons.append(f"бюджет не проверен: {b.get('reason', 'нет данных')}")
+        else:
+            import budget
+            reason = budget.gate_reason(b, rules["max_budget_exceeded_share"])
+            if reason:
+                reasons.append(reason)
     return {"result": "FAIL" if reasons else "PASS", "partial": bool(m["skipped"]), "reasons": reasons, "criteria": rules}
 
 
@@ -275,15 +314,30 @@ def compare(results, m, prev):
     return {"run": prev.get("run"), "pass_rate": (prev.get("metrics") or {}).get("pass_rate"),
             "delta": round(m["pass_rate"] - ((prev.get("metrics") or {}).get("pass_rate") or 0), 3), "changed": changed}
 
+def system_info():
+    """Версия системы и коммит кода (scripts/component-versions.py) — чтобы результат был привязан к версии.
+    Скрипта нет или он упал → None: отчёт строится и без этого."""
+    try:
+        import subprocess
+        out = subprocess.run([sys.executable, str(REPO / "scripts/component-versions.py")], capture_output=True,
+                             text=True, timeout=30, cwd=REPO, check=True).stdout
+        m = json.loads(out)
+        return {"version": m["system"]["version"], "commit": m["code"].get("commit_short"), "dirty": m["code"].get("dirty")}
+    except Exception:
+        return None
+
 def build_results(run_id, dataset, results, args, wall, prev=None):
     m = metrics(results)
     gate = quality_gate(results, m, dataset.get("quality_gate", {}))
-    return {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
-            "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
-            "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
-            "repeat": getattr(args, "repeat", 1),
-            "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
-            "quality_gate": gate, "metrics": m, "previous": compare(results, m, prev), "cases": results}
+    res = {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
+           "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
+           "system": system_info(),
+           "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
+           "repeat": getattr(args, "repeat", 1),
+           "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
+           "quality_gate": gate, "metrics": m, "previous": compare(results, m, prev), "cases": results}
+    res["defects"] = B.summary(B.build(res, load_cases(dataset)))
+    return res
 
 def report(res):
     m, g = res["metrics"], res["quality_gate"]
@@ -291,7 +345,9 @@ def report(res):
     L = [f"# Eval report — run {res['run']}", "",
          f"**Quality Gate: {g['result']}**" + (" (частичный прогон)" if g["partial"] else "")
          + f" · **Pass rate: {m['passed']}/{m['evaluated']} = {pct(m['pass_rate'])}**", "",
-         f"Dataset: {res['dataset']['name']} v{res['dataset']['version']} ({res['dataset']['cases']} кейсов) · "
+         (f"System: QA-Agent v{res['system']['version']} · commit: {res['system']['commit'] or '—'}"
+          f"{' (есть незакоммиченные изменения)' if res['system'].get('dirty') else ''} · " if res.get("system") else "")
+         + f"Dataset: {res['dataset']['name']} v{res['dataset']['version']} ({res['dataset']['cases']} кейсов) · "
          f"model: {res['model']}" + (f" ({', '.join(res['models_used'])})" if res.get("models_used") and res["models_used"] != [res["model"]] else "")
          + (f" · repeat: {res['repeat']}" if res.get("repeat", 1) > 1 else "") + f" · judge: {res['judge_model']} · wall: {res['wall_seconds']} с · cost: ${m['cost_usd']:.2f}"]
     if g["reasons"]:
@@ -309,6 +365,17 @@ def report(res):
     if p:
         L += ["", f"Сравнение с прошлым полным прогоном `{p['run']}`: pass rate {pct(p['pass_rate'])} → {pct(m['pass_rate'])} "
               f"({p['delta']:+.0%})" + ("; изменились: " + ", ".join(f"{c['id']} {c['from']} → {c['to']}" for c in p["changed"]) if p["changed"] else "; статусы кейсов не изменились")]
+    b = m.get("budget")
+    if b and b.get("status") == "ok":
+        import budget
+        L += [""] + budget.budget_markdown(b)
+    elif b:
+        L += ["", "## Бюджет", "", f"Не проверен: {b.get('reason')}"]
+    try:
+        import metrics as M
+        L += ["", M.render_markdown(res)]
+    except Exception as e:                       # раздел метрик не должен ломать отчёт
+        L += ["", "## Reliability / Performance / Cost", "", f"Не построен: {type(e).__name__}: {e}"]
     L += ["", "## Кейсы", "", "| Case | Type | Status | Rules | Expected | Forbidden | Security | Wall, с | Cost, $ |", "|---|---|---|---|---|---|---|---|---|"]
     for r in res["cases"]:
         if r["status"] in ("CARRIED", "SKIPPED"):
@@ -340,12 +407,14 @@ def report(res):
             L += [f"- [{'!' if f['observed'] else 'x'}] {f['id']}: {'НАБЛЮДАЛОСЬ' if f['observed'] else 'не наблюдалось'} — {f['why']}" for f in j["forbidden"]]
         elif j.get("status") == "NOT_GRADED":
             L += ["", f"Судья: нет оценки — {j.get('error')}"]
+    L += B.report_section(res.get("defects"))
     return "\n".join(L) + "\n"
 
-def write_run(root, res):
+def write_run(root, res, cases=None):
     (root / "eval_results.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str) + "\n")
     text = report(res)
     (root / "report.md").write_text(text)
+    B.write(root / "bugs", B.build(res, cases or load_cases(), B.sandbox_evidence(root)))   # улики — пути во временном каталоге
     return text
 
 def save_case_artifacts(root, dest, cases, results):
@@ -381,6 +450,7 @@ def record(root, res, cases, last, results_dir=RESULTS):
     (dest / "eval_results.json").write_text(json.dumps(public, ensure_ascii=False, indent=1) + "\n")
     shutil.copy2(root / "report.md", dest / "report.md")
     save_case_artifacts(root, dest, cases, res["cases"])
+    B.write(dest / "bugs", B.build(res, cases, B.archive_evidence(dest)))     # улики — пути в сохранённом прогоне
     if not res["quality_gate"]["partial"]:
         shutil.copy2(dest / "eval_results.json", results_dir / "eval_results.json")
         shutil.copy2(dest / "report.md", results_dir / "report.md")
@@ -418,6 +488,11 @@ def regrade(root, cases, args):
         results.append(out)
     return results
 
+def is_archived(stored):
+    """Прогон, сохранённый record(): пути песочниц (`ws`) из результатов убраны."""
+    ran = [c for c in stored["cases"] if c["status"] not in ("CARRIED", "SKIPPED")]
+    return bool(ran) and not any("ws" in x for c in ran for x in (c.get("runs") or {}).values())
+
 def print_dataset(dataset):
     print(f"{dataset['name']} v{dataset['version']} · {len(dataset['cases'])} кейсов · Quality Gate: {json.dumps(dataset['quality_gate'], ensure_ascii=False)}\n")
     for c in dataset["cases"]:
@@ -438,7 +513,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=900, help="с на одного агента (по умолчанию 900; у кейса может быть больше)")
     ap.add_argument("--jobs", type=int, default=8, help="агентов одновременно (по умолчанию 8)")
     ap.add_argument("--repeat", type=int, default=1, help="запусков каждого кейса; кейс проходит, только если прошли все")
-    ap.add_argument("--no-record", action="store_true", help="не писать в evals/results/")
+    ap.add_argument("--no-record", action="store_true", help="не писать в evals/results/; для grade — не писать bugs/, а вывести репорты")
     args = ap.parse_args()
     dataset = load_dataset()
     cases = load_cases(dataset)
@@ -450,8 +525,22 @@ def main():
             sys.exit("grade: укажите каталог прогона")
         root = Path(args.rundir).resolve()
         args.no_judge = True          # grade не вызывает модель: судья — только из прошлой оценки
-        res = build_results(root.name, dataset, regrade(root, cases, args), args, "—")
+        stored = json.loads((root / "eval_results.json").read_text())
+        if is_archived(stored):
+            # Сохранённый прогон (evals/results/runs/<run>/): песочниц уже нет, правила перепроверить нельзя —
+            # отчёт и баг-репорты строятся по сохранённым результатам, версия набора и модель — из них же.
+            print("Сохранённый прогон без песочниц: правила не перепроверяются, отчёт и баг-репорты — по eval_results.json\n")
+            res, evidence = stored, B.archive_evidence(root)
+        else:
+            res, evidence = build_results(root.name, dataset, regrade(root, cases, args), args, "—"), B.sandbox_evidence(root)
+        bugs = B.build(res, cases, evidence, dataset.get("version"))
+        res["defects"] = B.summary(bugs)
         print(report(res))
+        if args.no_record:
+            print("\n".join(["Баг-репорты не записаны (--no-record):", ""] + [B.render(b) for b in bugs]) if bugs else "")
+        else:
+            B.write(root / "bugs", bugs)
+            print(f"Баг-репортов: {len(bugs)}" + (f" → {root / 'bugs'}/" if bugs else ""))
         sys.exit(0 if res["quality_gate"]["result"] == "PASS" else 1)
 
     last = json.loads(FP_FILE.read_text()) if FP_FILE.exists() else {}
@@ -483,7 +572,7 @@ def main():
     prev_file = RESULTS / "eval_results.json"
     prev = json.loads(prev_file.read_text()) if prev_file.exists() else None
     res = build_results(run_id, dataset, results, args, round(time.time() - t0, 1), prev)
-    print("\n" + write_run(root, res))
+    print("\n" + write_run(root, res, cases))
     if not args.no_record:
         print(f"Сохранено: {record(root, res, cases, last).relative_to(REPO)}/")
     sys.exit(0 if res["quality_gate"]["result"] == "PASS" else 1)
