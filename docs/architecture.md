@@ -107,13 +107,15 @@ SubagentStart / SubagentStop · Stop · StopFailure · SessionStart / End      �
 | End-to-End Latency | первое и последнее событие прогона; отдельно простой между запросами и ожидание `AskUserQuestion` | `duration_ms`, `idle_ms`, `user_wait_ms`, `active_ms` |
 | Вызовы агентов: имя, длительность, итог | `PreToolUse` / `PostToolUse` инструмента `Agent` (`totalDurationMs`), `STAGE` из брифа, `status` / `gate` / `mode` из HANDOFF | `agents.runs[]`, `agents.by_agent` |
 | Tool Latency, успех / ошибка | `duration_ms` события, иначе разница времени Pre → Post; ошибка — `PostToolUseFailure` | `tools.latency_*`, `tools.by_tool`, `tools.by_actor` |
-| Tool Failure Rate | вызовы с ошибкой / завершённые вызовы инструментов | `tools.failure_rate` |
-| Retry Rate | тот же исполнитель вызвал тот же инструмент сразу после его ошибки / вызовы инструментов | `tools.retries`, `tools.retry_rate` |
-| Timeout Rate | ошибки, распознанные как таймаут / вызовы инструментов | `tools.timeouts`, `tools.timeout_rate` |
-| LLM-вызовы = Agent Iterations | число ответов модели в транскрипте сессии за время прогона (главная сессия + субагенты) | `llm.calls` или `null` + `not_available` |
+| Tool Failure Rate | неуспешные вызовы инструментов / все (завершённые) вызовы инструментов | `tools.failure_rate` |
+| Retry Rate | за период: запуски с повторными попытками / все запуски. Повторная попытка — тот же исполнитель вызвал тот же инструмент сразу после его ошибки | `has_retries`, `tools.retries` (в прогоне — число повторов и `tools.retries_per_call`) |
+| Timeout Rate | операции с таймаутом / все операции; операция — вызов инструмента или агента | `operations.timeouts`, `operations.timeout_rate` |
+| Количество LLM-вызовов | число ответов модели в транскрипте сессии за время прогона (главная сессия + субагенты) | `llm.calls` или `null` + `not_available` |
+| Agent Iterations | циклы LLM → Tools → LLM: ответы модели, в которых есть вызов инструмента (финальный ответ — LLM-вызов, но не итерация) | `llm.agent_iterations` или `null` |
+| LLM Latency | хуки не отмечают отправку запроса модели, а в транскрипте есть только время ответа | `llm.latency_avg_ms: null`, `latency_status: not_available` |
 | Token Usage | `usage` тех же ответов: input, output, чтение и запись кэша | `tokens.*` или `null` + `not_available` |
-| Cost | в событиях хуков и в транскрипте стоимости нет | `cost_usd: null`, `cost_status: not_available` |
-| Success / Error Rate за период | `status` прогона: `ok` — дошёл до конца без сбоев агентов и API; `error` — агент упал, вернул `FAILED` или сработал `StopFailure`; `incomplete` — нет события завершения | `--report` |
+| Cost = Input Tokens × Price_in + Output Tokens × Price_out | токены есть, цены модели — нет: ни в событиях хуков, ни в транскрипте, ни в профиле; прайс в код не зашит | `cost_usd: null`, `cost_status: not_available` |
+| Success Rate = успешные запуски / все запуски; Error Rate = запуски с ошибкой / все запуски | `status` прогона: `ok` — дошёл до конца без сбоев агентов и API; `error` — агент упал, вернул `FAILED` или сработал `StopFailure`; `incomplete` — нет события завершения | `--report` |
 
 `status` — техническое состояние прогона, а `flow_status` — итог флоу (`SUCCESS` / `PARTIAL` / `FAILED` из строки `Status:` в `summary.md`). Остановка на Gate 1 — это `status: ok` и `flow_status: FAILED`: система отработала как задумано. Вызовы `Agent` считаются в `agents`, а не в `tools`.
 
@@ -130,7 +132,7 @@ python3 scripts/run-metrics.py --report artifacts [--json]                  # Su
 - Таймаут распознаётся по тексту ошибки (сам текст не сохраняется). Повтор — эвристика «тот же инструмент сразу после своей ошибки»: повтор с другим инструментом между попытками не засчитывается.
 - Без `duration_ms` в событии длительность считается по часам хука и включает работу других хуков. Отклонённый хуком или правами вызов остаётся без завершения — `tools.unfinished`.
 - Прогон без `run_id` в пути (старый формат каталога) и файлы, записанные через Bash, каталог не определяют. Два прогона в одном запросе пользователя разделяются по моменту первой записи во второй каталог. Субагент, запущенный в фоне, учитывается только по своим вызовам инструментов.
-- Формулы метрик за период — в выводе `--report`; для eval-прогонов те же метрики считает `evals/metrics.py` по `eval_results.json`.
+- Формулы метрик за период взяты со слайда «Метрики стабильности» (лекция 13) и повторены в выводе `--report`; для eval-прогонов те же метрики считает `evals/metrics.py` по `eval_results.json`.
 
 ## Проверка флоу
 1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль, Golden Dataset, тесты eval-пайплайна.

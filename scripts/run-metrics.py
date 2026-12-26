@@ -8,6 +8,9 @@
   2. `run-metrics.py --summarize <каталог прогона>` — пересобрать `metrics.json` из `metrics.jsonl`.
   3. `run-metrics.py --report [<artifacts_dir>] [--json]` — метрики стабильности и производительности
      по всем прогонам: Success / Error / Retry / Tool Failure / Timeout Rate и средние длительности.
+     Формулы — слайд «Метрики стабильности»: Success = успешные запуски / все; Error = запуски с ошибкой / все;
+     Retry = запуски с повторными попытками / все; Tool Failure = неуспешные вызовы инструментов / все вызовы;
+     Timeout = операции с таймаутом / все операции (операция — вызов инструмента или агента).
 
 Что попадает в журнал: время, имя события, имя инструмента и агента, длительность, успех / ошибка,
 вид ошибки (timeout / interrupt / error), статус и гейт из HANDOFF, счётчики токенов. Тексты промптов,
@@ -249,7 +252,7 @@ def transcript_usage(path, t_from, t_to):
     try:
         main = Path(path)
         files = [main] + sorted((main.with_suffix("") / "subagents").glob("*.jsonl"))
-        seen, models = {}, set()
+        seen, models, with_tools = {}, set(), set()
         for f in files:
             if not f.is_file() or f.stat().st_size > 300 * 1024 * 1024:
                 continue
@@ -269,12 +272,15 @@ def transcript_usage(path, t_from, t_to):
                     cur = {k: num(u.get(k)) or 0 for k in TOKEN_KEYS}
                     old = seen.get(key)
                     seen[key] = cur if not old else {k: max(cur[k], old[k]) for k in TOKEN_KEYS}
+                    content = msg.get("content")
+                    if isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "tool_use" for c in content):
+                        with_tools.add(key)                                  # ответ с вызовом инструмента = цикл LLM → Tools → LLM
                     if safe(msg.get("model")):
                         models.add(safe(msg.get("model")))
         if not seen:
             return None
         out = {k: sum(v[k] for v in seen.values()) for k in TOKEN_KEYS}
-        out.update(llm_calls=len(seen), models=sorted(models))
+        out.update(llm_calls=len(seen), agent_iterations=len(with_tools), models=sorted(models))
         return out
     except Exception:
         return None
@@ -366,6 +372,7 @@ def summarize(events, run_dir=None):
         b.update(duration_total_ms=s["total_ms"], duration_avg_ms=s["avg_ms"], duration_max_ms=s["max_ms"],
                  tool_calls=(by_actor.get(name) or {}).get("calls", 0))
     agent_lat = stats(r["duration_ms"] for r in runs)
+    agent_timeouts = sum(r["error_kind"] == "timeout" for r in runs)
 
     # время: простой между ответом и следующим запросом пользователя и ожидание AskUserQuestion — не работа системы
     idle, prev_stop = 0, None
@@ -388,12 +395,14 @@ def summarize(events, run_dir=None):
     usage = next((e for e in reversed(events) if e.get("event") == "usage"), None)
     if usage:
         tokens = dict({k: num(usage.get(k)) for k in TOKEN_KEYS}, status="ok", source="transcript")
-        llm = {"calls": num(usage.get("llm_calls")), "status": "ok", "source": "transcript",
+        llm = {"calls": num(usage.get("llm_calls")), "agent_iterations": num(usage.get("agent_iterations")),
+               "latency_avg_ms": None, "latency_status": NOT_AVAILABLE, "status": "ok", "source": "transcript",
                "models": [m for m in (usage.get("models") or []) if isinstance(m, str)]}
     else:
         tokens = dict({k: None for k in TOKEN_KEYS}, status=NOT_AVAILABLE, source=None,
                       note="транскрипт сессии не прочитан (нет файла, запуск без сохранения сессии или другой формат)")
-        llm = {"calls": None, "status": NOT_AVAILABLE, "source": None, "models": []}
+        llm = {"calls": None, "agent_iterations": None, "latency_avg_ms": None, "latency_status": NOT_AVAILABLE,
+               "status": NOT_AVAILABLE, "source": None, "models": []}
     rd = Path(run_dir) if run_dir else None
     return {
         "schema": SCHEMA,
@@ -408,11 +417,17 @@ def summarize(events, run_dir=None):
         "agents": {"calls": len(runs), "failed": agents_failed, "duration_avg_ms": agent_lat["avg_ms"],
                    "duration_max_ms": agent_lat["max_ms"], "by_agent": by_agent, "runs": runs},
         "tools": {"calls": len(tool_ends), "ok": len(tool_ends) - failed, "failed": failed, "unfinished": unfinished,
-                  "failure_rate": rate(failed, len(tool_ends)), "retries": len(retries), "retry_rate": rate(len(retries), len(tool_ends)),
-                  "timeouts": timeouts, "timeout_rate": rate(timeouts, len(tool_ends)),
+                  "failure_rate": rate(failed, len(tool_ends)), "retries": len(retries), "retries_per_call": rate(len(retries), len(tool_ends)),
+                  "timeouts": timeouts,
                   "latency_avg_ms": lat["avg_ms"], "latency_p95_ms": lat["p95_ms"], "latency_max_ms": lat["max_ms"],
                   "by_tool": by_tool, "by_actor": by_actor},
-        "llm": llm,                    # llm.calls — число ответов модели = Agent Iterations (шагов цикла агента)
+        # операции = вызовы инструментов + вызовы агентов; Timeout Rate = операции с таймаутом / все операции
+        "operations": {"total": len(tool_ends) + len(runs), "timeouts": timeouts + agent_timeouts,
+                       "timeout_rate": rate(timeouts + agent_timeouts, len(tool_ends) + len(runs))},
+        "has_retries": bool(retries),   # для Retry Rate за период: запуски с повторными попытками / все запуски
+        # llm.calls — ответы модели; llm.agent_iterations — из них ответы с вызовом инструмента (циклы LLM → Tools → LLM);
+        # LLM Latency хуки не отдают: время запроса к модели событиями не размечено
+        "llm": llm,
         "tokens": tokens,
         "cost_usd": None, "cost_status": NOT_AVAILABLE,
         "cost_note": "в событиях хуков и в транскрипте стоимости нет; по прайсу она здесь не оценивается",
@@ -452,10 +467,11 @@ def aggregate(runs):
         "error_rate": rate(sum(r["status"] == "error" for r in runs), n),
         "flow_status": flows,
         "tool_calls": calls, "tool_failures": sum(r["tools"]["failed"] for r in runs),
-        "retries": sum(r["tools"]["retries"] for r in runs), "timeouts": sum(r["tools"]["timeouts"] for r in runs),
+        "retries": sum(r["tools"]["retries"] for r in runs), "runs_with_retries": sum(r["has_retries"] for r in runs),
+        "operations": sum(r["operations"]["total"] for r in runs), "timeouts": sum(r["operations"]["timeouts"] for r in runs),
         "tool_failure_rate": rate(sum(r["tools"]["failed"] for r in runs), calls),
-        "retry_rate": rate(sum(r["tools"]["retries"] for r in runs), calls),
-        "timeout_rate": rate(sum(r["tools"]["timeouts"] for r in runs), calls),
+        "retry_rate": rate(sum(r["has_retries"] for r in runs), n),
+        "timeout_rate": rate(sum(r["operations"]["timeouts"] for r in runs), sum(r["operations"]["total"] for r in runs)),
         "agent_calls": sum(r["agents"]["calls"] for r in runs), "agent_failures": sum(r["agents"]["failed"] for r in runs),
         "duration_avg_ms": mean(r["duration_ms"] for r in runs), "active_avg_ms": mean(r["active_ms"] for r in runs),
         "agent_duration_avg_ms": mean(a["duration_ms"] for r in runs for a in r["agents"]["runs"]),
@@ -463,6 +479,7 @@ def aggregate(runs):
             *[sum(x) for x in zip(*([(b["duration_avg_ms"] * b["calls"], b["calls"]) for r in runs for n, b in r["tools"]["by_tool"].items()
                                     if b["duration_avg_ms"] is not None and n not in USER_WAIT_TOOLS] or [(0, 0)]))]),
         "llm_calls_avg": mean(r["llm"]["calls"] for r in runs),
+        "agent_iterations_avg": mean(r["llm"]["agent_iterations"] for r in runs),
         "tokens": ({k: sum(t[k] or 0 for t in tok) for k in TOKEN_KEYS} if tok else {k: None for k in TOKEN_KEYS}),
         "tokens_status": "ok" if tok and len(tok) == n else ("partial" if tok else NOT_AVAILABLE), "runs_with_tokens": len(tok),
         "cost_usd": None, "cost_status": NOT_AVAILABLE,
@@ -474,18 +491,19 @@ def render_report(runs, agg, art):
     L = [f"Run metrics — {art}", f"Прогонов с журналом {JOURNAL}: {agg['runs']}", ""]
     if not runs:
         return "\n".join(L + ["Нет данных: журнал появляется, когда хук scripts/run-metrics.py подключён в .claude/settings.json."])
-    L += ["Стабильность (Rate = события / знаменатель):",
-          f"  Success Rate       {agg['runs_ok']}/{agg['runs']} = {pct(agg['success_rate'])}   прогоны без сбоев агентов и API, дошедшие до конца",
-          f"  Error Rate         {agg['runs_error']}/{agg['runs']} = {pct(agg['error_rate'])}   прогоны со сбоем агента или API (незавершённых: {agg['runs_incomplete']})",
-          f"  Retry Rate         {agg['retries']}/{agg['tool_calls']} = {pct(agg['retry_rate'])}   повторы инструмента сразу после его ошибки / вызовы инструментов",
-          f"  Tool Failure Rate  {agg['tool_failures']}/{agg['tool_calls']} = {pct(agg['tool_failure_rate'])}   вызовы с ошибкой / вызовы инструментов",
-          f"  Timeout Rate       {agg['timeouts']}/{agg['tool_calls']} = {pct(agg['timeout_rate'])}   таймауты / вызовы инструментов",
+    L += ["Стабильность (формулы слайда «Метрики стабильности»):",
+          f"  Success Rate       {agg['runs_ok']}/{agg['runs']} = {pct(agg['success_rate'])}   успешные запуски / все запуски",
+          f"  Error Rate         {agg['runs_error']}/{agg['runs']} = {pct(agg['error_rate'])}   запуски с ошибкой / все запуски (незавершённых: {agg['runs_incomplete']})",
+          f"  Retry Rate         {agg['runs_with_retries']}/{agg['runs']} = {pct(agg['retry_rate'])}   запуски с повторными попытками / все запуски (повторов всего: {agg['retries']})",
+          f"  Tool Failure Rate  {agg['tool_failures']}/{agg['tool_calls']} = {pct(agg['tool_failure_rate'])}   неуспешные вызовы инструментов / все вызовы инструментов",
+          f"  Timeout Rate       {agg['timeouts']}/{agg['operations']} = {pct(agg['timeout_rate'])}   операции с таймаутом / все операции (вызовы инструментов и агентов)",
           f"  Итог флоу (summary.md): " + ", ".join(f"{k} {v}" for k, v in sorted(agg["flow_status"].items())),
           "", "Производительность (средние):",
           f"  End-to-End Latency {sec(agg['duration_avg_ms'])} с (без ожидания пользователя: {sec(agg['active_avg_ms'])} с)",
           f"  Вызов агента       {sec(agg['agent_duration_avg_ms'])} с · вызовов {agg['agent_calls']}, сбоев {agg['agent_failures']}",
           f"  Tool Latency       {'—' if agg['tool_latency_avg_ms'] is None else agg['tool_latency_avg_ms']} мс",
-          f"  LLM-вызовов / прогон {'—' if agg['llm_calls_avg'] is None else agg['llm_calls_avg']}",
+          f"  LLM-вызовов / прогон {'—' if agg['llm_calls_avg'] is None else agg['llm_calls_avg']} · Agent Iterations / прогон "
+          f"{'—' if agg['agent_iterations_avg'] is None else agg['agent_iterations_avg']} · LLM Latency: {NOT_AVAILABLE}",
           "", "Токены и стоимость:"]
     t = agg["tokens"]
     L.append(f"  tokens: {NOT_AVAILABLE}" if agg["tokens_status"] == NOT_AVAILABLE else

@@ -102,7 +102,9 @@ class TestHook(Sandbox):
         self.assertEqual(a["by_agent"]["requirement-reviewer"]["tool_calls"], 3)
         t = s["tools"]
         self.assertEqual((t["calls"], t["failed"], t["retries"], t["timeouts"], t["unfinished"]), (7, 2, 1, 1, 1))
-        self.assertEqual((t["failure_rate"], t["retry_rate"], t["timeout_rate"]), (round(2 / 7, 4), round(1 / 7, 4), round(1 / 7, 4)))
+        self.assertEqual((t["failure_rate"], t["retries_per_call"]), (round(2 / 7, 4), round(1 / 7, 4)))
+        self.assertEqual(s["operations"], {"total": 9, "timeouts": 1, "timeout_rate": round(1 / 9, 4)}, "операции = инструменты + агенты")
+        self.assertTrue(s["has_retries"])
         m = t["by_tool"]["mcp__atlassian__getConfluenceContent"]
         self.assertEqual((m["calls"], m["failed"], m["timeouts"], m["retries"], m["duration_max_ms"]), (2, 1, 1, 1, 2500))
         self.assertEqual(t["by_actor"]["requirement-reviewer"], {"calls": 3, "failed": 2})
@@ -121,26 +123,28 @@ class TestHook(Sandbox):
         self.flow()
         s = self.summary()
         self.assertEqual((s["tokens"]["status"], s["tokens"]["input_tokens"], s["tokens"]["output_tokens"]), ("not_available", None, None))
-        self.assertEqual((s["llm"]["calls"], s["llm"]["status"]), (None, "not_available"))
+        self.assertEqual((s["llm"]["calls"], s["llm"]["agent_iterations"], s["llm"]["status"]), (None, None, "not_available"))
+        self.assertEqual((s["llm"]["latency_avg_ms"], s["llm"]["latency_status"]), (None, "not_available"))
         self.assertEqual((s["cost_usd"], s["cost_status"]), (None, "not_available"))
 
     def test_tokens_from_transcript(self):
         ts = lambda ms: __import__("datetime").datetime.fromtimestamp(ms / 1000, tz=__import__("datetime").timezone.utc).isoformat().replace("+00:00", "Z")
-        row = lambda mid, t, i, o: json.dumps({"type": "assistant", "timestamp": ts(t), "message": {
-            "id": mid, "model": "claude-test-1", "content": [{"type": "text", "text": SECRET_TEXT}],
+        row = lambda mid, t, i, o, block="text": json.dumps({"type": "assistant", "timestamp": ts(t), "message": {
+            "id": mid, "model": "claude-test-1", "content": [{"type": block, "text": SECRET_TEXT}],
             "usage": {"input_tokens": i, "output_tokens": o, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 10}}})
         main = self.tmp / "transcript.jsonl"
         main.write_text("\n".join([row("m0", T0 - 3_600_000, 999, 999),            # до прогона — не считается
-                                   row("m1", T0 + 5000, 5, 50), row("m1", T0 + 5000, 5, 70),   # один ответ, две строки
+                                   row("m1", T0 + 5000, 5, 50), row("m1", T0 + 5000, 5, 70, "tool_use"),   # один ответ, две строки
                                    "not json", json.dumps({"type": "user", "message": {"usage": {}}}),
                                    row("m2", T0 + 9000, 7, 30)]) + "\n")
         sub = self.tmp / "transcript" / "subagents"; sub.mkdir(parents=True)
-        (sub / "agent-ag-1.jsonl").write_text(row("s1", T0 + 12000, 3, 20) + "\n")
+        (sub / "agent-ag-1.jsonl").write_text(row("s1", T0 + 12000, 3, 20, "tool_use") + "\n")
         self.flow()
         s = self.summary()
         self.assertEqual(s["tokens"], {"input_tokens": 15, "output_tokens": 120, "cache_read_input_tokens": 300,
                                        "cache_creation_input_tokens": 30, "status": "ok", "source": "transcript"})
-        self.assertEqual((s["llm"]["calls"], s["llm"]["models"]), (3, ["claude-test-1"]))
+        self.assertEqual((s["llm"]["calls"], s["llm"]["agent_iterations"], s["llm"]["models"]), (3, 2, ["claude-test-1"]),
+                         "итерация = ответ модели с вызовом инструмента; финальный ответ — LLM-вызов, но не итерация")
         self.assertEqual(s["cost_status"], "not_available", "стоимость не выдумывается даже при известных токенах")
         self.assertNotIn(SECRET_TEXT, (self.run_dir / "metrics.jsonl").read_text())
 
@@ -244,7 +248,9 @@ class TestCli(Sandbox):
         self.assertEqual((agg["runs"], agg["runs_ok"], agg["runs_error"]), (2, 1, 1))
         self.assertEqual((agg["success_rate"], agg["error_rate"]), (0.5, 0.5))
         self.assertEqual((agg["tool_calls"], agg["tool_failures"], agg["retries"], agg["timeouts"]), (8, 2, 1, 1))
-        self.assertEqual((agg["tool_failure_rate"], agg["retry_rate"], agg["timeout_rate"]), (0.25, 0.125, 0.125))
+        self.assertEqual(agg["tool_failure_rate"], 0.25, "неуспешные вызовы инструментов / все вызовы инструментов")
+        self.assertEqual((agg["runs_with_retries"], agg["retry_rate"]), (1, 0.5), "запуски с повторными попытками / все запуски")
+        self.assertEqual((agg["operations"], agg["timeout_rate"]), (11, round(1 / 11, 4)), "операции с таймаутом / все операции")
         self.assertEqual(agg["flow_status"], {"PARTIAL": 1, "SUCCESS": 1})
         self.assertEqual((agg["cost_usd"], agg["cost_status"], agg["tokens_status"]), (None, "not_available", "not_available"))
         text = self.cli("--report", str(self.ws / "artifacts")).stdout
