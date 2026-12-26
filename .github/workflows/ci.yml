@@ -28,6 +28,10 @@ jobs:
         run: python3 -m unittest scripts/test_pilot_summary.py -v
       - name: Privacy guard tests
         run: python3 -m unittest scripts/test_privacy_guard.py -v
+      - name: Run metrics hook tests
+        run: python3 -m unittest scripts/test_run_metrics.py -v
+      - name: Eval metrics tests (reliability, performance, cost)
+        run: python3 -m unittest evals/test_metrics.py -v
       - name: No secrets or real emails in the repository
         run: python3 scripts/privacy-guard.py --scan
       - name: Golden Dataset summary
