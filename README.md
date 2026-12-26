@@ -561,7 +561,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 - 🧩 [adapters/README.md](adapters/README.md) — контракт адаптера, как добавить свою систему
 - 🧷 [qa-profile.example.yaml](qa-profile.example.yaml) — все настройки команды с комментариями
 - 🧪 [evals/README.md](evals/README.md) — Golden Dataset, запуск, Evaluator, метрики и Quality Gate
-- 🎓 [docs/lessons/](docs/lessons/) — материалы уроков
+- 🎓 [docs/lessons/lesson-07/AGENT.source.md](docs/lessons/lesson-07/AGENT.source.md) — исходные Agent Instructions урока 07, из которых выросли четыре агента
 
 ---
 
