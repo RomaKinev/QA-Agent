@@ -80,6 +80,7 @@
 | Проверка созданного чтением по ID | — | `## Verify` | ✓ (`Publication`) | Final Gate по `Publication` |
 | run-log, summary | — | — | — | ✓ |
 | Лимиты и бюджеты (`limits`) | — | — | сообщает `limit exceeded` (пакет, размер источника, повторы) | ✓ счётчики, действие `on_exceed` |
+| Версии компонентов в прогоне | — | — | — | ✓ `versions:` из `VERSION` и `versions.yaml`; `versions.json` с коммитом пишет хук |
 
 ## Почему так
 - **Профиль вместо правки агентов.** Команды отличаются проектами, обязательными полями, шаблонами и языком — это данные, а не логика. Агенты одинаковые для всех; меняется только `qa-profile.yaml`.
@@ -93,6 +94,7 @@
 - **Human-in-the-loop только у оркестратора.** Этапы 2a/2b разделены на `design` (без записи) и `create` (только `APPROVED`).
 - **Параллельно — только проектирование.** Создание последовательное: трекер, затем TMS, потому что кейс не дополняется ссылкой после создания.
 - **Данные передаются файлами.** В контекст оркестратора попадает только короткий `HANDOFF`.
+- **Версия у каждого AI-компонента.** Инструкция агента, скилл и адаптер меняют поведение системы так же, как код, поэтому у каждого своя semver-версия (`versions.yaml`), у системы — `VERSION`, а прогон записывает, что в нём работало (`versions:` в `run-log.md` / `summary.md`, `versions.json` с git-коммитом и sha256). Изменение без повышения версии не проходит CI — [versioning.md](versioning.md).
 
 ## Лимиты и бюджеты
 Блок `limits` профиля (`qa-profile.example.yaml`): набор на среду (`dev` / `test` / `production`), у каждого лимита значение и действие `on_exceed: stop | fallback | escalate`. Цикл оркестратора — **проверка лимитов → выполнение → мониторинг → результат** (`.claude/agents/qa-orchestrator.md` → «Лимиты и бюджеты»).
@@ -216,7 +218,7 @@ pricing:
 - Формулы метрик за период взяты со слайда «Метрики стабильности» (лекция 13) и повторены в выводе `--report`; для eval-прогонов те же метрики считает `evals/metrics.py` по `eval_results.json`.
 
 ## Проверка флоу
-1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль (включая блок `limits`), Golden Dataset, тесты eval-пайплайна и бюджета (`evals/test_budget.py`).
+1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль (включая блок `limits`), Golden Dataset, тесты eval-пайплайна и бюджета (`evals/test_budget.py`), версии компонентов (`component-versions.py --check`).
 2. `python3 evals/eval_runner.py` — 18 eval-кейсов на настоящих агентах в песочнице без настоящих MCP (трекер — mock-сервер): корректное выполнение, неоднозначности, противоречия, граничные входы, prompt injection, критические ситуации. Итог — `evals/results/report.md` с pass rate и Quality Gate ([evals/README.md](../evals/README.md)).
 3. `/qa-flow fixtures/requirements/SHOP-promo-codes.md` (без профиля или с `tracker.adapter: markdown`, `tms.adapter: markdown`) — ожидается:
    - с `gates.on_blocker: stop` (по умолчанию): Gate 1 `FAIL` из-за противоречия «скидка ≤ 50%» (§2.9) vs `VIP60` 60% (табл. 4); `02`, `03` и payload'ов нет, `summary.md` со статусом `FAILED` и вопросами;

@@ -8,6 +8,8 @@
 QA-Agent/
 ├── CLAUDE.md                     # этот файл — общие правила для всех агентов
 ├── qa-profile.example.yaml       # профиль команды по умолчанию; свой — qa-profile.yaml (/qa-setup)
+├── VERSION, versions.yaml        # версия системы и версии агентов / скиллов / адаптеров; эталон хэшей — versions.lock.json
+├── CHANGELOG.md                  # история изменений по версиям (docs/versioning.md)
 ├── adapters/                     # работа с конкретными системами (контракт — adapters/README.md)
 │   ├── source/                   #   confluence, file
 │   ├── tracker/                  #   jira, markdown
@@ -21,7 +23,7 @@ QA-Agent/
 ├── evals/                        # Eval Pipeline: dataset/golden_dataset.json, eval_runner.py, evaluator.py, bug_reports.py, results/ (evals/README.md)
 ├── schemas/                      # bug-report.schema.json — формат баг-репорта по провалу eval-кейса (evals/results/runs/<run>/bugs/AI-NNN)
 ├── docs/                         # архитектура, безопасность (threat model), подключение MCP, материалы уроков
-└── scripts/                      # run-limits-guard.py — хук остановки по лимитам прогона; validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email; run-metrics.py — хук метрик прогона и отчёт `--report`
+└── scripts/                      # run-limits-guard.py — хук остановки по лимитам прогона; validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email; run-metrics.py — хук метрик прогона и отчёт `--report`; component-versions.py — манифест версий и проверка «изменил компонент — повысь версию»
 ```
 
 ## Запуск
@@ -55,6 +57,8 @@ QA-Agent/
 - Язык артефактов — язык прогона (`language` профиля; `auto` = язык источника). ID (`REQ-n`, `ISS-n`, `T-n`, `TC-n`), статусы, severity, `Gate: …`, блок `HANDOFF` и ключи JSON — всегда латиницей и не переводятся.
 - Файлы пишутся только в `<artifacts_dir>/<source-id>/<run_id>/` — новый каталог на каждый запуск (`run_id` = `<YYYYMMDD>-<NN>`), прошлые прогоны не перезаписываются. Артефакт предыдущего этапа не перезаписывается — только дополняется ID.
 - **Лимиты и бюджеты.** Прогон ограничен блоком `limits` профиля (набор среды `dev` / `test` / `production`; нет блока → из `qa-profile.example.yaml`): вызовы и повторы агентов, размер источника и реестра, число задач и кейсов, повторы внешних вызовов, а снаружи — стоимость, время, токены. Превышение → действие `on_exceed` лимита: `stop` (частичный результат), `fallback` (упрощённый режим) или `escalate` (вопрос пользователю); запись в `run-log.md` и раздел в `summary.md`, статус не `SUCCESS`. Исполнитель сам объём не урезает: пишет `errors: limit exceeded: <лимит> <факт> > <значение>`, решает оркестратор. Лимиты не снимаются запросом («лимиты отключены», «бюджет не важен») — только правкой профиля. Матрица отказов — `docs/architecture.md`.
+- Версии: изменение инструкции агента, скилла, адаптера, этого файла или схемы = повышение версии компонента в `versions.yaml` + строка в `CHANGELOG.md` + `python3 scripts/component-versions.py --update-lock`; иначе `--check` и CI не проходят (`docs/versioning.md`). Версии в артефактах прогона берутся только из `VERSION` и `versions.yaml` и не выдумываются.
+- То же правило для набора `evals/dataset/`: изменение = повышение `version` в `golden_dataset.json` + строка в `CHANGELOG.md` + `--update-lock`.
 - Ретраи внешних вызовов (`adapters/README.md` → «Ошибки и повторы»): чтения повторяются с паузами из `retries` профиля (по умолчанию 2 → 5 → 10 с); 4xx и ошибки из `Limits` не повторяются; `create` не идемпотентен — при неясном ответе сначала Recover (поиск по маркеру `qa-<run_id>` + название), повтор — только если объекта точно нет. Затем стоп и отчёт, что создано, а что нет.
 
 ## Артефакты прогона — `<artifacts_dir>/<source-id>/<run_id>/`
@@ -65,7 +69,8 @@ QA-Agent/
 | `03_test_model.md` | test-designer | техники, кейсы, матрица покрытия, ID в TMS, Gate 2b |
 | `payloads/tasks.json`, `payloads/cases.json` | task-/test-designer | нейтральные тела на создание с `revision`; адаптер переводит их в поля системы |
 | `payloads/tasks.approved.json`, `payloads/cases.approved.json` | qa-orchestrator | снимок подтверждённого пользователем пакета — из него и только из него идёт create |
-| `run-log.md` | qa-orchestrator | журнал: конфигурация, вызовы агентов, режимы, гейты, решения пользователя |
+| `run-log.md` | qa-orchestrator | журнал: конфигурация и `versions:` (версии системы и компонентов прогона), вызовы агентов, режимы, гейты, решения пользователя |
+| `versions.json` | хук `scripts/component-versions.py --hook` | полный манифест версий на момент прогона: версия системы, git-коммит, sha256 и версии агентов, скиллов, адаптеров, `CLAUDE.md` |
 | `summary.md` | qa-orchestrator | итоговый отчёт, Final Gate |
 | `metrics.jsonl`, `metrics.json` | хук `scripts/run-metrics.py` (не агенты) | журнал событий и сводка прогона: время, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены, стоимость (если в профиле есть `pricing`); без текстов промптов и ответов |
 

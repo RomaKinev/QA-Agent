@@ -36,3 +36,7 @@ jobs:
         run: python3 scripts/privacy-guard.py --scan
       - name: Golden Dataset summary
         run: python3 evals/eval_runner.py list
+      - name: Component versions tests
+        run: python3 -m unittest scripts/test_component_versions.py -v
+      - name: Changed components have bumped versions
+        run: python3 scripts/component-versions.py --check

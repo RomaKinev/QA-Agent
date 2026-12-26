@@ -204,6 +204,14 @@ print(f"  info last eval run {r['run']}: Quality Gate {r['quality_gate']['result
 EOF
 else echo "  info evals/results/eval_results.json not found — run python3 evals/eval_runner.py"; fi
 
+echo "Versions (docs/versioning.md)"
+for f in VERSION versions.yaml versions.lock.json CHANGELOG.md docs/versioning.md scripts/component-versions.py; do
+  [ -f "$f" ] && ok "$f" || err "$f missing"; done
+python3 -m unittest -q scripts/test_component_versions.py >/dev/null 2>&1 && ok "component versions: self-tests" || err "component versions: tests fail (python3 -m unittest scripts/test_component_versions.py)"
+cv=$(python3 scripts/component-versions.py --check) && ok "component versions: every changed component has a bumped version" || { err "component versions: content changed without a version bump or stale lock"; echo "$cv" | sed 's/^/         /'; }
+grep -q "versions:" .claude/agents/qa-orchestrator.md && grep -q "component-versions.py" .claude/skills/qa-flow/SKILL.md \
+  && ok "run records component versions (run-log / summary, versions.json hook)" || err "orchestrator / qa-flow: versions not recorded in the run"
+
 echo
 [ $fail -eq 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"
 exit $fail

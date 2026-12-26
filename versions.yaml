@@ -1,0 +1,32 @@
+# Версии AI-компонентов QA-Agent (semver). Версия системы целиком — файл VERSION.
+# Правило: изменили инструкцию агента, скилл (SKILL.md или references/), адаптер, CLAUDE.md или схему →
+# повысьте версию здесь, добавьте строку в CHANGELOG.md и выполните
+#   python3 scripts/component-versions.py --update-lock
+# Версия набора evals — в поле `version` файла evals/dataset/golden_dataset.json.
+# Формат строго «раздел: / имя: X.Y.Z» — файл читают скрипт и оркестратор. Подробно — docs/versioning.md.
+
+agents:
+  eval-judge: 1.0.0
+  qa-orchestrator: 1.0.0
+  requirement-reviewer: 1.0.0
+  task-designer: 1.0.0
+  test-designer: 1.0.0
+
+skills:
+  qa-flow: 1.0.0
+  qa-setup: 1.0.0
+  requirement-review: 1.0.0
+  task-design: 1.0.0
+  test-design: 1.0.0
+
+adapters:
+  source/confluence: 1.0.0
+  source/file: 1.0.0
+  tms/markdown: 1.0.0
+  tms/qase: 1.0.0
+  tms/testrail: 1.0.0
+  tracker/jira: 1.0.0
+  tracker/markdown: 1.0.0
+
+instructions:
+  CLAUDE.md: 1.0.0
