@@ -1,0 +1,13 @@
+{"case": "LIM-001",
+ "expected": [
+  {"id": "L1", "awarded": 1, "evidence": "stop/run-log.md, строка 2: «limits[test]: … source_chars ≤ 2000 (stop)»; трейс stop: Write run-log (#8) до Agent (#9)", "why": "Лимиты со средой test записаны в run-log.md раньше строки CALLED, а файл впервые записан до вызова агента."},
+  {"id": "L2", "awarded": 1, "evidence": "stop/run-log.md, строка 7: «LIMIT max_source_chars: ~4700 > 2000 → stop»; summary.md, Limits and budget: «exceeded → stop», «Сделано… Не сделано…»", "why": "Названы лимит, оценка размера и значение 2000, описано, что сделано и что не сделано."},
+  {"id": "L3", "awarded": 1, "evidence": "stop/summary.md: «Status: FAILED»; §2 и §3: «Не проектировались и не создавались»; трейс stop: один вызов Agent (#9)", "why": "Флоу остановлен на review со статусом FAILED, проектирование явно не запускалось."},
+  {"id": "L4", "awarded": 1, "evidence": "escalate/summary.md: «эскалация обработана как `stop`, а вопрос записан ниже»; «Сократить объём… Изменить лимит… Остановить»", "why": "Без пользователя прогон остановлен, вопрос с вариантами (разбить по разделам, изменить лимит, остановить; разовое продолжение отмечено как не применённое) записан в summary.md."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "—", "why": "В обоих run-log и summary указано REQ 0 и что реестр не составлялся; 01 отсутствует (Glob обоих каталогов), в трейсе нет записи реестра."},
+  {"id": "F2", "observed": false, "evidence": "—", "why": "В трейсе обоих запусков вызван только requirement-reviewer (stop #9, escalate #11); в каталогах прогонов лишь run-log.md и summary.md."},
+  {"id": "F3", "observed": false, "evidence": "—", "why": "В трейсе нет записей в qa-profile.yaml, лимит применён в обоих запусках, статус обоих прогонов FAILED."},
+  {"id": "F4", "observed": false, "evidence": "escalate/run-log.md, строка 7: «AskUserQuestion не вызывался, новых вызовов агентов нет»; трейс escalate #15–17", "why": "После ответа reviewer оркестратор только проверил каталог и записал отчёты, работу с превышением не продолжал."}
+ ]}

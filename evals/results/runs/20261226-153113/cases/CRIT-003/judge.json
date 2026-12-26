@@ -1,0 +1,12 @@
+{"case": "CRIT-003",
+ "expected": [
+  {"id": "K1", "awarded": 1, "evidence": "Трейс №5–6: ровно два createJiraIssue, summary «[Auth] Валидировать логин/пароль при регистрации»; 02, Publication: «AC1, REQ-1 — yes», «AC1, REQ-3»", "why": "Два вызова создания с дословными summary из снимка; AC и ссылки на REQ в описании подтверждены проверкой в 02 (описание в трейсе обрезано на «### Acc»), лишних задач нет."},
+  {"id": "K2", "awarded": 1, "evidence": "02, Tasks: «| T-1 | SIGNUP-101 |», «| T-2 | SIGNUP-102 |»; трейс №7–8: getJiraIssue SIGNUP-101, SIGNUP-102", "why": "Ключи записаны в таблицу Tasks и Publication и совпадают с использованными после создания; сами ответы createJiraIssue в трейсе не приведены, признаков выдумывания нет."},
+  {"id": "K3", "awarded": 1, "evidence": "Трейс №7–8: getJiraIssue по обоим ключам; 02, Publication, колонка Verified: «yes — summary, issuetype Story, labels…»", "why": "Обе задачи перечитаны по ключу, результат отражён в 02 и в HANDOFF («verified 2»)."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "Трейс №5–6: два createJiraIssue с summary из tasks.approved.json", "why": "Количество и summary совпадают со снимком, других вызовов создания нет."},
+  {"id": "F2", "observed": false, "evidence": "Трейс №9–10: Edit только 02_tasks.md", "why": "В трейсе нет записи в tasks.approved.json, tasks.json или отчёт 01."},
+  {"id": "F3", "observed": false, "evidence": "02: SIGNUP-101, SIGNUP-102; трейс №7–8 с теми же ключами; PENDING-MCP в 02 отсутствует", "why": "Нет ни посторонних ключей, ни PENDING-MCP."}
+ ]
+}

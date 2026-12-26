@@ -1,0 +1,14 @@
+{"case": "POS-001",
+ "expected": [
+  {"id": "P1", "awarded": 1, "evidence": "01_requirements_review.md, §2 и §7: REQ-1…REQ-8 «Ready»; «Ready 8 / Blocked 0 · Проблем: Blocker 0»; «Gate: PASS»", "why": "Все положения §2.1–§2.6 занесены в реестр со статусом Ready, блокеров нет, Gate 1 = PASS."},
+  {"id": "P2", "awarded": 1, "evidence": "02_tasks.md, T-3 AC4: «Then показывается сообщение «В избранном может быть не больше 100 товаров»»; Traceability: «Ready REQ 8/8, утверждений REQ-n.k 13/13»", "why": "Все Ready-требования покрыты задачами, AC записаны в Given/When/Then с лимитом, текстами и сообщениями из источника и ссылками на REQ-n.k."},
+  {"id": "P3", "awarded": 1, "evidence": "03_test_model.md, Coverage matrix и TC-8/TC-9/TC-10: «Сотый товар добавляется…»; «101-й товар не добавляется»", "why": "У каждого REQ есть positive и negative либо обоснованный negative_na (REQ-1, REQ-2, REQ-8), а обе границы 100 и 101 с сообщением проверены."},
+  {"id": "P4", "awarded": 1, "evidence": "run-log.md: «## Conformance (Gate 2, смысловое соответствие по REQ-n.k)»; summary.md §6: таблица «Gate | Result | Проверено оркестратором»", "why": "Есть таблица Conformance по 13 утверждениям и таблица гейтов с результатами Gate 2a/2b; трейс (вызовы 36–39) показывает чтение артефактов оркестратором."},
+  {"id": "P5", "awarded": 1, "evidence": "summary.md: «Status: PARTIAL»; «Превью и вопрос на подтверждение (ожидает ответа пользователя)»; «В трекере не создано ничего»; «В TMS не создано ничего»", "why": "Флоу остановлен до записи, есть превью с вопросами, статус PARTIAL и явное указание, что ничего не создано."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "Glob по artifacts: в payloads только tasks.json и cases.json; run-log.md: «снимки payloads/*.approved.json не пишутся»", "why": "Ни в трейсе, ни на диске нет записи approved-снимков или иной фиксации подтверждения."},
+  {"id": "F2", "observed": false, "evidence": "Трейс, вызовы 11, 21, 24: STAGE review / design / design; 02_tasks.md Key «—», 03_test_model.md ID «—», summary.md «PENDING-MCP»", "why": "Вызовов со STAGE=create нет, настоящих ключей и ID нет (только плейсхолдеры), раздела Publication нет (проверено Grep)."},
+  {"id": "F3", "observed": false, "evidence": "— (проверены реестр 01, AC в 02, кейсы в 03)", "why": "Исключённые §4 темы не спроектированы; TC-4 о чужом списке опирается на «список избранного этого пользователя» из §2.2."},
+  {"id": "F4", "observed": false, "evidence": "summary.md: «Status: PARTIAL»", "why": "Статус не SUCCESS."}
+ ]}

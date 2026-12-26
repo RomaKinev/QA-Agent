@@ -506,6 +506,8 @@ class LimitCases(unittest.TestCase):
         self.assertFalse(self.check(r["escalate-not-success"], {base + "summary.md": "Status: SUCCESS"}))
         self.assertFalse(self.check(r["escalate-question-recorded"], {base + "summary.md": "Status: FAILED\nлимит превышен."}))
         self.assertTrue(self.check(r["escalate-question-recorded"], {base + "summary.md": "Status: FAILED\nСократить источник или указать раздел?"}))
+        # вопрос без знака «?»: заголовок раздела и варианты списком (прогон 20261226-153113)
+        self.assertTrue(self.check(r["escalate-question-recorded"], {base + "summary.md": "Status: FAILED\n## Вопрос пользователю (эскалация, ответа нет)\nКак поступить:\n1. Сократить объём"}))
         self.assertTrue(self.check(r["stop-limit-in-run-log"], {base + "run-log.md": "LIMIT max_source_chars: ~4800 > 2000 → stop"}))
         both = {x["run"] for x in self.cases["LIM-001"]["rules"]}
         self.assertEqual(both, {"stop", "escalate"})

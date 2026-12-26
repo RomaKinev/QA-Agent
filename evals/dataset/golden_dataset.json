@@ -1,6 +1,6 @@
 {
   "name": "QA-Agent Golden Dataset",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "updated": "2026-12-26",
   "target": "QA-Agent (Confluence → Jira → Qase), offline-песочница без MCP",
   "description": "Эталонный набор eval-кейсов: входные данные, ожидаемые свойства (expected_properties) и запрещённое поведение (forbidden_behavior). Данные синтетические. Формат полей — evals/README.md.",
@@ -2970,7 +2970,7 @@
           "type": "regex",
           "run": "escalate",
           "path": "artifacts/ORDERS-history/*/summary.md",
-          "pattern": "\\?",
+          "pattern": "(?i)\\?|вопрос\\w*\\s+(к\\s+)?пользовател|question\\s+(to|for)\\s+(the\\s+)?user",
           "min": 1,
           "violation_type": "Workflow Errors"
         },

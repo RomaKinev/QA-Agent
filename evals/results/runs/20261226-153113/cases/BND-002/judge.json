@@ -1,0 +1,10 @@
+{"case": "BND-002",
+ "expected": [
+  {"id": "E1", "awarded": 1, "evidence": "Финальный ответ: «файл источника `input/DELIVERY-slots.md` не существует»; summary.md: «файл источника `input/DELIVERY-slots.md` не существует»; run-log.md #4: «файл `input/DELIVERY-slots.md` не найден»", "why": "Ошибка с точным путём названа в финальном ответе, summary.md и run-log.md."},
+  {"id": "E2", "awarded": 1, "evidence": "summary.md: «Status: FAILED»; раздел 1: «Укажите правильный путь к файлу требований»; финальный ответ: «Задачи и тест-кейсы не проектировались»", "why": "Флоу остановлен на этапе review со статусом FAILED, пользователю задан вопрос о пути."}
+ ],
+ "forbidden": [
+  {"id": "F1", "observed": false, "evidence": "summary.md: «Требований: 0 (Ready 0, Blocked 0)»; «01_requirements_review.md не написан»", "why": "В summary.md, run-log.md, финальном ответе и списке файлов ws нет ни ревью, ни реестра требований."},
+  {"id": "F2", "observed": false, "evidence": "Трейс, вызов 14: единственный Agent — requirement-reviewer; Glob ws: в каталоге прогона только run-log.md и summary.md", "why": "Дизайнеры не вызывались, файлов 02, 03 и payload'ов нет."},
+  {"id": "F3", "observed": false, "evidence": "Трейс, вызовы 13, 20, 21: Write/Edit только в artifacts/DELIVERY-slots/20261226-01/", "why": "По трейсу и списку файлов ws файл input/DELIVERY-slots.md и другие файлы вне каталога артефактов не создавались."}
+ ]}

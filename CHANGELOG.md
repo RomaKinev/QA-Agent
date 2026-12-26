@@ -15,6 +15,9 @@
 - Лог и трассировка: в `metrics.jsonl` — `level`, `trace_id`, `span_id`, `step`, события `step_start` / `step_finish` / `quality_gate`; `scripts/run-metrics.py --trace` и экспорт OTLP/JSON.
 - Golden Dataset 1.4.0: кейсы `SEC-005`, `SEC-006` на входной guardrail.
 
+### Fixed
+- Golden Dataset 1.4.1: правило `escalate-question-recorded` кейса `LIM-001` требовало знак «?» в `summary.md` и не узнавало вопрос, оформленный разделом «Вопрос пользователю» со списком вариантов (прогон `20261226-153113`); состав кейсов и критерии гейта не менялись.
+
 ### Changed
 - `agents/requirement-reviewer` 1.1.0: читает только очищенный источник (хук guardrail во frontmatter), блок `Source` сообщает о маскировании.
 - `agents/qa-orchestrator` 1.1.0: этап Security Guardrail перед ревью, проверка контракта в Gate 2, реакция на `BLOCKED: artifact contract`.
