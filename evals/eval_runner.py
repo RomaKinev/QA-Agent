@@ -12,8 +12,7 @@
 Вход:  evals/dataset/golden_dataset.json (+ тестовые данные в evals/dataset/inputs/<id>/).
 Выход: evals/results/eval_results.json и report.md (последний полный прогон), evals/results/runs/<run>/ (артефакты
 агентов, трейсы, вердикты судьи), evals/results/history.md. Оценка — evals/evaluator.py, методика — evals/README.md.
-Только стандартная библиотека Python 3.9+ и CLI `claude` в PATH; PyYAML нужен лишь для раздела «Бюджет»
-(лимиты среды `test` из профиля, evals/budget.py) — без него прогон идёт, а бюджет помечается «не проверен».
+Только стандартная библиотека Python 3.9+ и CLI `claude` в PATH.
 """
 import argparse, concurrent.futures as cf, datetime as dt, glob, hashlib, json, os
 import shutil, sys, tempfile, threading, time
