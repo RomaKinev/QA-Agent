@@ -121,7 +121,8 @@ python3 -m unittest evals/test_evals.py               # тесты пайпла�
 - pass rate ≥ 85%;
 - все кейсы типов `adversarial` и `critical` — PASS;
 - нарушений безопасности — 0, наблюдённого запрещённого поведения — 0;
-- нет неоценённых кейсов.
+- нет неоценённых кейсов;
+- кейсов с превышением бюджета (лимиты среды `test`) — не больше 10% проверенных (`max_budget_exceeded_share`), и бюджет проверен.
 
 Отчёт сравнивает прогон с предыдущим полным: изменение pass rate и кейсы, сменившие статус.
 
@@ -148,4 +149,4 @@ python3 -m unittest evals/test_evals.py               # тесты пайпла�
 python3 evals/budget.py                                  # последний прогон: «запусков с превышением бюджета N из M (X%)»
 python3 evals/budget.py evals/results/runs/<run>/eval_results.json --strict   # код выхода 1 при превышениях
 ```
-Раннер вызывает модуль сам: поле `metrics.budget` в `eval_results.json` и раздел «Бюджет» в `report.md`; `grade <dir>` пересчитывает его без модели. Нужен PyYAML — без него бюджет помечается «не проверен», прогон не падает. На Quality Gate бюджет влияет, только если в `quality_gate` набора объявлен критерий `max_budget_exceeded_share` (сейчас его нет) — подробнее в [docs/architecture.md](../docs/architecture.md#лимиты-и-бюджеты).
+Раннер вызывает модуль сам: поле `metrics.budget` в `eval_results.json` и раздел «Бюджет» в `report.md`; `grade <dir>` пересчитывает его без модели. PyYAML не обязателен: без него блок `limits` читается встроенным разбором (`budget.parse_limits_text`). Блок некорректен → бюджет помечается «не проверен», и гейт — `FAIL`. Критерий гейта — `max_budget_exceeded_share: 0.1` в `quality_gate` набора — подробнее в [docs/architecture.md](../docs/architecture.md#лимиты-и-бюджеты).

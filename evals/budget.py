@@ -141,13 +141,86 @@ def resolve_limits(profile, env=None):
     return resolved.get(env, {})
 
 
+def _scalar(text):
+    t = text.strip().strip("\"'")
+    if t in ("null", "~", ""):
+        return None
+    for cast in (int, float):
+        try:
+            return cast(t)
+        except ValueError:
+            pass
+    return t
+
+
+def _value(text):
+    """Значение строки блока limits: число / слово / `{}` / `{ value: N, on_exceed: X }`."""
+    t = text.strip()
+    if t.startswith("{") and t.endswith("}"):
+        out = {}
+        for part in t[1:-1].split(","):
+            if part.strip():
+                k, _, v = part.partition(":")
+                out[k.strip()] = _scalar(v)
+        return out
+    return _scalar(t)
+
+
+def parse_limits_text(text):
+    """Блок `limits:` из текста профиля без PyYAML → dict или None, если блока нет.
+
+    Понимает ровно тот формат, которым блок записан в qa-profile.example.yaml: вложенность отступами,
+    значения — число, слово или однострочный `{ … }`, комментарии через `#`. Не YAML-парсер: всё остальное
+    в профиле он не читает. Нужен, чтобы проверка бюджета в evals не зависела от установленной библиотеки.
+    """
+    lines, inside = [], False
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if not line.startswith((" ", "\t")):
+            if inside:
+                break
+            inside = line.split(":", 1)[0] == "limits"
+            if inside and line.split(":", 1)[1].strip():
+                return _value(line.split(":", 1)[1])
+            continue
+        if inside:
+            lines.append(line)
+    if not inside and not lines:
+        return None
+    root = {}
+    stack = [(-1, root)]
+    for line in lines:
+        indent = len(line) - len(line.lstrip())
+        key, _, rest = line.strip().partition(":")
+        while stack[-1][0] >= indent:
+            stack.pop()
+        parent = stack[-1][1]
+        if rest.strip():
+            parent[key.strip()] = _value(rest)
+        else:
+            parent[key.strip()] = {}
+            stack.append((indent, parent[key.strip()]))
+    return root
+
+
 def load_profile(path=None):
-    """Профиль команды: явный путь → qa-profile.yaml → qa-profile.example.yaml. Нужен PyYAML."""
-    import yaml
+    """Профиль команды: явный путь → qa-profile.yaml → qa-profile.example.yaml.
+
+    С PyYAML — профиль целиком; без него — только блок `limits` (parse_limits_text): этого достаточно
+    для проверки бюджета, остальные поля профиля этому модулю не нужны.
+    """
     candidates = [Path(path)] if path else [ROOT / "qa-profile.yaml", ROOT / "qa-profile.example.yaml"]
     for p in candidates:
         if p.is_file():
-            return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            text = p.read_text(encoding="utf-8")
+            try:
+                import yaml
+            except ImportError:
+                block = parse_limits_text(text)
+                return {} if block is None else {"limits": block}
+            return yaml.safe_load(text) or {}
     raise FileNotFoundError(f"profile not found: {', '.join(str(p) for p in candidates)}")
 
 

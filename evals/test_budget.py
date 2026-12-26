@@ -87,6 +87,43 @@ class ValidateLimits(unittest.TestCase):
         self.assertEqual(budget.validate_limits("off"), ["limits: must be a mapping"])
 
 
+class ParseWithoutYaml(unittest.TestCase):
+    """Разбор блока limits без PyYAML — чтобы бюджет в evals не зависел от установленной библиотеки."""
+
+    def test_example_profile_block(self):
+        block = budget.parse_limits_text((ROOT / "qa-profile.example.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(budget.validate_limits(block), [])
+        self.assertEqual(block["environment"], "production")
+        self.assertEqual(block["defaults"]["max_cost_usd"], {"value": 10.0, "on_exceed": "stop"})
+        self.assertEqual(block["environments"]["production"], {})
+        t = budget.resolve_limits(block, "test")
+        self.assertEqual(t["max_cost_usd"], {"value": 5.0, "on_exceed": "stop"})
+        self.assertEqual(t["max_cases"], {"value": 40, "on_exceed": "stop"})
+        self.assertEqual(set(t), set(budget.KNOWN_LIMITS))
+
+    @unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
+    def test_same_as_pyyaml(self):
+        import yaml
+        for name in ("qa-profile.example.yaml", "qa-profile.yaml", "docs/pilot/qa-profile.pilot.yaml"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(profile=name):
+                self.assertEqual(budget.parse_limits_text(text), (yaml.safe_load(text) or {}).get("limits"))
+
+    def test_no_block(self):
+        self.assertIsNone(budget.parse_limits_text("team: x\ngates:\n  on_blocker: stop\n"))
+
+    def test_block_ends_at_next_top_level_key(self):
+        text = "limits:\n  environment: dev   # среда\n  defaults:\n    max_tasks: { value: 5, on_exceed: escalate }\nartifacts_dir: out\n  stray: 1\n"
+        self.assertEqual(budget.parse_limits_text(text),
+                         {"environment": "dev", "defaults": {"max_tasks": {"value": 5, "on_exceed": "escalate"}}})
+
+    def test_bad_values_are_reported_not_guessed(self):
+        block = budget.parse_limits_text("limits:\n  defaults:\n    max_tasks: { value: many, on_exceed: stop }\n    max_cases: off\n")
+        errors = budget.validate_limits(block)
+        self.assertTrue(any("max_tasks: value must be a number" in e for e in errors), errors)
+        self.assertTrue(any("max_cases" in e for e in errors), errors)
+
+
 class ResolveLimits(unittest.TestCase):
     def test_environment_overrides_value_and_keeps_action(self):
         t = budget.resolve_limits(BLOCK, "test")
@@ -271,7 +308,6 @@ class ProfileAndSavedRun(unittest.TestCase):
         self.assertIn("Запусков с превышением бюджета: 0 из 15 (0%)", out.getvalue())
 
 
-@unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
 class RunnerIntegration(unittest.TestCase):
     """Подключение к eval_runner.py: метрики, Quality Gate и отчёт — на сохранённом прогоне, без модели."""
 
@@ -299,11 +335,23 @@ class RunnerIntegration(unittest.TestCase):
         self.assertEqual(self.R.metrics(cases)["budget"]["checked"], 13)
 
     def test_gate_unchanged_without_criterion(self):
-        # критерия max_budget_exceeded_share в наборе нет → превышение видно в отчёте, но гейт не меняет
+        # сохранённый прогон шёл по критериям без бюджета → превышение видно в отчёте, но гейт не меняет
         self.assertNotIn("max_budget_exceeded_share", self.rules)
         m = self.R.metrics(self.over())
         self.assertEqual(m["budget"]["exceeded"], 1)
         self.assertEqual(self.R.quality_gate(self.over(), m, self.rules)["result"], "PASS")
+
+    def test_dataset_declares_budget_criterion(self):
+        gate = self.R.load_dataset()["quality_gate"]
+        self.assertEqual(gate["max_budget_exceeded_share"], 0.1)
+        # сохранённый прогон по критериям набора: PASS; 1 кейс из 15 (7%) — в допуске, 2 из 15 (13%) — FAIL
+        self.assertEqual(self.R.quality_gate(self.cases, self.R.metrics(self.cases), gate)["result"], "PASS")
+        one = self.over()
+        self.assertEqual(self.R.quality_gate(one, self.R.metrics(one), gate)["result"], "PASS")
+        two = self.over(); two[1]["runs"]["cases"]["cost_usd"] = 99.0
+        g = self.R.quality_gate(two, self.R.metrics(two), gate)
+        self.assertEqual(g["result"], "FAIL")
+        self.assertTrue(any("2/15 = 13% > 10%" in r for r in g["reasons"]), g["reasons"])
 
     def test_gate_fails_when_criterion_declared(self):
         rules = dict(self.rules, max_budget_exceeded_share=0.0)

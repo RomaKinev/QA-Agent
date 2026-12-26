@@ -2,7 +2,7 @@
 """Тесты хука scripts/run-limits-guard.py (без модели): python3 -m unittest scripts/test_run_limits_guard.py
 
 Чистые функции (счётчики, решение) проверяются всегда. Сквозные тесты запускают хук как процесс на журнале
-`metrics.jsonl` и требуют хук метрик `scripts/run-metrics.py` и PyYAML; нет их — тесты пропускаются
+`metrics.jsonl` и требуют хук метрик `scripts/run-metrics.py`; нет его — тесты пропускаются
 (до сведения с веткой метрик путь к скрипту можно задать переменной QA_LIMITS_METRICS_SCRIPT).
 """
 import importlib.util, json, os, subprocess, sys, tempfile, unittest
@@ -14,12 +14,6 @@ METRICS = Path(os.environ.get("QA_LIMITS_METRICS_SCRIPT") or ROOT / "scripts/run
 
 spec = importlib.util.spec_from_file_location("run_limits_guard", GUARD)
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
-
-try:
-    import yaml  # noqa: F401
-    HAVE_YAML = True
-except ImportError:
-    HAVE_YAML = False
 
 PROFILE = """\
 artifacts_dir: artifacts
@@ -124,7 +118,7 @@ class Decide(unittest.TestCase):
         self.assertIn("остановлены", msg)
 
 
-@unittest.skipUnless(METRICS.is_file() and HAVE_YAML, "needs scripts/run-metrics.py (metrics branch) and PyYAML")
+@unittest.skipUnless(METRICS.is_file(), "needs scripts/run-metrics.py (metrics branch)")
 class Hook(unittest.TestCase):
     """Хук как процесс: временный проект с профилем, журнал метрик в каталоге прогона."""
 
