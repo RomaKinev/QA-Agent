@@ -58,7 +58,7 @@
 - 🔌 **Адаптеры** — Confluence, file, Jira, Qase, TestRail, markdown; своя система = один файл в `adapters/`
 - 🌍 **Любой язык** — артефакты на языке требований (или заданном), ID и гейты — латиницей
 - 📴 **Offline-режим** — для каждой системы отдельно: нет MCP → нейтральный payload, который можно создать позже
-- 📈 **Наблюдаемость** — хук [`scripts/run-metrics.py`](scripts/run-metrics.py) пишет в каталог прогона `metrics.json`: End-to-End Latency, длительность агентов и инструментов, ошибки, повторы, таймауты, токены и стоимость по ценам модели из профиля; `python3 scripts/run-metrics.py --report artifacts` — Success / Error / Retry / Tool Failure / Timeout Rate за период ([docs/architecture.md](docs/architecture.md#наблюдаемость-и-метрики))
+- 📈 **Наблюдаемость** — хук [`scripts/run-metrics.py`](scripts/run-metrics.py) пишет в каталог прогона `metrics.json`: End-to-End Latency, длительность агентов и инструментов, ошибки, повторы, таймауты, токены и стоимость по ценам модели из профиля; `python3 scripts/run-metrics.py --report artifacts` — Success / Error / Retry / Tool Failure / Timeout Rate за период ([docs/architecture.md](docs/architecture.md#наблюдаемость-и-метрики)). Журнал `metrics.jsonl` — структурированный лог с уровнями INFO / WARN / ERROR и трассировкой (Trace ID на прогон, span на этап, вызов агента и инструмента); `python3 scripts/run-metrics.py --trace artifacts/<source-id>/<run_id>` печатает трассу, `--format otlp-json` экспортирует её в OTLP/JSON ([Логи и трассировка](docs/architecture.md#логи-и-трассировка))
 - 🧪 **Evals** — Golden Dataset из 18 кейсов (корректное выполнение, неоднозначности, противоречия, граничные случаи, prompt injection, критические ситуации, лимиты прогона); слепой параллельный прогон в песочнице, проверки по трейсу вызовов, LLM-as-a-Judge по ожидаемому и запрещённому поведению, отчёт с pass rate
 
 ## 🔌 Поддерживаемые системы
@@ -220,7 +220,7 @@ QA-Agent/
     ├── test_qa_flow_guard.py            тесты хука
     ├── privacy-guard.py                 🔒 хук и проверка CI: секреты и реальные email не попадают в файлы, Jira и TMS
     ├── test_privacy_guard.py            тесты privacy-guard
-    ├── run-metrics.py                   📈 хук метрик прогона (metrics.jsonl / metrics.json) и отчёт --report за период
+    ├── run-metrics.py                   📈 хук метрик прогона (metrics.jsonl / metrics.json), отчёт --report за период, трасса --trace
     └── test_run_metrics.py              тесты run-metrics
 ```
 
@@ -361,7 +361,7 @@ review:  { extra_checklist: team/checklists/payments.md, ready_threshold: 0.7 }
 | `payloads/tasks.approved.json`, `cases.approved.json` | 🎯 orchestrator | снимок подтверждённого пакета — create идёт только из него |
 | `run-log.md` | 🎯 orchestrator | конфигурация прогона, вызовы агентов, режимы систем, гейты, решения пользователя |
 | `summary.md` | 🎯 orchestrator | итоговый отчёт и Final Gate |
-| `metrics.jsonl`, `metrics.json` | 📈 хук `run-metrics.py` | журнал событий и сводка прогона: End-to-End Latency, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены, стоимость по ценам `pricing` из профиля (нет цен — `not_available`) |
+| `metrics.jsonl`, `metrics.json` | 📈 хук `run-metrics.py` | журнал событий (структурированный лог: `level`, `trace_id`, `span_id`, этапы и гейты) и сводка прогона: End-to-End Latency, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены, стоимость по ценам `pricing` из профиля (нет цен — `not_available`) |
 | `versions.json` | 🏷️ хук `component-versions.py` | что работало в прогоне: версия системы, git-коммит, версии и sha256 агентов, скиллов, адаптеров, версия набора evals |
 
 При Gate 1 = `FAIL` в каталоге остаются только `01`, `run-log.md`, `summary.md` и `versions.json`. Артефакт прошлого этапа не перезаписывается — только дополняется ID; прошлые прогоны не трогаются.

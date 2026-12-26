@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Наблюдаемость рабочего прогона QA-флоу: журнал событий `metrics.jsonl` и сводка `metrics.json`.
 
-Три режима:
+Режимы:
   1. Хук Claude Code (`hooks` в `.claude/settings.json`; событие приходит JSON-ом на stdin): дописывает
      событие в журнал прогона. Ничего не блокирует и ничего не печатает: при любой собственной ошибке
      код выхода 0. Действует и на субагентов (в их событиях есть `agent_type`).
@@ -11,9 +11,21 @@
      Формулы — слайд «Метрики стабильности»: Success = успешные запуски / все; Error = запуски с ошибкой / все;
      Retry = запуски с повторными попытками / все; Tool Failure = неуспешные вызовы инструментов / все вызовы;
      Timeout = операции с таймаутом / все операции (операция — вызов инструмента или агента).
+  4. `run-metrics.py --trace <каталог прогона> [--format text|log|otlp-json] [--out <файл>]` — трасса прогона:
+     `text` — дерево шагов (S1 Старт → S2 Review → S3 Quality Gate → …) с вложенными вызовами инструментов и
+     отметками WARN / ERROR; `log` — журнал строками `время | INFO | step_start | review | …`; `otlp-json` —
+     экспорт в файл OTLP/JSON (`resourceSpans`; по умолчанию `<каталог прогона>/trace.otlp.json`). Сети нет.
+
+Журнал — структурированный лог с трассировкой. У каждой записи: `level` (INFO / WARN / ERROR), `trace_id`
+(один на прогон), `span_id` и `parent_span_id` (прогон → этап → вызов агента → вызов инструмента), `step`
+(этап Workflow) и `message` из фиксированного набора шаблонов. `trace_id` и `span_id` не случайные, а
+вычисляются: trace_id = sha256("qa-agent-run/<source-id>/<run_id>")[:32], span_id = sha256(trace_id + ключ)[:16].
+Поэтому продолжение прогона в другой сессии попадает в ту же трассу, а журнал старого формата (без этих
+полей) достраивается при чтении теми же правилами (`traced()`).
 
 Что попадает в журнал: время, имя события, имя инструмента и агента, длительность, успех / ошибка,
-вид ошибки (timeout / interrupt / error), статус и гейт из HANDOFF, счётчики токенов. Тексты промптов,
+вид ошибки (timeout / interrupt / error / limit), статус и гейт из HANDOFF, имя артефакта и имя лимита из
+закрытых списков, уровень, идентификаторы трассы, шаблонное сообщение, счётчики токенов. Тексты промптов,
 аргументы и ответы инструментов, сообщения об ошибках, пути к файлам и транскрипту НЕ записываются:
 запись собирается из фиксированного набора полей, строки проходят через `safe()`.
 
@@ -30,13 +42,13 @@
   - длительность инструмента без `duration_ms` в событии считается по часам хука (включает работу хуков).
 Только стандартная библиотека, Python 3.9+.
 """
-import json, os, re, sys, tempfile, time
+import hashlib, json, os, re, sys, tempfile, time
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA = "qa-agent-run-metrics/1"
+SCHEMA = "qa-agent-run-metrics/2"      # /2: + trace_id, spans, steps, gates, log_levels, alerts; поля /1 не менялись
 NOT_AVAILABLE = "not_available"
-JOURNAL, SUMMARY = "metrics.jsonl", "metrics.json"
+JOURNAL, SUMMARY, OTLP_FILE = "metrics.jsonl", "metrics.json", "trace.otlp.json"
 RUN_ID = re.compile(r"^\d{8}-\d{2}$")
 AGENT_TOOLS = {"Agent", "Task"}
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -52,6 +64,31 @@ HANDOFF_MODE = re.compile(r"\bmode:\s*(online|offline)\b")
 FLOW_STATUS = re.compile(r"(?m)^Status:\s*(SUCCESS|PARTIAL|FAILED)\b")
 TOKEN_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 MAX_BUFFER = 5000
+LEVELS = ("INFO", "WARN", "ERROR")
+ARTIFACTS = {"01_requirements_review.md": "01_requirements_review", "02_tasks.md": "02_tasks", "03_test_model.md": "03_test_model",
+             "summary.md": "summary", "run-log.md": "run-log", "tasks.json": "payloads/tasks", "cases.json": "payloads/cases",
+             "tasks.approved.json": "payloads/tasks.approved", "cases.approved.json": "payloads/cases.approved"}
+GATE_ROW = re.compile(r"(?m)^\|\s*(Gate 1|Gate 2a|Gate 2b|Final Gate)\s*\|\s*(PASS WITH NOTES|PASS|FAIL)\b")
+LIMIT_ROW = re.compile(r"(?m)^\|\s*`?(max_[a-z_]{1,40})`?\s*\|.*\bexceeded\b.*?\b(stop|fallback|escalate)\b")
+LIMIT_HANDOFF = re.compile(r"(?i)\blimit exceeded:\s*`?(max_[a-z_]{1,40})")
+LIMIT_DENY = re.compile(r"LIMIT EXCEEDED:\s*(max_[a-z_]{1,40})\b[^\n]*?on_exceed=(stop|fallback|escalate)")
+DERIVED = {"step_start", "step_finish", "tool_unfinished"}   # выводятся из остальных записей; при достройке пересоздаются
+# Шаблоны сообщений: только эти строки попадают в `message`; подстановок из данных пользователя нет.
+MESSAGES = {
+    "prompt": "user request received", "session_start": "session started", "session_end": "session ended",
+    "stop": "response finished", "stop_failure": "response failed: API error", "usage": "token usage snapshot",
+    "agent_start": "subagent started", "agent_stop": "subagent stopped",
+    "tool_start": "tool call started", "tool_retry": "retry of a failed tool call",
+    "tool_end": "tool call finished", "tool_error": "tool call failed", "tool_timeout": "tool call timeout",
+    "tool_interrupt": "tool call interrupted", "tool_limit": "tool call denied: limit exceeded", "artifact": "artifact written",
+    "tool_unfinished": "tool call has no completion event: denied by a hook or permissions, or interrupted",
+    "agent_call": "agent call started", "agent_done": "agent call finished", "agent_error": "agent call failed",
+    "agent_timeout": "agent call timeout", "agent_failed": "agent returned FAILED", "agent_blocked": "agent returned BLOCKED",
+    "step_start": "workflow step started", "step_finish": "workflow step finished",
+    "step_failed": "workflow step failed", "step_incomplete": "workflow step ended without agent completion",
+    "gate_pass": "quality gate passed", "gate_notes": "quality gate passed with notes", "gate_fail": "quality gate failed",
+    "limit_soft": "limit exceeded: escalate or fallback", "limit_stop": "limit exceeded: run stopped", "other": "event recorded",
+}
 EVENTS = {"SessionStart": "session_start", "SessionEnd": "session_end", "UserPromptSubmit": "prompt",
           "PreToolUse": "tool_start", "PostToolUse": "tool_end", "PostToolUseFailure": "tool_end",
           "SubagentStart": "agent_start", "SubagentStop": "agent_stop", "Stop": "stop", "StopFailure": "stop_failure"}
@@ -111,8 +148,18 @@ def as_text(value, limit=200000):
         return "\n".join(as_text(value.get(k), limit) for k in ("content", "text", "result") if k in value)[:limit]
     return ""
 
-def record(event, t):
-    """→ запись журнала (только имена, времена, статусы, счётчики) или None, если событие не учитывается."""
+def summary_hints(path):
+    """Строки таблиц «Quality gates» и «Limits and budget» из summary.md → ([имя гейта, значение], [лимит, действие]).
+    Берутся только значения из закрытых списков; колонка с комментарием (причина) не читается."""
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")[:200000]
+    except (OSError, ValueError):
+        return [], []
+    return [list(m.groups()) for m in GATE_ROW.finditer(text)], [list(m.groups()) for m in LIMIT_ROW.finditer(text)]
+
+def record(event, t, root=None):
+    """→ запись журнала (только имена, времена, статусы, счётчики) или None, если событие не учитывается.
+    Ключи с `_` — подсказки для annotate(): в журнал не пишутся."""
     kind = EVENTS.get(event.get("hook_event_name"))
     if not kind:
         return None
@@ -123,6 +170,9 @@ def record(event, t):
     if kind in ("tool_start", "tool_end"):
         tool = safe(event.get("tool_name")) or "unknown"
         rec.update(tool=tool, tool_use_id=safe(event.get("tool_use_id")))
+        path = inp.get("file_path") or inp.get("notebook_path")
+        if tool in WRITE_TOOLS and root is not None and run_dir_of(path, root) is not None:
+            rec["artifact"] = ARTIFACTS.get(Path(path).name)       # имя из закрытого списка, не путь
         if tool in AGENT_TOOLS:
             rec["subagent"] = safe(inp.get("subagent_type"))
             m = STAGE.search(inp.get("prompt")) if isinstance(inp.get("prompt"), str) else None
@@ -134,13 +184,22 @@ def record(event, t):
             if failed:
                 err = event.get("error")
                 err = err if isinstance(err, str) else as_text(resp, 2000)
-                rec["error_kind"] = ("interrupt" if event.get("is_interrupt") is True
+                deny = LIMIT_DENY.search(err or "")
+                rec["error_kind"] = ("interrupt" if event.get("is_interrupt") is True else "limit" if deny
                                      else "timeout" if TIMEOUT.search(err or "") else "error")
+                if deny:
+                    rec["_limits"] = [list(deny.groups())]
+            elif rec.get("artifact") == "summary":
+                gates, limits = summary_hints(path if os.path.isabs(path) else root / path)
+                rec["_gates"], rec["_limits"] = gates or None, limits or None
             if tool in AGENT_TOOLS and isinstance(resp, dict):
                 text = as_text(resp)
                 for key, rx in (("handoff_status", HANDOFF_STATUS), ("gate", HANDOFF_GATE), ("mode", HANDOFF_MODE)):
                     m = rx.search(text)
                     rec[key] = m.group(1) if m else None
+                lim = sorted({m.group(1).lower() for m in LIMIT_HANDOFF.finditer(text)})
+                if lim:
+                    rec["_limits"] = [[name, None] for name in lim]
                 if resp.get("status") == "async_launched":
                     rec["background"] = True
                 rec.update(duration_ms=num(resp.get("totalDurationMs")) or rec["duration_ms"],
@@ -167,6 +226,422 @@ def bind_target(event, root):
     return None
 
 
+# ── трассировка: уровень, trace / span, этапы и гейты ────────────────────────
+def trace_id_of(run_dir):
+    """Trace ID прогона: sha256("qa-agent-run/<source-id>/<run_id>")[:32]. Не случайный: продолжение прогона в
+    другой сессии и достройка старого журнала дают ту же трассу, а в состоянии сессии хранить нечего."""
+    rd = Path(run_dir) if run_dir else None
+    key = f"{rd.parent.name}/{rd.name}" if rd else "unbound"
+    return hashlib.sha256(("qa-agent-run/" + key).encode("utf-8")).hexdigest()[:32]
+
+def span_id_of(trace_id, key):
+    return hashlib.sha256(f"{trace_id}/{key}".encode("utf-8")).hexdigest()[:16]
+
+def new_ctx(trace_id):
+    """Состояние разметки между событиями (хранится в состоянии сессии, только имена и идентификаторы)."""
+    return {"trace_id": trace_id, "agents": {}, "agent_ids": {}, "steps": {}, "step_seq": {}, "tools": {}, "last": {}, "seen": []}
+
+def gate_name(stage, subagent):
+    if stage == "review":
+        return "Gate 1"
+    if stage == "design" and subagent:
+        return "Gate 2a" if "task" in subagent else "Gate 2b" if "test" in subagent else None
+    return None
+
+def worst(values, order):
+    found = [v for v in values if v in order]
+    return max(found, key=order.index) if found else None
+
+def annotate(records, ctx):
+    """Сырые записи хука → записи журнала с level / trace_id / span_id / parent_span_id / step / message и
+    выведенными событиями step_start, step_finish, quality_gate, limit_exceeded, tool_unfinished.
+    Одна и та же функция размечает события в хуке и достраивает журнал старого формата при чтении."""
+    tid, out = ctx["trace_id"], []
+    root = span_id_of(tid, "run")
+
+    def stamp(r, level, msg, span, parent=None, step=None):
+        r.update(level=level, trace_id=tid, span_id=span, message=MESSAGES[msg])
+        if "ts" not in r:
+            r["ts"] = iso(int(r["t"]))
+        for key, value in (("parent_span_id", parent), ("step", step)):
+            if value is not None:
+                r[key] = value
+            else:
+                r.pop(key, None)
+        out.append(r)
+        return r
+
+    def derived(base, event, **fields):
+        r = {k: base[k] for k in ("ts", "t", "session", "actor", "agent_id") if k in base}
+        r["event"] = event
+        r.update({k: v for k, v in fields.items() if v is not None})
+        return r
+
+    def enclosing(r):
+        """Вызов агента, внутри которого работает субагент этой записи (по agent_id; первый раз — по типу агента)."""
+        aid = r.get("agent_id")
+        if not aid:
+            return None
+        key = ctx["agent_ids"].get(aid)
+        if key is None:
+            key = next((k for k, a in ctx["agents"].items() if not a.get("claimed") and a.get("subagent") == r.get("actor")), None)
+            if key is None:
+                return None
+            ctx["agent_ids"][aid] = key
+            ctx["agents"][key]["claimed"] = aid
+        return ctx["agents"].get(key)
+
+    def close_step(base, stage):
+        st = ctx["steps"].get(stage)
+        if not st:
+            return
+        st["open"] -= 1
+        if st["open"] > 0:
+            return
+        del ctx["steps"][stage]
+        status = "ERROR" if st["failed"] else worst(st["statuses"], ("DONE", "BLOCKED", "FAILED"))
+        level = LEVELS[st["level"]]
+        msg = "step_incomplete" if st["incomplete"] else "step_failed" if level == "ERROR" else "step_finish"
+        stamp(derived(base, "step_finish", stage=stage, attempt=st["seq"], status=status,
+                      gate=worst(st["gates"], ("PASS", "PASS WITH NOTES", "FAIL")), duration_ms=max(0, base["t"] - st["t"])),
+              level, msg, st["span"], root, stage)
+
+    def unfinished(base, owners):
+        """Начатые вызовы без события завершения: отклонены хуком / правами или прерваны."""
+        for key in [k for k, v in ctx["tools"].items() if owners is None or v["owner"] in owners]:
+            v = ctx["tools"].pop(key)
+            stamp(derived(base, "tool_unfinished", tool=v["tool"], tool_use_id=v.get("id")), "WARN", "tool_unfinished", v["span"], v["parent"], v["step"])
+        for key in [k for k, a in ctx["agents"].items() if owners is None or a["owner"] in owners]:
+            a = ctx["agents"].pop(key)
+            ctx["agent_ids"] = {i: k for i, k in ctx["agent_ids"].items() if k != key}
+            stamp(derived(base, "tool_unfinished", tool=a["tool"], tool_use_id=a.get("id"), subagent=a.get("subagent"), stage=a.get("stage")),
+                  "WARN", "tool_unfinished", a["span"], a["parent"], a.get("stage"))
+            if a.get("stage") in ctx["steps"]:
+                st = ctx["steps"][a["stage"]]
+                st["incomplete"], st["level"] = True, max(st["level"], 1)
+                close_step(base, a["stage"])
+
+    def gate(base, name, value, agent, stage, status, source, span, parent):
+        level = "WARN" if value == "FAIL" else "INFO"
+        g = derived(base, "quality_gate", gate_name=name, gate=value, agent=agent, stage=stage, status=status, source=source)
+        g["reason"] = None                                  # причину гейта хук не видит: она в свободном тексте артефакта
+        stamp(g, level, {"PASS": "gate_pass", "PASS WITH NOTES": "gate_notes"}.get(value, "gate_fail"), span, parent, "gate")
+
+    def limits(base, items, source, span, parent):
+        for name, action in items or []:
+            key = f"limit:{name}:{action}"
+            if key in ctx["seen"]:
+                continue
+            ctx["seen"].append(key)
+            stamp(derived(base, "limit_exceeded", limit=name, on_exceed=action, source=source),
+                  "ERROR" if action == "stop" else "WARN", "limit_stop" if action == "stop" else "limit_soft", span, parent)
+
+    for raw in records:
+        if not isinstance(raw, dict) or num(raw.get("t")) is None or not isinstance(raw.get("event"), str):
+            continue
+        r = dict(raw)
+        hint_gates, hint_limits = r.pop("_gates", None), r.pop("_limits", None)
+        ev, tool, who = r["event"], r.get("tool"), r.get("agent_id") or "main"
+        key = r.get("tool_use_id") or f"t{int(r['t'])}"
+        if ev in ("tool_start", "tool_end") and tool in AGENT_TOOLS:
+            stage = r.get("stage")
+            if ev == "tool_start":
+                enc = enclosing(r)
+                parent = enc["span"] if enc else root
+                if stage:
+                    st = ctx["steps"].get(stage)
+                    if not st:
+                        seq = ctx["step_seq"][stage] = ctx["step_seq"].get(stage, 0) + 1
+                        st = ctx["steps"][stage] = {"span": span_id_of(tid, f"step/{stage}/{seq}"), "t": r["t"], "seq": seq, "open": 0,
+                                                    "statuses": [], "gates": [], "failed": False, "incomplete": False, "level": 0}
+                        stamp(derived(r, "step_start", stage=stage, attempt=seq), "INFO", "step_start", st["span"], root, stage)
+                    st["open"] += 1
+                    parent = st["span"]
+                a = ctx["agents"][key] = {"span": span_id_of(tid, f"agent/{key}"), "parent": parent, "stage": stage, "tool": tool,
+                                          "subagent": r.get("subagent"), "owner": who, "id": r.get("tool_use_id")}
+                stamp(r, "INFO", "agent_call", a["span"], parent, stage)
+                continue
+            a = ctx["agents"].pop(key, None) or {"span": span_id_of(tid, f"agent/{key}"), "parent": root, "stage": None}
+            ctx["agent_ids"] = {i: k for i, k in ctx["agent_ids"].items() if k != key}
+            if a.get("claimed"):
+                unfinished(r, {a["claimed"]})
+            failed, kind, hs = r.get("ok") is False, r.get("error_kind"), r.get("handoff_status")
+            if failed:
+                level, msg = ("WARN", "agent_timeout") if kind == "timeout" else ("WARN", "tool_interrupt") if kind == "interrupt" \
+                    else ("WARN", "tool_limit") if kind == "limit" else ("ERROR", "agent_error")
+            else:
+                level, msg = ("ERROR", "agent_failed") if hs == "FAILED" else ("WARN", "agent_blocked") if hs == "BLOCKED" else ("INFO", "agent_done")
+            stamp(r, level, msg, a["span"], a["parent"], a.get("stage"))
+            if r.get("gate"):
+                gate(r, gate_name(stage or a.get("stage"), r.get("subagent")), r["gate"], r.get("subagent"), stage or a.get("stage"), hs,
+                     "handoff", span_id_of(tid, f"gate/{key}"), a["parent"])
+            limits(r, hint_limits, "tool_error" if failed else "handoff", a["span"], a["parent"])
+            st = ctx["steps"].get(a.get("stage"))
+            if st:
+                st["failed"] = st["failed"] or failed
+                st["statuses"].append(hs); st["gates"].append(r.get("gate"))
+                st["level"] = max(st["level"], LEVELS.index(level), 1 if r.get("gate") == "FAIL" else 0)
+                close_step(r, a["stage"])
+        elif ev == "tool_start":
+            enc = enclosing(r)
+            parent = enc["span"] if enc else root
+            step = enc.get("stage") if enc else ("summary" if r.get("artifact") == "summary" else None)
+            retry = ctx["last"].get(who) == tool
+            ctx["tools"][key] = {"span": span_id_of(tid, f"tool/{key}"), "parent": parent, "step": step, "owner": who, "tool": tool,
+                                 "retry": retry, "id": r.get("tool_use_id")}
+            if retry:
+                r["retry"] = True
+            stamp(r, "WARN" if retry else "INFO", "tool_retry" if retry else "tool_start", ctx["tools"][key]["span"], parent, step)
+        elif ev == "tool_end":
+            v = ctx["tools"].pop(key, None)
+            if v is None:
+                enc = enclosing(r)
+                v = {"span": span_id_of(tid, f"tool/{key}"), "parent": enc["span"] if enc else root,
+                     "step": enc.get("stage") if enc else ("summary" if r.get("artifact") == "summary" else None),
+                     "retry": ctx["last"].get(who) == tool}
+            failed, kind = r.get("ok") is False, r.get("error_kind")
+            ctx["last"][who] = tool if failed else None
+            if v["retry"]:
+                r["retry"] = True
+            if failed:
+                level, msg = ("WARN", "tool_timeout") if kind == "timeout" else ("WARN", "tool_interrupt") if kind == "interrupt" \
+                    else ("WARN", "tool_limit") if kind == "limit" else ("ERROR", "tool_error")
+            else:
+                level, msg = "INFO", ("artifact" if r.get("artifact") else "tool_end")
+            stamp(r, level, msg, v["span"], v["parent"], v["step"])
+            for n, (name, value) in enumerate(hint_gates or []):
+                if f"gate:{name}:{value}" not in ctx["seen"]:
+                    ctx["seen"].append(f"gate:{name}:{value}")
+                    gate(r, name, value, r.get("actor"), None, None, "summary", span_id_of(tid, f"gate/summary/{name}/{value}"), root)
+            limits(r, hint_limits, "tool_error" if failed else "summary", v["span"] if failed else root, v["parent"] if failed else None)
+        elif ev in ("agent_start", "agent_stop"):
+            enc = enclosing(r)
+            if ev == "agent_stop":
+                unfinished(r, {who})
+            stamp(r, "INFO", ev, enc["span"] if enc else root, enc["parent"] if enc else None, enc.get("stage") if enc else None)
+        elif ev in ("quality_gate", "limit_exceeded"):          # записаны хуком по summary.md / отказу: переносятся как есть
+            seen = f"gate:{r.get('gate_name')}:{r.get('gate')}" if ev == "quality_gate" else f"limit:{r.get('limit')}:{r.get('on_exceed')}"
+            if seen not in ctx["seen"]:
+                ctx["seen"].append(seen)
+            r.update(trace_id=tid, span_id=r.get("span_id") or root)
+            r.setdefault("level", "INFO"); r.setdefault("message", MESSAGES["other"])
+            out.append(r)
+        else:
+            if ev in TERMINAL or ev == "prompt":                # main закончил ход: его незавершённые вызовы уже не завершатся
+                unfinished(r, None if ev == "session_end" else {"main"})
+                ctx["last"].pop("main", None)
+            stamp(r, "ERROR" if ev == "stop_failure" else "INFO", ev if ev in MESSAGES else "other", root)
+    return out
+
+def source_events(events):
+    """Журнал без выведенных записей — вход для повторной разметки."""
+    return [e for e in events if e.get("event") not in DERIVED
+            and not (e.get("event") in ("quality_gate", "limit_exceeded") and e.get("source") == "handoff")]
+
+def replay_ctx(run_dir):
+    """Состояние разметки для каталога прогона, в котором уже есть журнал (следующий запрос того же прогона)."""
+    ctx = new_ctx(trace_id_of(run_dir))
+    annotate(source_events(read_journal(run_dir)), ctx)
+    return ctx
+
+def traced(events, run_dir=None):
+    """Журнал → журнал, в котором у каждой записи есть level / trace_id / span_id. Журнал старого формата (схема /1)
+    и записи из буфера сессии достраиваются теми же правилами, что в хуке; полный журнал возвращается как есть."""
+    if events and all(e.get("trace_id") and e.get("span_id") and e.get("level") in LEVELS for e in events):
+        return events
+    tid = next((e["trace_id"] for e in events if isinstance(e.get("trace_id"), str)), None) if run_dir is None else trace_id_of(run_dir)
+    return annotate(source_events(events), new_ctx(tid or trace_id_of(None)))
+
+def build_spans(events):
+    """Размеченный журнал → плоский список spans (корень первым): прогон → этап → вызов агента → инструмент."""
+    if not events:
+        return []
+    tid = events[0]["trace_id"]
+    root_id = span_id_of(tid, "run")
+    spans = {root_id: {"span_id": root_id, "parent_span_id": None, "kind": "run", "name": "qa-flow", "t0": events[0]["t"], "t1": events[-1]["t"]}}
+    for e in events:
+        sp = spans.setdefault(e["span_id"], {"span_id": e["span_id"], "parent_span_id": e.get("parent_span_id") or root_id})
+        sp.setdefault("level", 0); sp.setdefault("events", []); sp.setdefault("order", e["t"])
+        sp["level"] = max(sp["level"], LEVELS.index(e["level"]))
+        ev, agent = e["event"], e.get("tool") in AGENT_TOOLS
+        if e.get("step") and e["span_id"] != root_id:
+            sp.setdefault("step", e["step"])
+        if ev == "step_start":
+            sp.update(kind="step", name=e.get("stage") or "step", t0=e["t"], attempt=e.get("attempt"))
+        elif ev == "step_finish":
+            sp.update(kind="step", name=e.get("stage") or "step", t1=e["t"], status=e.get("status"), gate=e.get("gate"))
+            sp.setdefault("t0", e["t"] - (e.get("duration_ms") or 0))
+        elif ev == "tool_start":
+            sp.update(kind="agent" if agent else "tool", name=(e.get("subagent") or "agent") if agent else e.get("tool", "unknown"), t0=e["t"],
+                      actor=e.get("actor"), tool=e.get("tool"), artifact=e.get("artifact"), retry=e.get("retry"))
+        elif ev == "tool_end":
+            sp.update(kind="agent" if agent else "tool", name=(e.get("subagent") or "agent") if agent else e.get("tool", "unknown"),
+                      actor=e.get("actor"), tool=e.get("tool"), ok=e.get("ok"), error_kind=e.get("error_kind"),
+                      artifact=e.get("artifact") or sp.get("artifact"), retry=e.get("retry") or sp.get("retry"),
+                      status=e.get("handoff_status"), gate=e.get("gate"), mode=e.get("mode"))
+            d = e["duration_ms"] if num(e.get("duration_ms")) is not None else (e["t"] - sp["t0"] if "t0" in sp else None)
+            sp.setdefault("t0", e["t"] - d if d is not None else e["t"])
+            sp["t1"] = sp["t0"] + d if d is not None else e["t"]
+        elif ev == "quality_gate":
+            sp.update(kind="gate", name=e.get("gate_name") or "Quality Gate", t0=e["t"], t1=e["t"], gate=e.get("gate"),
+                      status=e.get("status"), actor=e.get("agent"), stage=e.get("stage"), source=e.get("source"))
+        else:
+            sp["events"].append({"t": e["t"], "name": ev, "level": e["level"], "limit": e.get("limit"), "on_exceed": e.get("on_exceed")})
+    out = []
+    for sp in spans.values():
+        if "kind" not in sp:                                    # события без своего span (не должно быть) — в корень
+            spans[root_id]["events"] += sp.get("events", [])
+            continue
+        if sp["parent_span_id"] not in spans or "kind" not in spans[sp["parent_span_id"]]:
+            sp["parent_span_id"] = None if sp["span_id"] == root_id else root_id
+        sp.setdefault("t0", sp.get("t1", events[0]["t"]))
+        sp["level"] = LEVELS[sp.get("level", 0)]
+        sp["duration_ms"] = round(sp["t1"] - sp["t0"]) if "t1" in sp else None
+        sp["state"] = "unfinished" if "t1" not in sp else "error" if sp["level"] == "ERROR" or sp.get("ok") is False else "ok"
+        out.append(sp)
+    out.sort(key=lambda s: (s["span_id"] != root_id, s.get("order", 0)))
+    return out
+
+def public_span(sp):
+    keep = ("span_id", "parent_span_id", "kind", "name", "step", "actor", "artifact", "attempt", "status", "gate", "error_kind", "retry")
+    d = {k: sp[k] for k in keep if sp.get(k) is not None or k == "parent_span_id"}
+    d.update(started_at=iso(int(sp["t0"])), duration_ms=sp["duration_ms"], state=sp["state"], level=sp["level"],
+             events=[{"ts": iso(int(x["t"])), "name": x["name"], "level": x["level"]} for x in sp.get("events", []) if x["level"] != "INFO"])
+    return d
+
+def trace_summary(events):
+    """Часть сводки про лог и трассу: trace_id, spans, этапы, гейты, счётчики уровней, список WARN / ERROR."""
+    spans = build_spans(events)
+    by_id = {s["span_id"]: s for s in spans}
+    steps = [{"step": s["name"], "attempt": s.get("attempt"), "started_at": iso(int(s["t0"])), "duration_ms": s["duration_ms"],
+              "status": s.get("status"), "gate": s.get("gate"), "level": s["level"],
+              "agents": [c["name"] for c in spans if c["parent_span_id"] == s["span_id"] and c["kind"] == "agent"]}
+             for s in spans if s["kind"] == "step"]
+    gates = [{"gate_name": e.get("gate_name"), "gate": e.get("gate"), "agent": e.get("agent"), "stage": e.get("stage"),
+              "source": e.get("source"), "reason": None, "ts": e.get("ts")} for e in events if e["event"] == "quality_gate"]
+    levels = {lv: sum(e["level"] == lv for e in events) for lv in LEVELS}
+    alerts = [{k: v for k, v in (("ts", e.get("ts")), ("level", e["level"]), ("event", e["event"]), ("step", e.get("step")),
+                                 ("actor", e.get("actor")), ("tool", e.get("tool")), ("subagent", e.get("subagent")),
+                                 ("error_kind", e.get("error_kind")), ("retry", e.get("retry")), ("gate_name", e.get("gate_name")),
+                                 ("limit", e.get("limit")), ("on_exceed", e.get("on_exceed")), ("span_id", e["span_id"])) if v is not None}
+              for e in events if e["level"] != "INFO"]
+    return {"trace_id": events[0]["trace_id"] if events else None, "log_levels": levels, "alerts": alerts,
+            "steps": steps, "gates": gates, "spans": [public_span(s) for s in spans]}, spans, by_id
+
+
+# ── просмотр трассы и экспорт ────────────────────────────────────────────────
+def sec(ms):
+    return "—" if ms is None else f"{ms / 1000:.1f} с"
+
+def span_label(sp):
+    mark = "" if sp["level"] == "INFO" else f"  [{sp['level']}" + "".join(f" {x}" for x in (sp.get("error_kind"), "retry" if sp.get("retry") else None) if x) + "]"
+    if sp["state"] == "unfinished":
+        mark = "  [WARN unfinished]"
+    if sp["kind"] == "gate":
+        who = f" ({sp['actor']})" if sp.get("actor") else ""
+        return f"Quality Gate · {sp['name']}: {sp.get('gate')}{who}" + ("  [WARN]" if sp["level"] != "INFO" else "")
+    if sp["kind"] == "step":
+        tail = " · ".join(x for x in (sp.get("status"), f"gate {sp['gate']}" if sp.get("gate") else None) if x)
+        return f"{sp['name'].capitalize()} ({sec(sp['duration_ms'])})" + (f" — {tail}" if tail else "") + mark
+    if sp["kind"] == "agent":
+        tail = " · ".join(x for x in (sp.get("status"), sp.get("mode")) if x)
+        return f"{sp['name']} ({sec(sp['duration_ms'])})" + (f" — {tail}" if tail else "") + mark
+    name = sp["name"] + (f" → {sp['artifact']}" if sp.get("artifact") else "")
+    return f"{name} ({sec(sp['duration_ms'])})" + mark
+
+def render_trace(summary, spans):
+    """Трасса текстом: цепочка шагов (как на слайде «Пример Trace») и дерево с вызовами инструментов."""
+    if not spans:
+        return "Trace: журнал пуст"
+    root, kids = spans[0], {}
+    for sp in spans[1:]:
+        kids.setdefault(sp["parent_span_id"], []).append(sp)
+    lv = summary["log_levels"]
+    L = [f"Trace {summary['trace_id']} · {summary.get('source_id')}/{summary.get('run_id')}",
+         f"status {summary.get('status')} · flow {summary.get('flow_status') or '-'} · {sec(root['duration_ms'])} · "
+         f"spans {len(spans)} · INFO {lv['INFO']} / WARN {lv['WARN']} / ERROR {lv['ERROR']}", ""]
+    chain, n, numbers = ["S1 Старт"], 1, {}
+    def milestones(sp):
+        nonlocal n
+        for c in kids.get(sp["span_id"], []):
+            if c["kind"] in ("step", "gate"):
+                n += 1; numbers[c["span_id"]] = n
+                chain.append(f"S{n} " + (f"{c['name'].capitalize()} ({sec(c['duration_ms'])})" if c["kind"] == "step"
+                                         else f"Quality Gate {c['name']}: {c.get('gate')}"))
+            if c["kind"] in ("step", "agent"):
+                milestones(c)
+    milestones(root)
+    chain.append(f"S{n + 1} Конец ({summary.get('flow_status') or summary.get('status')})")
+    L += [" → ".join(chain), "", "S1  Старт"]
+    def walk(sp, prefix):
+        children = kids.get(sp["span_id"], [])
+        for i, c in enumerate(children):
+            last = i == len(children) - 1
+            num_ = f"S{numbers[c['span_id']]}".ljust(4) if c["span_id"] in numbers else "    "
+            L.append(f"{num_}{prefix}{'└─ ' if last else '├─ '}{span_label(c)}")
+            for x in c.get("events", []):
+                if x["level"] != "INFO":
+                    extra = f" {x['limit']} → {x['on_exceed'] or '?'}" if x.get("limit") else ""
+                    L.append(f"    {prefix}{'   ' if last else '│  '}   ! {x['level']} {x['name']}{extra}")
+            walk(c, prefix + ("   " if last else "│  "))
+    walk(root, "")
+    for x in root.get("events", []):
+        if x["level"] != "INFO":
+            L.append(f"    ! {x['level']} {x['name']}" + (f" {x['limit']} → {x['on_exceed'] or '?'}" if x.get("limit") else ""))
+    L.append(f"S{n + 1}".ljust(4) + f"Конец ({summary.get('flow_status') or summary.get('status')})")
+    return "\n".join(L)
+
+def render_log(events):
+    """Журнал строками, как на слайде «Логирование действий агента»: время | уровень | событие | шаг | …"""
+    L = []
+    for e in events:
+        what = e.get("subagent") or e.get("tool") or e.get("gate_name") or e.get("limit") or "-"
+        status = e.get("gate") if e["event"] == "quality_gate" else e.get("status") or e.get("handoff_status") or e.get("error_kind") or \
+            ("ok" if e.get("ok") is True else "-")
+        dur = f"{e['duration_ms']} ms" if num(e.get("duration_ms")) is not None else "-"
+        L.append(" | ".join([e.get("ts") or iso(int(e["t"])), e["level"].ljust(5), e["event"], e.get("step") or "-", e.get("actor") or "-",
+                             what, str(status), dur, e.get("message", "")]))
+    return "\n".join(L)
+
+def otlp(summary, spans):
+    """Трасса в OTLP/JSON (TracesData: resourceSpans → scopeSpans → spans). По спецификации OTLP «JSON Protobuf
+    Encoding»: ключи lowerCamelCase, traceId / spanId — hex, enum — числом, 64-битные числа — десятичной строкой,
+    у корневого span нет parentSpanId."""
+    def attr(key, value):
+        if isinstance(value, bool):
+            return {"key": key, "value": {"boolValue": value}}
+        if isinstance(value, (int, float)):
+            return {"key": key, "value": {"intValue": str(int(value))}}
+        return {"key": key, "value": {"stringValue": str(value)}}
+    nano = lambda ms: str(int(ms) * 1000000)
+    out = []
+    for sp in spans:
+        a = [attr("qa.kind", sp["kind"]), attr("qa.level", sp["level"])]
+        for key, name in (("step", "qa.step"), ("actor", "qa.actor"), ("tool", "qa.tool"), ("artifact", "qa.artifact"), ("status", "qa.status"),
+                          ("gate", "qa.gate"), ("mode", "qa.mode"), ("error_kind", "qa.error_kind"), ("retry", "qa.retry"),
+                          ("attempt", "qa.attempt"), ("source", "qa.source")):
+            if sp.get(key) is not None:
+                a.append(attr(name, sp[key]))
+        if sp["kind"] == "run":
+            a += [attr(k, summary[k]) for k in ("run_id", "source_id", "status", "flow_status") if summary.get(k) is not None]
+        if sp["state"] == "unfinished":
+            a.append(attr("qa.unfinished", True))
+        t1 = sp["t1"] if "t1" in sp else sp["t0"]
+        o = {"traceId": summary["trace_id"], "spanId": sp["span_id"], "name": sp["name"],
+             "kind": 3 if sp["kind"] == "tool" else 1,            # 3 = SPAN_KIND_CLIENT (вызов инструмента), 1 = SPAN_KIND_INTERNAL
+             "startTimeUnixNano": nano(sp["t0"]), "endTimeUnixNano": nano(max(t1, sp["t0"])), "attributes": a,
+             "events": [{"timeUnixNano": nano(x["t"]), "name": x["name"],
+                         "attributes": [attr("qa.level", x["level"])] + [attr("qa." + k, x[k]) for k in ("limit", "on_exceed") if x.get(k)]}
+                        for x in sp.get("events", [])],
+             "status": {"code": 2 if sp["level"] == "ERROR" else 0 if sp["state"] == "unfinished" else 1}}   # 0 UNSET · 1 OK · 2 ERROR
+        if sp["parent_span_id"]:
+            o["parentSpanId"] = sp["parent_span_id"]
+        out.append(o)
+    return {"resourceSpans": [{"resource": {"attributes": [attr("service.name", "qa-agent"), attr("qa.source_id", summary.get("source_id") or ""),
+                                                            attr("qa.run_id", summary.get("run_id") or "")]},
+                               "scopeSpans": [{"scope": {"name": "qa-agent/run-metrics", "version": SCHEMA.rsplit("/", 1)[1]}, "spans": out}]}]}
+
+
 # ── хук: состояние сессии (буфер до привязки к каталогу прогона) ─────────────
 def state_dir():
     return Path(os.environ.get("QA_METRICS_STATE_DIR") or Path(tempfile.gettempdir()) / "qa-agent-run-metrics")
@@ -189,13 +664,15 @@ class Locked:
         return False
 
 def append(run_dir, records):
+    if not records:
+        return
     with open(run_dir / JOURNAL, "a", encoding="utf-8") as f:
         f.write("".join(json.dumps(r, ensure_ascii=True, separators=(",", ":")) + "\n" for r in records))
 
 def handle(event, root):
     sid = safe(event.get("session_id")) or "no-session"
     t, rec = now_ms(), None
-    rec = record(event, t)
+    rec = record(event, t, root)
     if rec is None:
         return
     sdir = state_dir()
@@ -212,17 +689,20 @@ def handle(event, root):
         if isinstance(event.get("transcript_path"), str) and not event.get("agent_id"):
             state["transcript"] = event["transcript_path"]      # только во временном состоянии, не в журнале
         if rec["event"] == "prompt":                            # новый запрос пользователя — новая привязка
-            state["run_dir"], state["buffer"] = None, []
+            state["run_dir"], state["buffer"], state["trace"] = None, [], None
         target = bind_target(event, root)
         if target is not None and str(target) != state.get("run_dir"):
             if state.get("run_dir") and Path(state["run_dir"]).is_dir():
                 finalize(Path(state["run_dir"]), state, t, snapshot=False)
-            state["run_dir"] = str(target)
+            state["run_dir"], state["trace"] = str(target), None
         state["buffer"] = (state["buffer"] + [rec])[-MAX_BUFFER:]
         run = Path(state["run_dir"]) if state.get("run_dir") else None
         if run is not None and run.is_dir():                    # каталог создаёт агент первой записью, не хук
-            append(run, state["buffer"])
-            state["buffer"] = []
+            ctx = state.get("trace")
+            if not isinstance(ctx, dict) or ctx.get("trace_id") != trace_id_of(run) or not set(new_ctx("")) <= set(ctx):
+                ctx = replay_ctx(run)                           # продолжение прогона: та же трасса, счётчики этапов — из журнала
+            append(run, annotate(state["buffer"], ctx))
+            state["buffer"], state["trace"] = [], ctx
             if rec["event"] in TERMINAL:
                 finalize(run, state, t, snapshot=True)
         if rec["event"] == "session_end":
@@ -242,7 +722,9 @@ def finalize(run_dir, state, t, snapshot):
     if snapshot and events:
         usage = transcript_usage(state.get("transcript"), events[0].get("t", 0), t)
         if usage:
-            snap = dict({"ts": iso(t), "t": t, "event": "usage", "source": "transcript"}, **usage)
+            tid = trace_id_of(run_dir)
+            snap = dict({"ts": iso(t), "t": t, "event": "usage", "level": "INFO", "trace_id": tid, "span_id": span_id_of(tid, "run"),
+                         "message": MESSAGES["usage"], "source": "transcript"}, **usage)
             append(run_dir, [snap])
             events.append(snap)
     write_summary(run_dir, events)
@@ -428,7 +910,10 @@ def summarize(events, run_dir=None, pricing=None):
     """Журнал → сводка. Читает только строку `Status:` из summary.md каталога прогона и цены из профиля
     (pricing=None → `load_pricing(project_dir())`, pricing={} → без стоимости)."""
     pricing = load_pricing(project_dir()) if pricing is None else pricing
-    events = sorted((e for e in events if isinstance(e, dict) and num(e.get("t")) is not None), key=lambda e: e["t"])
+    events = sorted((e for e in events if isinstance(e, dict) and num(e.get("t")) is not None and isinstance(e.get("event"), str)),
+                    key=lambda e: e["t"])
+    events = traced(events, run_dir)                            # журнал схемы /1 и буфер сессии достраиваются
+    trace, _, _ = trace_summary(events)
     real = [e for e in events if e.get("event") != "usage"]
     starts = {e.get("tool_use_id"): e for e in real if e.get("event") == "tool_start" and e.get("tool_use_id")}
     ends = [e for e in real if e.get("event") == "tool_end"]
@@ -545,6 +1030,8 @@ def summarize(events, run_dir=None, pricing=None):
         "llm": llm,
         "tokens": tokens,
         **estimate_cost(by_model, pricing),
+        # лог и трасса (схема /2): уровни записей, WARN / ERROR без текстов, этапы, гейты, spans с длительностями
+        **trace,
     }
 
 def write_summary(run_dir, events=None):
@@ -653,6 +1140,27 @@ def main(argv):
         agg = aggregate(runs)
         print(json.dumps({"aggregate": agg, "runs": runs}, ensure_ascii=False, indent=2) if "--json" in argv
               else render_report(runs, agg, art))
+        return 0
+    if argv[:1] == ["--trace"] and len(argv) >= 2:
+        run, rest, opt = Path(argv[1]), argv[2:], {"--format": "text", "--out": None}
+        while len(rest) >= 2 and rest[0] in opt:
+            opt[rest[0]], rest = rest[1], rest[2:]
+        if rest or opt["--format"] not in ("text", "log", "otlp-json"):
+            print("run-metrics: --trace <каталог прогона> [--format text|log|otlp-json] [--out <файл>]", file=sys.stderr)
+            return 1
+        events = read_journal(run)
+        if not events:
+            print(f"run-metrics: в {run} нет {JOURNAL}", file=sys.stderr)
+            return 1
+        events = traced(events, run)
+        summary = summarize(events, run)
+        spans = build_spans(events)
+        if opt["--format"] == "otlp-json":
+            dest = Path(opt["--out"]) if opt["--out"] else run / OTLP_FILE
+            dest.write_text(json.dumps(otlp(summary, spans), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+            print(f"run-metrics: {dest} — OTLP/JSON, trace {summary['trace_id']}, spans {len(spans)}")
+        else:
+            print(render_log(events) if opt["--format"] == "log" else render_trace(summary, spans))
         return 0
     if argv:
         print(__doc__.split("\n\n")[1], file=sys.stderr)
