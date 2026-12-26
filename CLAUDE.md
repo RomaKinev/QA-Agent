@@ -20,7 +20,7 @@ QA-Agent/
 ├── fixtures/requirements/        # учебные требования для офлайн-прогона
 ├── evals/                        # Eval Pipeline: dataset/golden_dataset.json, eval_runner.py, evaluator.py, results/ (evals/README.md)
 ├── docs/                         # архитектура, безопасность (threat model), подключение MCP, материалы уроков
-└── scripts/                      # validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email
+└── scripts/                      # run-limits-guard.py — хук остановки по лимитам прогона; validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email
 ```
 
 ## Запуск

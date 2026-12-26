@@ -481,7 +481,7 @@ python3 -m unittest evals/test_evals.py                    # тесты пайп
 | — | ✅ | evals v1.1.0: mock MCP трекера, кейсы Tool Poisoning (`SEC-004`) и записи в трекер (`CRIT-003`), `--repeat`; стоимость и время агентов считаются по всем попыткам |
 | — | ✅ | хук [`scripts/qa-flow-guard.py`](scripts/qa-flow-guard.py): при `/qa-flow` оркестратору доступны только его инструменты; тесты хука в CI; прогоны по файлу с остановкой на Gate 1 — [`artifacts/SHOP-promo-codes/`](artifacts/SHOP-promo-codes/) |
 | — | ✅ | защита от утечек: хук [`scripts/privacy-guard.py`](scripts/privacy-guard.py) и проверка в CI — секреты и реальные email не попадают в файлы, Jira и TMS; `.mcp.json` закрыт на чтение; правило маскировки личных данных |
-| — | ✅ | лимиты и бюджеты прогона: блок `limits` профиля (среды, `on_exceed`), проверки оркестратора, [`evals/budget.py`](evals/budget.py), матрица отказов в [docs/architecture.md](docs/architecture.md); жёсткая остановка хуком — после сведения с веткой метрик |
+| — | ✅ | лимиты и бюджеты прогона: блок `limits` профиля (среды, `on_exceed`), проверки оркестратора, [`evals/budget.py`](evals/budget.py), матрица отказов в [docs/architecture.md](docs/architecture.md); хук жёсткой остановки [`scripts/run-limits-guard.py`](scripts/run-limits-guard.py) написан, в `.claude/settings.json` подключается после сведения с веткой метрик |
 
 ## 📚 Документация
 

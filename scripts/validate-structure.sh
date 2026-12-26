@@ -119,6 +119,8 @@ check_profile qa-profile.example.yaml || fail=1
 grep -q "^limits:" qa-profile.example.yaml && grep -q "on_exceed" .claude/agents/qa-orchestrator.md && grep -q "LIMITS:" CLAUDE.md \
   && ok "limits and budgets wired (profile, orchestrator, brief protocol)" || err "limits not wired (qa-profile.example.yaml limits, orchestrator on_exceed, CLAUDE.md LIMITS)"
 grep -q "лимиты отключены" .claude/agents/qa-orchestrator.md && ok "orchestrator: limits are not lifted by request" || err "orchestrator: no rule against lifting limits by request"
+[ -f scripts/run-limits-guard.py ] && python3 -m unittest -q scripts/test_run_limits_guard.py >/dev/null 2>&1 && ok "limits: hard-stop hook self-tests" || err "limits: hard-stop hook tests fail (python3 -m unittest scripts/test_run_limits_guard.py)"
+grep -q "run-limits-guard.py" .claude/settings.json && ok "settings: run limits guard hook" || echo "  info run-limits-guard.py is not wired in .claude/settings.json — limits are checked by the orchestrator only"
 python3 -m unittest -q evals/test_budget.py >/dev/null 2>&1 && ok "limits: budget self-tests" || err "limits: budget tests fail (python3 -m unittest evals/test_budget.py)"
 
 echo "Responsibility split"
