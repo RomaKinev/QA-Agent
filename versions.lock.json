@@ -7,20 +7,20 @@
    "sha256": "30db434511c6b3a9c0a3dbda9c2ef7953afaf054c3cd8ca2a47b210cb22a0c95"
   },
   "agents/qa-orchestrator": {
-   "version": "1.0.0",
-   "sha256": "73a42a0076cd9a8a1d0d05446c6f5e1b7a05fe9ce5285d9e8053d42c8a6a5302"
+   "version": "1.1.0",
+   "sha256": "284cad6d0914e2a23d4f1eff3e0d02efc31c3ac0d522685284f59a7414ce177c"
   },
   "agents/requirement-reviewer": {
-   "version": "1.0.0",
-   "sha256": "1abbed16e5d405868fbc56aba14883b200929587ea083cffe12ff2f2e6c1f9fc"
+   "version": "1.1.0",
+   "sha256": "5edb77a9f6c47b5841660d5b31638340eaaaf8609c911d85015c68acd614fd98"
   },
   "agents/task-designer": {
-   "version": "1.0.0",
-   "sha256": "5242457e73f44652d3b33962b51a587f5192ee1ee952cb948f2c0a5b056c6687"
+   "version": "1.1.0",
+   "sha256": "a6f2756865595df1c9c52e1af1aa09dab11b151ab897adcf7f1f7b8bb385c263"
   },
   "agents/test-designer": {
-   "version": "1.0.0",
-   "sha256": "c8cbf53e26bbe99ec362c01205da0f4477136c380fe7b97ba79ae105fe6c8e3b"
+   "version": "1.1.0",
+   "sha256": "06760738e5c642a50758512b3f7a0ffa4331c8d50f6ef6e71d72947cc2c260d9"
   },
   "skills/qa-flow": {
    "version": "1.0.0",
@@ -43,12 +43,12 @@
    "sha256": "8ab71e4a23b247dc6d23742779e1b0b0f7761232f520cca57f483a3d95d029f8"
   },
   "adapters/source/confluence": {
-   "version": "1.0.0",
-   "sha256": "2a0f72dfd4ba1572d8847e654fcf9f31cd418aee193320c1bf7ae500519d1e5a"
+   "version": "1.1.0",
+   "sha256": "8a710e06867ff3eaf761a343e2c58b4d591aef3a8ccadc52bb192919797fa02d"
   },
   "adapters/source/file": {
-   "version": "1.0.0",
-   "sha256": "5c5f3a49e00502351f3d0dcbeacaeec2fe633db08b6c7a4ed7d39d97f894aa92"
+   "version": "2.0.0",
+   "sha256": "a7deb15f29de3da3494a690a3fea352ff2b729afe4df3e62f7eba4561932278a"
   },
   "adapters/tms/markdown": {
    "version": "1.0.0",
@@ -71,16 +71,32 @@
    "sha256": "deff1fe146286799b879dc031e9557defe5e55de4e2c791b23a476a334fb08a8"
   },
   "instructions/CLAUDE.md": {
-   "version": "1.0.0",
-   "sha256": "58ef4d950a2b0c893add608c448e04da4032ff39fba33a8f213293eeb864faa4"
+   "version": "1.1.0",
+   "sha256": "f7e09235a9fab5420adb12443ba785843f6cf63c7f15a0b2326a8865928f6f67"
   },
   "schemas/bug-report.schema.json": {
    "version": "1.0.0",
    "sha256": "ac849f5cc0af23171b65614bd96876671d17f45cb5079f64ae2ba3118e285927"
   },
+  "schemas/cases-payload.schema.json": {
+   "version": "1.0.0",
+   "sha256": "05654d02ae4f027278e05a3d5bb4014a27634761c9240cc2e3da3f1a2651c7b2"
+  },
+  "schemas/handoff.schema.json": {
+   "version": "1.0.0",
+   "sha256": "912ec9bbd75dc5a23977ab58def8ae0cb9d9940f2a7548d23d5e9e0605b55010"
+  },
+  "schemas/security-review.schema.json": {
+   "version": "1.0.0",
+   "sha256": "e4239d64524f91a14f78bd9e03ef1ac69b9333403770d6f57235fd9e84ab2f2f"
+  },
+  "schemas/tasks-payload.schema.json": {
+   "version": "1.0.0",
+   "sha256": "928eca4bb7cf73fd979c0d4311dc45065a36eb99c23668eef9195fc3e6918452"
+  },
   "eval_dataset": {
-   "version": "1.3.0",
-   "sha256": "cfcc7f9c0d32554055ee591cffed9c793bf010dac96f9901e4d3c422b508c3f3"
+   "version": "1.4.0",
+   "sha256": "0854b6f6779862387259eb8fbd88c411f8abae5fd0924ec284559ecc5dcfeef6"
   }
  }
 }

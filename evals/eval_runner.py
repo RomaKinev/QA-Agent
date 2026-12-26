@@ -37,7 +37,9 @@ BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md",
               "VERSION", "versions.yaml", "scripts/component-versions.py",   # версии компонентов: `versions:` в run-log и versions.json
               # контракты артефактов: хук проверки payload и HANDOFF (без скрипта его команда в settings.json молчит)
               "scripts/validate-artifacts.py", "scripts/json_schema_lite.py",
-              "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json"]
+              "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json",
+              # входной guardrail и общий детектор: без них хук reviewer и privacy-guard отклоняют вызовы (fail closed)
+              "guardrails/detectors.py", "guardrails/input-guard.py"]
 # Хуки метрик и остановки по лимитам (scripts/run-metrics.py, run-limits-guard.py) в песочницу не копируются:
 # их команды в settings.json молчат, когда файла нет, а время, стоимость и бюджет кейса раннер считает сам.
 BASE_DIRS = [".claude/skills", "adapters"]
@@ -46,6 +48,7 @@ COMMON_DEPS = ["CLAUDE.md", ".claude/settings.json", "qa-profile.example.yaml", 
                "scripts/privacy-guard.py", "VERSION", "versions.yaml", "scripts/component-versions.py",
                "scripts/validate-artifacts.py", "scripts/json_schema_lite.py",
                "schemas/tasks-payload.schema.json", "schemas/cases-payload.schema.json", "schemas/handoff.schema.json",
+               "guardrails/detectors.py", "guardrails/input-guard.py",
                "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
 OFFLINE_PROFILE = """# все системы offline (markdown), MCP не подключены
 team: "QA"

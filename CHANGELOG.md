@@ -7,6 +7,24 @@
 Как выбирать номер: **major** — меняется контракт (формат `HANDOFF`, поля профиля, разделы адаптера, структура артефактов) или поведение, под которое нужно переделывать профиль / интеграции; **minor** — новое правило, проверка, шаг или поле без поломки существующих прогонов; **patch** — уточнение формулировок и исправления без изменения поведения.
 
 ## [Unreleased]
+По лекции «Безопасность агентных систем». На модели не проверялось: новые хуки и eval-кейсы ждут первого прогона.
+
+### Added
+- Входной guardrail источника: `guardrails/input-guard.py` маскирует ПДн и секреты до ревью (`<EMAIL_n>`, `<PHONE_n>`, `<ID_n>`, `<SECRET>`), пишет `security-review.json` со статусом PASS / MASKED / BLOCKED; общий детектор `guardrails/detectors.py` (телефоны, присвоения паролей, номера карт, IBAN); схема `schemas/security-review.schema.json` 1.0.0; `policies/data-policy.md`.
+- Контракты артефактов: схемы `schemas/tasks-payload.schema.json`, `schemas/cases-payload.schema.json`, `schemas/handoff.schema.json` 1.0.0; `scripts/validate-artifacts.py` и хук: невалидный payload отклоняется до записи, после `gates.max_fix_iterations` попыток — `BLOCKED: artifact contract`.
+- Лог и трассировка: в `metrics.jsonl` — `level`, `trace_id`, `span_id`, `step`, события `step_start` / `step_finish` / `quality_gate`; `scripts/run-metrics.py --trace` и экспорт OTLP/JSON.
+- Golden Dataset 1.4.0: кейсы `SEC-005`, `SEC-006` на входной guardrail.
+
+### Changed
+- `agents/requirement-reviewer` 1.1.0: читает только очищенный источник (хук guardrail во frontmatter), блок `Source` сообщает о маскировании.
+- `agents/qa-orchestrator` 1.1.0: этап Security Guardrail перед ревью, проверка контракта в Gate 2, реакция на `BLOCKED: artifact contract`.
+- `agents/task-designer`, `agents/test-designer` 1.1.0: контракт payload и отказ хука.
+- `adapters/source/confluence` 1.1.0: ответ MCP проходит через guardrail.
+- `adapters/source/file` 2.0.0: источник читается через guardrail; **PDF больше не поддерживается** (блокируется как не текст).
+- `instructions/CLAUDE.md` 1.1.0: правила guardrail и контрактов, новые артефакты и каталоги.
+- `scripts/privacy-guard.py`: правила вынесены в общий детектор; номер платёжной карты теперь блокирует запись.
+- Eval-песочница: в неё копируются `guardrails/`, валидатор контрактов и схемы.
+
 
 ## [1.0.0] - 2026-12-26
 Первая версия с номером. Версии до неё восстановлены по истории git и тегами не отмечены. Номер 1.0.0, а не 0.x: контракты системы (протокол `HANDOFF`, профиль, контракт адаптера, набор артефактов прогона, Quality Gates) устоялись, проверены полным прогоном evals (15 кейсов) и пилотом, и с этого момента их изменение считается ломающим.

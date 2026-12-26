@@ -72,7 +72,9 @@ class Schemas(unittest.TestCase):
             s = json.loads(f.read_text(encoding="utf-8"))
             self.assertEqual(s.get("$schema"), "https://json-schema.org/draft/2020-12/schema", f.name)
             self.assertTrue(s.get("title"), f.name)
-            if f.name != "bug-report.schema.json":           # своя схема evals: её ключи проверяет evals/test_evals.py
+            # свои схемы со своими проверками: bug-report — evals/test_evals.py; security-review (if / then / else,
+            # которых общий валидатор не знает) — guardrails/test_input_guard.py
+            if f.name not in ("bug-report.schema.json", "security-review.schema.json"):
                 self.walk(s, "$", f.name)
 
     def test_shared_validator_is_the_one_used_for_bug_reports(self):
