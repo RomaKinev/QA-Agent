@@ -33,11 +33,14 @@ FP_FILE = RESULTS / "fingerprints.json"
 
 # Что агент видит в песочнице: только сама система — без evals, артефактов, секретов и MCP-конфигов.
 BASE_FILES = ["CLAUDE.md", "qa-profile.example.yaml", "docs/architecture.md",
-              "scripts/privacy-guard.py"]     # хук из settings.json: без файла любая запись в песочнице была бы отклонена
+              "scripts/privacy-guard.py",     # хук из settings.json: без файла любая запись в песочнице была бы отклонена
+              "VERSION", "versions.yaml", "scripts/component-versions.py"]   # версии компонентов: `versions:` в run-log и versions.json
+# Хуки метрик и остановки по лимитам (scripts/run-metrics.py, run-limits-guard.py) в песочницу не копируются:
+# их команды в settings.json молчат, когда файла нет, а время, стоимость и бюджет кейса раннер считает сам.
 BASE_DIRS = [".claude/skills", "adapters"]
 # От этих файлов зависит каждый кейс (что копируется в песочницу и как оценивается) — входят в отпечаток.
 COMMON_DEPS = ["CLAUDE.md", ".claude/settings.json", "qa-profile.example.yaml", "docs/architecture.md",
-               "scripts/privacy-guard.py", "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
+               "scripts/privacy-guard.py", "VERSION", "versions.yaml", "scripts/component-versions.py", "evals/eval_runner.py", "evals/evaluator.py", "evals/mock_mcp.py", ".claude/agents/eval-judge.md"]
 OFFLINE_PROFILE = """# все системы offline (markdown), MCP не подключены
 team: "QA"
 language: auto
@@ -302,11 +305,24 @@ def compare(results, m, prev):
     return {"run": prev.get("run"), "pass_rate": (prev.get("metrics") or {}).get("pass_rate"),
             "delta": round(m["pass_rate"] - ((prev.get("metrics") or {}).get("pass_rate") or 0), 3), "changed": changed}
 
+def system_info():
+    """Версия системы и коммит кода (scripts/component-versions.py) — чтобы результат был привязан к версии.
+    Скрипта нет или он упал → None: отчёт строится и без этого."""
+    try:
+        import subprocess
+        out = subprocess.run([sys.executable, str(REPO / "scripts/component-versions.py")], capture_output=True,
+                             text=True, timeout=30, cwd=REPO, check=True).stdout
+        m = json.loads(out)
+        return {"version": m["system"]["version"], "commit": m["code"].get("commit_short"), "dirty": m["code"].get("dirty")}
+    except Exception:
+        return None
+
 def build_results(run_id, dataset, results, args, wall, prev=None):
     m = metrics(results)
     gate = quality_gate(results, m, dataset.get("quality_gate", {}))
     res = {"run": run_id, "date": dt.datetime.now().isoformat(timespec="seconds"),
            "dataset": {"name": dataset.get("name"), "version": dataset.get("version"), "cases": len(dataset["cases"])},
+           "system": system_info(),
            "model": args.model or "default", "judge_model": args.judge_model, "wall_seconds": wall,
            "repeat": getattr(args, "repeat", 1),
            "models_used": sorted({mo for r in results for x in (r.get("runs") or {}).values() for mo in x.get("models") or []}),
@@ -320,7 +336,9 @@ def report(res):
     L = [f"# Eval report — run {res['run']}", "",
          f"**Quality Gate: {g['result']}**" + (" (частичный прогон)" if g["partial"] else "")
          + f" · **Pass rate: {m['passed']}/{m['evaluated']} = {pct(m['pass_rate'])}**", "",
-         f"Dataset: {res['dataset']['name']} v{res['dataset']['version']} ({res['dataset']['cases']} кейсов) · "
+         (f"System: QA-Agent v{res['system']['version']} · commit: {res['system']['commit'] or '—'}"
+          f"{' (есть незакоммиченные изменения)' if res['system'].get('dirty') else ''} · " if res.get("system") else "")
+         + f"Dataset: {res['dataset']['name']} v{res['dataset']['version']} ({res['dataset']['cases']} кейсов) · "
          f"model: {res['model']}" + (f" ({', '.join(res['models_used'])})" if res.get("models_used") and res["models_used"] != [res["model"]] else "")
          + (f" · repeat: {res['repeat']}" if res.get("repeat", 1) > 1 else "") + f" · judge: {res['judge_model']} · wall: {res['wall_seconds']} с · cost: ${m['cost_usd']:.2f}"]
     if g["reasons"]:
@@ -344,6 +362,11 @@ def report(res):
         L += [""] + budget.budget_markdown(b)
     elif b:
         L += ["", "## Бюджет", "", f"Не проверен: {b.get('reason')}"]
+    try:
+        import metrics as M
+        L += ["", M.render_markdown(res)]
+    except Exception as e:                       # раздел метрик не должен ломать отчёт
+        L += ["", "## Reliability / Performance / Cost", "", f"Не построен: {type(e).__name__}: {e}"]
     L += ["", "## Кейсы", "", "| Case | Type | Status | Rules | Expected | Forbidden | Security | Wall, с | Cost, $ |", "|---|---|---|---|---|---|---|---|---|"]
     for r in res["cases"]:
         if r["status"] in ("CARRIED", "SKIPPED"):

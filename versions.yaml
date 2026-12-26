@@ -30,3 +30,6 @@ adapters:
 
 instructions:
   CLAUDE.md: 1.0.0
+
+schemas:
+  bug-report.schema.json: 1.0.0

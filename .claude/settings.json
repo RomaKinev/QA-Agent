@@ -123,6 +123,15 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/run-metrics.py\" >/dev/null 2>&1 || true"
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/run-limits-guard.py\"; [ ! -f \"$f\" ] || python3 \"$f\""
+          }
+        ]
       }
     ],
     "PostToolUse": [

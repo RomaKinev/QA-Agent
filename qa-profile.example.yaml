@@ -138,4 +138,14 @@ limits:
       max_external_retries: 3
     production: {}
 
+# ── Цены модели (необязательно) ──────────────────────────────────────────────
+# Нужны только для оценки стоимости рабочего прогона в metrics.json (scripts/run-metrics.py):
+# Cost = Input Tokens × Price_in + Output Tokens × Price_out. Нет блока → cost_status: not_available.
+# Цены задаёт команда по своему тарифу; секретов здесь нет. Формат — docs/architecture.md → «Наблюдаемость и метрики».
+# pricing:
+#   currency: USD
+#   per_tokens: 1000000        # цены указаны за столько токенов
+#   models:                    # ключ — имя модели из транскрипта или его начало; default — для остальных
+#     default: { input: 0, output: 0, cache_read: 0, cache_write: 0 }
+
 artifacts_dir: artifacts   # куда писать результаты: <artifacts_dir>/<source-id>/<run_id>/

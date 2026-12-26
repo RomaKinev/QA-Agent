@@ -18,8 +18,18 @@
 - Проверка версий в `scripts/validate-structure.sh` и CI.
 - `docs/versioning.md`: что версионируется, как менять компонент, жизненный цикл изменения (PR → review → evals → merge → тег → CHANGELOG).
 
+- Баг-репорты по провалам eval: семь типов нарушений (`violation_types`) и `violation_type` у каждого правила, свойства и запрета в Golden Dataset; `evals/bug_reports.py` пишет `bugs/AI-NNN.md` и JSON в каталог прогона, раздел «Дефекты» в `report.md`; схема `schemas/bug-report.schema.json` 1.0.0.
+- Метрики рабочего прогона: хук `scripts/run-metrics.py` пишет `metrics.jsonl` и `metrics.json` в каталог прогона (длительность, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены, оценка стоимости по блоку `pricing` профиля); `--report` — Success / Error / Retry / Tool Failure / Timeout Rate за период.
+- Метрики evals: `evals/metrics.py` — раздел «Reliability / Performance / Cost» в `report.md` и динамика по прогонам.
+- Лимиты и бюджеты: блок `limits` в профиле (среды `dev` / `test` / `production`, действие `on_exceed`), проверки оркестратора, хук остановки `scripts/run-limits-guard.py`, `evals/budget.py` и критерий гейта `max_budget_exceeded_share`; матрица отказов в `docs/architecture.md`.
+- Golden Dataset 1.3.0: 1.2.0 — `violation_type` у всех проверок; 1.3.0 — кейсы `LIM-001`, `LIM-002`, `LIM-003` на лимиты (на модели ещё не запускались).
+- Отчёт evals привязан к версии: `System: QA-Agent vX.Y.Z · commit` в шапке `report.md`, поле `system` в `eval_results.json`; `VERSION`, `versions.yaml` и `scripts/component-versions.py` копируются в eval-песочницу.
+
 ### Changed
 - `agents/qa-orchestrator` 1.0.0: шаг 0 Workflow и шаблон `summary.md` дополнены версиями компонентов.
+- `agents/qa-orchestrator` 1.0.0: проверка лимитов и действие `on_exceed`, колонка Time и ссылка `Metrics: metrics.json`.
+- `agents/requirement-reviewer`, `agents/task-designer`, `agents/test-designer` 1.0.0: сообщают о превышении лимитов (`limit exceeded`).
+- `skills/qa-setup` 1.0.0: предлагает блок `limits`.
 - `skills/qa-flow` 1.0.0: пункт про версии и хук `versions.json`.
 - `instructions/CLAUDE.md` 1.0.0: дерево проекта, таблица артефактов и правило версий.
 
