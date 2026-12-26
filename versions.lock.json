@@ -7,12 +7,12 @@
    "sha256": "30db434511c6b3a9c0a3dbda9c2ef7953afaf054c3cd8ca2a47b210cb22a0c95"
   },
   "agents/qa-orchestrator": {
-   "version": "1.1.0",
-   "sha256": "284cad6d0914e2a23d4f1eff3e0d02efc31c3ac0d522685284f59a7414ce177c"
+   "version": "1.1.1",
+   "sha256": "3fd1789534d2092815755afd8218bc100e3d5930cddc000b306ee61c83d16628"
   },
   "agents/requirement-reviewer": {
-   "version": "1.1.0",
-   "sha256": "5edb77a9f6c47b5841660d5b31638340eaaaf8609c911d85015c68acd614fd98"
+   "version": "1.1.1",
+   "sha256": "ed6542b346e8f7cbdbed646547db5cecbed02b346c954e86b40404e88ea5d946"
   },
   "agents/task-designer": {
    "version": "1.1.0",
@@ -23,8 +23,8 @@
    "sha256": "06760738e5c642a50758512b3f7a0ffa4331c8d50f6ef6e71d72947cc2c260d9"
   },
   "skills/qa-flow": {
-   "version": "1.0.0",
-   "sha256": "efe79821f4e59be9312786c7a7bdcf2e543064cb128336cb29f07149de3f773a"
+   "version": "1.0.1",
+   "sha256": "573846758693661808177aad03322d9ae0395886701890a32a65f8fa908ad486"
   },
   "skills/qa-setup": {
    "version": "1.0.0",

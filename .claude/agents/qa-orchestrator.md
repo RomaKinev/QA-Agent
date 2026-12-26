@@ -10,12 +10,6 @@ description: >-
 tools: Agent(requirement-reviewer, task-designer, test-designer), Read, Write, Edit, Glob, Grep, AskUserQuestion
 model: inherit
 color: purple
-hooks:
-  PostToolUse:
-    - matcher: "Write"
-      hooks:
-        - type: command
-          command: 'f="$CLAUDE_PROJECT_DIR/scripts/component-versions.py"; [ -f "$f" ] && python3 "$f" --hook; exit 0'
 ---
 
 # QA Orchestrator Agent

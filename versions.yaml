@@ -7,13 +7,13 @@
 
 agents:
   eval-judge: 1.0.0
-  qa-orchestrator: 1.1.0
-  requirement-reviewer: 1.1.0
+  qa-orchestrator: 1.1.1
+  requirement-reviewer: 1.1.1
   task-designer: 1.1.0
   test-designer: 1.1.0
 
 skills:
-  qa-flow: 1.0.0
+  qa-flow: 1.0.1
   qa-setup: 1.0.0
   requirement-review: 1.0.0
   task-design: 1.0.0

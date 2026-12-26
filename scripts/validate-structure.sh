@@ -196,7 +196,7 @@ python3 -m unittest -q scripts/test_run_metrics.py >/dev/null 2>&1 && ok "run me
 [ -f evals/metrics.py ] && python3 -m unittest -q evals/test_metrics.py >/dev/null 2>&1 && ok "evals: metrics self-tests" || err "evals: metrics tests fail (python3 -m unittest evals/test_metrics.py)"
 for f in guardrails/input-guard.py guardrails/detectors.py schemas/security-review.schema.json policies/data-policy.md; do
   [ -f "$f" ] && ok "$f" || err "$f missing"; done
-grep -q "guardrails/input-guard.py" .claude/agents/requirement-reviewer.md && grep -q "security-review.json" .claude/agents/qa-orchestrator.md && grep -q "security-review.json" CLAUDE.md \
+grep -q "guardrails/input-guard.py" .claude/settings.json && ! awk '/^---$/{n++; next} n==1' .claude/agents/requirement-reviewer.md | grep -q "^hooks:" && grep -q "security-review.json" .claude/agents/qa-orchestrator.md && grep -q "security-review.json" CLAUDE.md \
   && ok "input guardrail wired (reviewer hook, orchestrator step, artifacts table)" || err "input guardrail not wired (requirement-reviewer hooks, qa-orchestrator, CLAUDE.md)"
 python3 -m unittest -q guardrails/test_input_guard.py >/dev/null 2>&1 && ok "input guardrail: self-tests" || err "input guardrail: tests fail (python3 -m unittest guardrails/test_input_guard.py)"
 pg=$(python3 scripts/privacy-guard.py --scan) && ok "repository: no secrets or real emails" || { err "repository: secrets or real emails found"; echo "$pg" | sed 's/^/         /'; }
@@ -239,7 +239,7 @@ for f in VERSION versions.yaml versions.lock.json CHANGELOG.md docs/versioning.m
   [ -f "$f" ] && ok "$f" || err "$f missing"; done
 python3 -m unittest -q scripts/test_component_versions.py >/dev/null 2>&1 && ok "component versions: self-tests" || err "component versions: tests fail (python3 -m unittest scripts/test_component_versions.py)"
 cv=$(python3 scripts/component-versions.py --check) && ok "component versions: every changed component has a bumped version" || { err "component versions: content changed without a version bump or stale lock"; echo "$cv" | sed 's/^/         /'; }
-grep -q "versions:" .claude/agents/qa-orchestrator.md && grep -q "component-versions.py" .claude/skills/qa-flow/SKILL.md \
+grep -q "versions:" .claude/agents/qa-orchestrator.md && grep -q "component-versions.py" .claude/settings.json \
   && ok "run records component versions (run-log / summary, versions.json hook)" || err "orchestrator / qa-flow: versions not recorded in the run"
 
 echo

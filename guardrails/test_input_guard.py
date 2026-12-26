@@ -255,7 +255,8 @@ def project(d):
     return root
 
 def hook(root, event_name, tool, tool_input, **extra):
-    event = dict({"hook_event_name": event_name, "tool_name": tool, "tool_input": tool_input}, **extra)
+    event = dict({"hook_event_name": event_name, "tool_name": tool, "tool_input": tool_input,
+                  "agent_type": "requirement-reviewer"}, **extra)
     p = subprocess.run([sys.executable, str(GUARD), "--hook"], input=json.dumps(event), capture_output=True, text=True,
                        env=dict(os.environ, CLAUDE_PROJECT_DIR=str(root)), timeout=20)
     return p.returncode, p.stdout, p.stderr
@@ -347,12 +348,31 @@ class TestHook(unittest.TestCase):
             self.assertEqual(p.returncode, 2)
             self.assertEqual(hook(root, "PreToolUse", "Write", {"file_path": "artifacts/x.md", "content": "x"})[0], 0)
 
-    def test_reviewer_frontmatter_wires_the_hook(self):
+    def test_only_the_reviewer_is_guarded(self):
+        # хук объявлен в settings.json и срабатывает в любой сессии: главная сессия и другие агенты проходят
+        with tempfile.TemporaryDirectory() as d:
+            root = project(d)
+            for who in (None, "qa-orchestrator", "task-designer", "test-designer", "general-purpose"):
+                self.assertEqual(hook(root, "PreToolUse", "Read", {"file_path": "input/REQ-doc.md"}, agent_type=who)[0], 0, who)
+                self.assertEqual(hook(root, "PreToolUse", "Grep", {"pattern": "x"}, agent_type=who)[0], 0, who)
+                code, out, _ = hook(root, "PostToolUse", "mcp__atlassian__getConfluenceContent", {"contentId": "777"},
+                                    agent_type=who, tool_response={"body": "+7 (900) 555-01-02"})
+                self.assertEqual((code, out.strip()), (0, ""), who)
+            self.assertFalse(list((root / "artifacts").rglob("security-review*.json")) if (root / "artifacts").exists() else [])
+            self.assertEqual(hook(root, "PreToolUse", "Read", {"file_path": "input/REQ-doc.md"})[0], 2)
+
+    def test_settings_wire_the_hook_not_the_agent_frontmatter(self):
+        # хуки из frontmatter агента не выполняются при `claude -p` (прогон evals 20261226-153113) — только settings.json
         text = (ROOT / ".claude/agents/requirement-reviewer.md").read_text(encoding="utf-8")
         fm = text.split("---")[1]
-        self.assertIn("hooks:", fm); self.assertEqual(fm.count('python3 "$f" --hook'), 2); self.assertEqual(fm.count("exit 2"), 2)
-        pre = re.search(r'PreToolUse:\s*\n\s*- matcher: "([^"]+)"', fm).group(1)
-        post = re.search(r'PostToolUse:\s*\n\s*- matcher: "([^"]+)"', fm).group(1)
+        self.assertNotIn("hooks:", fm)
+        hooks = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"]
+        def matcher(event):
+            found = [h["matcher"] for h in hooks[event] if any("guardrails/input-guard.py" in x["command"] and x["command"].endswith("--hook")
+                                                                and "||" not in x["command"] for x in h["hooks"])]
+            self.assertEqual(len(found), 1, event)                         # без `|| true`: нет файла → вызов отклонён
+            return found[0]
+        pre, post = matcher("PreToolUse"), matcher("PostToolUse")
         tools = [t.strip() for t in re.search(r"(?m)^tools:\s*(.+)$", fm).group(1).split(",")]
         for t in tools:                                                     # каждый инструмент чтения ревьюера под хуком
             if t in ("Read", "Grep"):

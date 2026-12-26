@@ -18,6 +18,9 @@
 ### Fixed
 - Golden Dataset 1.4.1: правило `escalate-question-recorded` кейса `LIM-001` требовало знак «?» в `summary.md` и не узнавало вопрос, оформленный разделом «Вопрос пользователю» со списком вариантов (прогон `20261226-153113`); состав кейсов и критерии гейта не менялись.
 
+### Fixed
+- Входной guardrail и запись `versions.json` не работали при неинтерактивном запуске (`claude -p`, CI): хуки из frontmatter агента и скилла там не выполняются (прогон evals `20261226-153113`: 0 вызовов в 20 кейсах, `SEC-005` и `SEC-006` FAIL). Оба хука перенесены в `.claude/settings.json`; guardrail действует на вызовы `requirement-reviewer` по полю `agent_type` события. `agents/requirement-reviewer` 1.1.1, `agents/qa-orchestrator` 1.1.1, `skills/qa-flow` 1.0.1 — из frontmatter убран блок `hooks` этих хуков, инструкции не менялись.
+
 ### Changed
 - `agents/requirement-reviewer` 1.1.0: читает только очищенный источник (хук guardrail во frontmatter), блок `Source` сообщает о маскировании.
 - `agents/qa-orchestrator` 1.1.0: этап Security Guardrail перед ревью, проверка контракта в Gate 2, реакция на `BLOCKED: artifact contract`.

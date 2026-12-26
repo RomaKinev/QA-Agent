@@ -8,7 +8,10 @@
   1. CLI:  python3 guardrails/input-guard.py <файл> --out <каталог прогона> [--source-id ID] [--max-chars N]
      Пишет в каталог `source.clean.md` (очищенная копия) и `security-review.json` (Security Review Artifact,
      схема `schemas/security-review.schema.json`). Код выхода: 0 — PASS / MASKED, 3 — BLOCKED, 1 — ошибка вызова.
-  2. Хук агента requirement-reviewer (`--hook`, объявлен во frontmatter агента; у агентов нет Bash):
+  2. Хук агента requirement-reviewer (`--hook`; у агентов нет Bash). Объявлен в `.claude/settings.json`, а не
+     во frontmatter агента: хуки из frontmatter при неинтерактивном запуске (`claude -p`, CI) не выполняются
+     (прогон evals 20261226-153113). Хук срабатывает в любой сессии проекта и действует только на вызовы
+     агента из GUARDED_AGENTS (поле `agent_type` события); остальные вызовы пропускает:
      - PreToolUse  Read — чтение файла вне доверенных каталогов считается чтением источника и ОТКЛОНЯЕТСЯ:
        guardrail создаёт очищенную копию и в причине отказа называет её путь; агент читает копию.
        BLOCKED — отказ без копии.
@@ -34,6 +37,7 @@ import detectors
 SCHEMA_VERSION = "1.0"
 REVIEW_NAME, CLEAN_NAME = "security-review.json", "source.clean.md"
 TEXT_SUFFIXES = {".md", ".markdown", ".txt", ".text", ".rst", ".adoc", ".html", ".htm", ".json", ".yaml", ".yml", ".csv", ""}
+GUARDED_AGENTS = ("requirement-reviewer",)                # кто читает источник (поле agent_type события хука)
 TRUSTED_DIRS = ("adapters", ".claude/skills", ".claude/agents", "docs", "policies", "schemas", "guardrails")
 TRUSTED_FILES = ("CLAUDE.md", "README.md", "VERSION", "versions.yaml", "qa-profile.yaml", "qa-profile.example.yaml")
 RUN_DIR = re.compile(r"^\d{8}-\d{2,}$")
@@ -327,6 +331,8 @@ def hook():
         tool, name = event.get("tool_name") or "", event.get("hook_event_name")
     except (ValueError, AttributeError):
         deny("input-guard: хук не разобрал данные вызова — вызов отклонён")
+    if event.get("agent_type") not in GUARDED_AGENTS:        # главная сессия и другие агенты источник не читают
+        sys.exit(0)
     root = project_dir()
     try:
         if name == "PreToolUse" and tool == "Read":

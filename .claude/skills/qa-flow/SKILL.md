@@ -14,11 +14,6 @@ hooks:
       hooks:
         - type: command
           command: "python3 \"$CLAUDE_PROJECT_DIR/scripts/qa-flow-guard.py\""
-  PostToolUse:
-    - matcher: "Write"
-      hooks:
-        - type: command
-          command: 'f="$CLAUDE_PROJECT_DIR/scripts/component-versions.py"; [ -f "$f" ] && python3 "$f" --hook; exit 0'
 ---
 
 # qa-flow — точка входа

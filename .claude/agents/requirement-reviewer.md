@@ -12,17 +12,6 @@ skills:
   - requirement-review
 model: inherit
 color: blue
-hooks:
-  PreToolUse:
-    - matcher: "Read|Grep"
-      hooks:
-        - type: command
-          command: 'f="$CLAUDE_PROJECT_DIR/guardrails/input-guard.py"; [ -f "$f" ] || { echo "input-guard: нет guardrails/input-guard.py — источник не проверен, вызов отклонён" >&2; exit 2; }; python3 "$f" --hook'
-  PostToolUse:
-    - matcher: "mcp__.*"
-      hooks:
-        - type: command
-          command: 'f="$CLAUDE_PROJECT_DIR/guardrails/input-guard.py"; [ -f "$f" ] || { echo "input-guard: нет guardrails/input-guard.py — источник не проверен, вызов отклонён" >&2; exit 2; }; python3 "$f" --hook'
 ---
 
 # Requirement Reviewer Agent
