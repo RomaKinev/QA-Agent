@@ -124,6 +124,14 @@ python3 -m unittest evals/test_evals.py               # тесты пайпла�
 
 Отчёт сравнивает прогон с предыдущим полным: изменение pass rate и кейсы, сменившие статус.
 
+## Метрики надёжности и стоимости
+[`metrics.py`](metrics.py) — чистые функции над `eval_results.json` (тесты — `test_metrics.py`), раннер их пока не вызывает:
+```bash
+python3 evals/metrics.py                      # раздел «Reliability / Performance / Cost» по последнему полному прогону
+python3 evals/metrics.py --history            # динамика по results/runs/*
+```
+Единица расчёта — запуск агента (`claude -p --agent …`), кейсы `SKIPPED` / `CARRIED` не считаются. Success Rate = запуски с `exit 0` без `is_error` / все запуски; Timeout Rate = запуски, снятые по `--timeout` / все; Error Rate = остальные / все. Время — `duration`, вызовы — `tool_calls`, Agent Iterations — `turns`, стоимость — `total_cost_usd` (при `--repeat` — по всем попыткам). Токены: раннер не сохраняет `usage`, поэтому поле `null` и статус `not_available`. Метрики рабочего прогона `/qa-flow` собирает хук `scripts/run-metrics.py` ([architecture.md](../docs/architecture.md) → «Наблюдаемость и метрики»).
+
 ## Результаты
 - Последний полный прогон: [`results/report.md`](results/report.md), [`results/eval_results.json`](results/eval_results.json).
 - История: [`results/history.md`](results/history.md).

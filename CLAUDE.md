@@ -20,7 +20,7 @@ QA-Agent/
 ├── fixtures/requirements/        # учебные требования для офлайн-прогона
 ├── evals/                        # Eval Pipeline: dataset/golden_dataset.json, eval_runner.py, evaluator.py, results/ (evals/README.md)
 ├── docs/                         # архитектура, безопасность (threat model), подключение MCP, материалы уроков
-└── scripts/                      # validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email
+└── scripts/                      # validate-structure.sh — проверка структуры; qa-flow-guard.py — хук инструментов оркестратора при /qa-flow; privacy-guard.py — хук и проверка: секреты и реальные email; run-metrics.py — хук метрик прогона и отчёт `--report`
 ```
 
 ## Запуск
@@ -65,6 +65,7 @@ QA-Agent/
 | `payloads/tasks.approved.json`, `payloads/cases.approved.json` | qa-orchestrator | снимок подтверждённого пользователем пакета — из него и только из него идёт create |
 | `run-log.md` | qa-orchestrator | журнал: конфигурация, вызовы агентов, режимы, гейты, решения пользователя |
 | `summary.md` | qa-orchestrator | итоговый отчёт, Final Gate |
+| `metrics.jsonl`, `metrics.json` | хук `scripts/run-metrics.py` (не агенты) | журнал событий и сводка прогона: время, вызовы агентов и инструментов, ошибки, повторы, таймауты, токены; без текстов промптов и ответов |
 
 `<source-id>` — по правилу адаптера источника (ID страницы, имя файла без расширения). Прогоны до введения `run_id` лежат прямо в `<source-id>/`. Каждый артефакт начинается с блока `Source` (ID / путь + версия) и заканчивается блоком `Quality Gate`.
 

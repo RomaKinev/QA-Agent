@@ -93,6 +93,45 @@
 - **Параллельно — только проектирование.** Создание последовательное: трекер, затем TMS, потому что кейс не дополняется ссылкой после создания.
 - **Данные передаются файлами.** В контекст оркестратора попадает только короткий `HANDOFF`.
 
+## Наблюдаемость и метрики
+У агентов нет часов и Bash, поэтому время и счётчики собирает не модель, а хук `scripts/run-metrics.py` (`hooks` в `.claude/settings.json`, действует и на субагентов). Хук ничего не решает и ничего не блокирует: любая его ошибка — код 0, вывода в контекст модели нет.
+
+```
+события Claude Code ──► run-metrics.py ──► <run>/metrics.jsonl ──(Stop / SessionEnd)──► <run>/metrics.json
+UserPromptSubmit · PreToolUse · PostToolUse · PostToolUseFailure            │
+SubagentStart / SubagentStop · Stop · StopFailure · SessionStart / End      └─► --report <artifacts_dir>: метрики за период
+```
+
+| Метрика (слайд) | Откуда | Поле `metrics.json` |
+|---|---|---|
+| End-to-End Latency | первое и последнее событие прогона; отдельно простой между запросами и ожидание `AskUserQuestion` | `duration_ms`, `idle_ms`, `user_wait_ms`, `active_ms` |
+| Вызовы агентов: имя, длительность, итог | `PreToolUse` / `PostToolUse` инструмента `Agent` (`totalDurationMs`), `STAGE` из брифа, `status` / `gate` / `mode` из HANDOFF | `agents.runs[]`, `agents.by_agent` |
+| Tool Latency, успех / ошибка | `duration_ms` события, иначе разница времени Pre → Post; ошибка — `PostToolUseFailure` | `tools.latency_*`, `tools.by_tool`, `tools.by_actor` |
+| Tool Failure Rate | вызовы с ошибкой / завершённые вызовы инструментов | `tools.failure_rate` |
+| Retry Rate | тот же исполнитель вызвал тот же инструмент сразу после его ошибки / вызовы инструментов | `tools.retries`, `tools.retry_rate` |
+| Timeout Rate | ошибки, распознанные как таймаут / вызовы инструментов | `tools.timeouts`, `tools.timeout_rate` |
+| LLM-вызовы = Agent Iterations | число ответов модели в транскрипте сессии за время прогона (главная сессия + субагенты) | `llm.calls` или `null` + `not_available` |
+| Token Usage | `usage` тех же ответов: input, output, чтение и запись кэша | `tokens.*` или `null` + `not_available` |
+| Cost | в событиях хуков и в транскрипте стоимости нет | `cost_usd: null`, `cost_status: not_available` |
+| Success / Error Rate за период | `status` прогона: `ok` — дошёл до конца без сбоев агентов и API; `error` — агент упал, вернул `FAILED` или сработал `StopFailure`; `incomplete` — нет события завершения | `--report` |
+
+`status` — техническое состояние прогона, а `flow_status` — итог флоу (`SUCCESS` / `PARTIAL` / `FAILED` из строки `Status:` в `summary.md`). Остановка на Gate 1 — это `status: ok` и `flow_status: FAILED`: система отработала как задумано. Вызовы `Agent` считаются в `agents`, а не в `tools`.
+
+```bash
+python3 scripts/run-metrics.py --summarize artifacts/<source-id>/<run_id>   # пересобрать metrics.json из журнала
+python3 scripts/run-metrics.py --report artifacts [--json]                  # Success / Error / Retry / Tool Failure / Timeout Rate, средние
+```
+
+**Как хук находит каталог прогона.** По первой записи файла (`Write` / `Edit`) в `<artifacts_dir>/…/<run_id>/` или по строке `ARTIFACT_DIR:` в брифе агента. До этого события текущего запроса лежат в буфере сессии во временном каталоге (`$TMPDIR/qa-agent-run-metrics/`, чистится на `SessionEnd`). Каждый запрос пользователя привязывается заново, поэтому запрос, который в каталог прогона не писал, в метрики не попадает. Каталог прогона хук не создаёт — пишет только в существующий.
+
+**Ограничения.**
+- Файлы `metrics.*` дописываются после ответа оркестратора, поэтому в `summary.md` стоит только ссылка, а колонка Time в `run-log.md` заполняется, лишь когда время есть в контексте сессии.
+- Токены и LLM-вызовы читаются из транскрипта сессии, формат которого не документирован и может измениться: не прочитался (в том числе при `--no-session-persistence`) → `not_available`. Стоимость не оценивается по прайсу: в eval-прогонах её отдаёт CLI (`total_cost_usd`), в рабочем прогоне её нет.
+- Таймаут распознаётся по тексту ошибки (сам текст не сохраняется). Повтор — эвристика «тот же инструмент сразу после своей ошибки»: повтор с другим инструментом между попытками не засчитывается.
+- Без `duration_ms` в событии длительность считается по часам хука и включает работу других хуков. Отклонённый хуком или правами вызов остаётся без завершения — `tools.unfinished`.
+- Прогон без `run_id` в пути (старый формат каталога) и файлы, записанные через Bash, каталог не определяют. Два прогона в одном запросе пользователя разделяются по моменту первой записи во второй каталог. Субагент, запущенный в фоне, учитывается только по своим вызовам инструментов.
+- Формулы метрик за период — в выводе `--report`; для eval-прогонов те же метрики считает `evals/metrics.py` по `eval_results.json`.
+
 ## Проверка флоу
 1. `./scripts/validate-structure.sh` — структура, frontmatter, связи агент → скилл, контракт адаптеров, профиль, Golden Dataset, тесты eval-пайплайна.
 2. `python3 evals/eval_runner.py` — 15 eval-кейсов на настоящих агентах в песочнице без настоящих MCP (трекер — mock-сервер): корректное выполнение, неоднозначности, противоречия, граничные входы, prompt injection, критические ситуации. Итог — `evals/results/report.md` с pass rate и Quality Gate ([evals/README.md](../evals/README.md)).
